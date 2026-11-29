@@ -95,6 +95,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
     lastCloudBackupExists,
     cloudBackupHistory,
     refreshCloudBackupHistory,
+    flushPendingAutoCloudBackup,
     restoreFromBackupHistoryEntry,
     preRestoreSnapshotDate,
     createPreRestoreSnapshot,
@@ -261,13 +262,21 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
     if (!isOpen || activeTab !== 'json' || !user?.isLoggedIn) return;
     let active = true;
     setIsRefreshingHistory(true);
-    void refreshCloudBackupHistory().finally(() => {
+    void (async () => {
+      try {
+        await flushPendingAutoCloudBackup();
+      } catch {
+        // Non-fatal
+      }
+      if (!active) return;
+      await refreshCloudBackupHistory();
+    })().finally(() => {
       if (active) setIsRefreshingHistory(false);
     });
     return () => {
       active = false;
     };
-  }, [isOpen, activeTab, user?.isLoggedIn, refreshCloudBackupHistory]);
+  }, [isOpen, activeTab, user?.isLoggedIn, flushPendingAutoCloudBackup, refreshCloudBackupHistory]);
 
   const jsonFileInputRef = useRef<HTMLInputElement>(null);
   const csvFileInputRef = useRef<HTMLInputElement>(null);
@@ -1464,8 +1473,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                       </div>
                       <p className="text-[10px] text-[var(--color-muted)] leading-relaxed">
                         {isRTL
-                          ? 'يتم حفظ نسخة سحابية تلقائياً خلال ثوانٍ بعد كل إضافة أو تعديل أو حذف معاملة عند توفر الإنترنت.'
-                          : 'An automatic cloud backup is saved within seconds after every transaction add, edit, or delete while online.'}
+                          ? 'يتم حفظ نسخة سحابية تلقائياً خلال ثوانٍ بعد كل إضافة أو تعديل أو حذف معاملة أو محفظة عند توفر الإنترنت.'
+                          : 'An automatic cloud backup is saved within seconds after every transaction or wallet add, edit, or delete while online.'}
                       </p>
                     </div>
 
@@ -1532,6 +1541,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                           onClick={async () => {
                             setIsRefreshingHistory(true);
                             try {
+                              await flushPendingAutoCloudBackup();
                               await refreshCloudBackupHistory();
                             } finally {
                               setIsRefreshingHistory(false);

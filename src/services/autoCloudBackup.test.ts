@@ -253,3 +253,63 @@ test('AppContext wires scheduleTransactionAutoBackup for add/update/delete and u
   assert.ok(appContextSrc.includes('lastCloudSyncAt: syncedAt'));
   assert.ok(appContextSrc.includes('lastBackupAt: syncedAt'));
 });
+
+test('flushPending executes queued wallet_add backup immediately when BackupModal opens before debounce completes', async () => {
+  const clock = createFakeClock();
+  const runs: AutoCloudBackupReason[] = [];
+
+  const scheduler = createAutoCloudBackupScheduler({
+    debounceMs: AUTO_CLOUD_BACKUP_DEBOUNCE_MS,
+    getEligibility: () => ({
+      hasCompletedOnboarding: true,
+      isAuthenticated: true,
+      isCloudLoaded: true,
+      isEmergencyRecoveryActive: false,
+      isOnline: true,
+    }),
+    runBackup: async (reason) => {
+      runs.push(reason);
+    },
+    setTimeoutFn: clock.setTimeoutFn,
+    clearTimeoutFn: clock.clearTimeoutFn,
+  });
+
+  // Add wallet -> pending timer created
+  assert.equal(scheduler.schedule('wallet_add'), true);
+  assert.equal(scheduler.getState().isPending, true);
+  assert.equal(runs.length, 0);
+
+  // User opens BackupModal immediately (< 2.5s) -> flushPending runs upload right away
+  const didFlush = await scheduler.flushPending();
+  assert.equal(didFlush, true);
+  assert.deepEqual(runs, ['wallet_add']);
+  assert.equal(scheduler.getState().isPending, false);
+  assert.equal(clock.getPendingCount(), 0);
+
+  // Advancing past original debounce must NOT trigger a duplicate run
+  await clock.advance(AUTO_CLOUD_BACKUP_DEBOUNCE_MS * 2);
+  assert.deepEqual(runs, ['wallet_add']);
+});
+
+test('AppContext immediately persists wallet CRUD changes and schedules auto cloud backup, and BackupModal flushes before refreshing history', () => {
+  const appContextSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/context/AppContext.tsx'),
+    'utf8'
+  );
+  const backupModalSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/more/BackupModal.tsx'),
+    'utf8'
+  );
+
+  assert.ok(appContextSrc.includes("scheduleAutoCloudBackup('wallet_add')"));
+  assert.ok(appContextSrc.includes("scheduleAutoCloudBackup('wallet_update')"));
+  assert.ok(appContextSrc.includes("scheduleAutoCloudBackup('wallet_delete')"));
+  assert.ok(appContextSrc.includes('markWalletLocallyMutated('));
+  assert.ok(appContextSrc.includes('markWalletLocallyDeleted('));
+  assert.ok(appContextSrc.includes('savePersonalState({ wallets: nextWallets }, { immediate: true })'));
+
+  const flushIdx = backupModalSrc.indexOf('await flushPendingAutoCloudBackup()');
+  const refreshIdx = backupModalSrc.indexOf('await refreshCloudBackupHistory()');
+  assert.ok(flushIdx !== -1 && refreshIdx !== -1 && flushIdx < refreshIdx);
+});
+

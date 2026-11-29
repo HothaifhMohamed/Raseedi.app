@@ -356,6 +356,18 @@ export async function persistData(data: AppDatabaseData): Promise<void> {
   };
   memoryCache = sanitizedData;
 
+  // Persist lightweight localStorage cache synchronously BEFORE awaiting IndexedDB
+  // so immediate page reloads / tab closes never revert to stale wallet/state caches.
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(SETTINGS_LS_KEY, JSON.stringify(sanitizedData.settings));
+      const lightweightData = buildLightweightLegacyCache(sanitizedData);
+      localStorage.setItem(LEGACY_LS_KEY, JSON.stringify(lightweightData));
+    }
+  } catch (err) {
+    console.warn('LocalStorage cache save skipped (quota)', err);
+  }
+
   const db = await openDB();
   if (db) {
     await new Promise<void>((resolve, reject) => {
@@ -379,17 +391,6 @@ export async function persistData(data: AppDatabaseData): Promise<void> {
         reject(err instanceof Error ? err : new Error(String(err)));
       }
     });
-  }
-
-  // Lightweight localStorage cache (settings + at most 200 recent attachment-stripped transactions)
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(SETTINGS_LS_KEY, JSON.stringify(sanitizedData.settings));
-      const lightweightData = buildLightweightLegacyCache(sanitizedData);
-      localStorage.setItem(LEGACY_LS_KEY, JSON.stringify(lightweightData));
-    }
-  } catch (err) {
-    console.warn('LocalStorage cache save skipped (quota)', err);
   }
 }
 

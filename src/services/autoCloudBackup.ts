@@ -6,6 +6,9 @@ export type AutoCloudBackupReason =
   | 'transaction_add'
   | 'transaction_update'
   | 'transaction_delete'
+  | 'wallet_add'
+  | 'wallet_update'
+  | 'wallet_delete'
   | 'state_change'
   | 'online_reconnect';
 
@@ -80,18 +83,20 @@ export interface AutoCloudBackupSchedulerState {
 export interface AutoCloudBackupScheduler {
   schedule: (reason: AutoCloudBackupReason) => boolean;
   handleOnline: () => boolean;
+  flushPending: () => Promise<boolean>;
   cancel: () => void;
   getState: () => AutoCloudBackupSchedulerState;
 }
 
 /**
  * Pure, framework-agnostic debounced cloud backup scheduler.
- * - Coalesces rapid transaction adds/edits/deletes within `debounceMs` (~2.5s)
+ * - Coalesces rapid transaction/wallet adds/edits/deletes within `debounceMs` (~2.5s)
  *   into a single non-blocking cloud backup write.
  * - Prevents overlapping concurrent uploads by queueing one clean follow-up
  *   run if a mutation happens while an upload is already in flight.
  * - Remembers mutations made while offline and flushes them automatically via
  *   `handleOnline()` as soon as network connectivity is restored.
+ * - Supports `flushPending()` to immediately execute any queued backup (e.g. before opening Backup & Restore).
  */
 export function createAutoCloudBackupScheduler(
   options: AutoCloudBackupSchedulerOptions
@@ -105,6 +110,7 @@ export function createAutoCloudBackupScheduler(
 
   let timerId: ReturnType<typeof setTimeout> | null = null;
   let isRunning = false;
+  let activeRunPromise: Promise<void> | null = null;
   let rerunAfterCurrent = false;
   let pendingWhileOffline = false;
   let lastReason: AutoCloudBackupReason | null = null;
@@ -141,23 +147,31 @@ export function createAutoCloudBackupScheduler(
     isRunning = true;
     notify('syncing', reason);
 
-    try {
-      await options.runBackup(reason);
-      if (runGeneration === generation) {
-        notify('synced', reason);
+    const runPromise = (async () => {
+      try {
+        await options.runBackup(reason);
+        if (runGeneration === generation) {
+          notify('synced', reason);
+        }
+      } catch {
+        if (runGeneration === generation) {
+          notify('error', reason);
+        }
+      } finally {
+        isRunning = false;
+        if (activeRunPromise === runPromise) {
+          activeRunPromise = null;
+        }
+        if (runGeneration === generation && rerunAfterCurrent) {
+          const nextReason = lastReason || reason;
+          rerunAfterCurrent = false;
+          schedule(nextReason);
+        }
       }
-    } catch {
-      if (runGeneration === generation) {
-        notify('error', reason);
-      }
-    } finally {
-      isRunning = false;
-      if (runGeneration === generation && rerunAfterCurrent) {
-        const nextReason = lastReason || reason;
-        rerunAfterCurrent = false;
-        schedule(nextReason);
-      }
-    }
+    })();
+
+    activeRunPromise = runPromise;
+    await runPromise;
   };
 
   const schedule = (reason: AutoCloudBackupReason): boolean => {
@@ -203,6 +217,40 @@ export function createAutoCloudBackupScheduler(
     return schedule('online_reconnect');
   };
 
+  const flushPending = async (): Promise<boolean> => {
+    let flushed = false;
+    if (isRunning && activeRunPromise) {
+      flushed = true;
+      await activeRunPromise;
+    }
+
+    if (pendingWhileOffline) {
+      const eligibility = options.getEligibility();
+      if (!canScheduleAutoCloudBackup(eligibility)) {
+        return flushed;
+      }
+      pendingWhileOffline = false;
+      flushed = true;
+      await executeRun(generation, lastReason || 'online_reconnect');
+      if (timerId !== null || isRunning) {
+        await flushPending();
+      }
+      return flushed;
+    }
+
+    if (timerId !== null) {
+      clearPendingTimer();
+      flushed = true;
+      await executeRun(generation, lastReason || 'state_change');
+      if (timerId !== null || isRunning) {
+        await flushPending();
+      }
+      return flushed;
+    }
+
+    return flushed;
+  };
+
   const cancel = () => {
     generation += 1;
     clearPendingTimer();
@@ -222,6 +270,7 @@ export function createAutoCloudBackupScheduler(
   return {
     schedule,
     handleOnline,
+    flushPending,
     cancel,
     getState,
   };

@@ -1627,6 +1627,7 @@ export function applyWalletUpdates(wallet: Wallet, updates: Partial<Wallet>): Wa
     balance: nextBalance,
     initialBalanceMinor: toMinor(nextInitial, targetCurrency),
     balanceMinor: toMinor(nextBalance, targetCurrency),
+    updatedAt: updates.updatedAt ?? Date.now(),
   };
 }
 

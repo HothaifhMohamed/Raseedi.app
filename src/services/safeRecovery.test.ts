@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {
   formatFirestoreErrorForDisplay,
   mergeCloudAndLocalState,
+  reconcileWalletsState,
   shouldRestoreCloudOnStartup,
 } from './safeRecovery';
+import { applyWalletUpdates } from './calculations';
 import { DEFAULT_CATEGORIES, DEFAULT_SETTINGS } from './db';
 import { Transaction } from '../types';
 
@@ -200,6 +202,102 @@ test('formatFirestoreErrorForDisplay formats BACKUP_TOO_LARGE and BACKUP_META_TO
   const ownerLeaveEn = formatFirestoreErrorForDisplay(new Error('OWNER_CANNOT_LEAVE_ORG'), false);
   assert.match(ownerLeaveEn, /owner cannot leave/i);
 });
+
+test('reconcileWalletsState and mergeCloudAndLocalState preserve newly added real-estate / excludeFromTotal wallets and newer edits over stale cloud snapshots', () => {
+  const cloudWalletOld = {
+    id: 'w-1',
+    name: 'Main Cash',
+    currency: 'EGP',
+    initialBalance: 1000,
+    balance: 1000,
+    color: '#0E5E58',
+    icon: 'Wallet',
+    isArchived: false,
+    order: 0,
+    updatedAt: 1000,
+  };
+
+  const cloudWalletDeletedLocally = {
+    id: 'w-deleted',
+    name: 'Old Card',
+    currency: 'EGP',
+    initialBalance: 0,
+    balance: 0,
+    color: '#1E3A4C',
+    icon: 'CreditCard',
+    isArchived: false,
+    order: 1,
+    updatedAt: 1000,
+  };
+
+  const editedLocalWallet = applyWalletUpdates(cloudWalletOld, {
+    name: 'Main Cash Updated',
+    initialBalance: 2500,
+    updatedAt: 5000,
+  });
+
+  const newRealEstateExcludedWallet = {
+    id: 'w-asset-re',
+    name: 'شقة التجمع',
+    currency: 'EGP',
+    initialBalance: 3500000,
+    balance: 3500000,
+    color: '#7A5B2B',
+    icon: 'Landmark',
+    isArchived: false,
+    order: 2,
+    assetClass: 'asset' as const,
+    assetSubtype: 'real_estate' as const,
+    excludeFromTotal: true,
+    updatedAt: 6000,
+  };
+
+  const reconciled = reconcileWalletsState({
+    cloudWallets: [cloudWalletOld, cloudWalletDeletedLocally],
+    localWallets: [editedLocalWallet, newRealEstateExcludedWallet],
+    pendingMutatedIds: ['w-1', 'w-asset-re'],
+    pendingDeletedIds: ['w-deleted'],
+    cloudUpdatedAtMs: 4000,
+    preferCloud: true,
+  });
+
+  assert.deepEqual(
+    reconciled.map((w) => w.id),
+    ['w-1', 'w-asset-re']
+  );
+  assert.equal(reconciled[0].name, 'Main Cash Updated');
+  assert.equal(reconciled[0].balance, 2500);
+  assert.equal(reconciled[1].assetSubtype, 'real_estate');
+  assert.equal(reconciled[1].excludeFromTotal, true);
+
+  const mergedState = mergeCloudAndLocalState({
+    preferCloud: true,
+    cloudUpdatedAtMs: 4000,
+    pendingMutatedWalletIds: ['w-1', 'w-asset-re'],
+    pendingDeletedWalletIds: ['w-deleted'],
+    localData: {
+      transactions: [],
+      wallets: [editedLocalWallet, newRealEstateExcludedWallet],
+      categories: DEFAULT_CATEGORIES,
+      budgets: [],
+      debts: [],
+      goals: [],
+      templates: [],
+      moneyCircles: [],
+      settings: DEFAULT_SETTINGS,
+      hasCompletedOnboarding: true,
+    },
+    cloudData: {
+      transactions: [],
+      wallets: [cloudWalletOld, cloudWalletDeletedLocally],
+    },
+  });
+
+  assert.equal(mergedState.wallets.length, 2);
+  assert.ok(mergedState.wallets.some((w) => w.id === 'w-asset-re' && w.excludeFromTotal === true));
+  assert.ok(!mergedState.wallets.some((w) => w.id === 'w-deleted'));
+});
+
 
 
 

@@ -1,5 +1,5 @@
 import { AppDatabaseData } from './db';
-import { OrgWorkspaceData, Transaction } from '../types';
+import { OrgWorkspaceData, Transaction, Wallet } from '../types';
 import {
   isFirestoreMissingIndexError,
   mergeTransactionsById,
@@ -15,8 +15,171 @@ import {
   resolveSafeActiveWorkspace,
 } from './workspaceCleanup';
 
+const PENDING_WALLET_MUTATIONS_KEY = 'raseedi_pending_wallet_mutations_v1';
+
+export interface PendingWalletMutations {
+  mutatedIds: string[];
+  deletedIds: string[];
+}
+
+export function loadPendingWalletMutations(): PendingWalletMutations {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+    return { mutatedIds: [], deletedIds: [] };
+  }
+  try {
+    const raw = localStorage.getItem(PENDING_WALLET_MUTATIONS_KEY);
+    if (!raw) return { mutatedIds: [], deletedIds: [] };
+    const parsed = JSON.parse(raw) as Partial<PendingWalletMutations>;
+    return {
+      mutatedIds: Array.isArray(parsed?.mutatedIds)
+        ? parsed.mutatedIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+        : [],
+      deletedIds: Array.isArray(parsed?.deletedIds)
+        ? parsed.deletedIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+        : [],
+    };
+  } catch {
+    return { mutatedIds: [], deletedIds: [] };
+  }
+}
+
+export function savePendingWalletMutations(next: PendingWalletMutations): void {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+  try {
+    if (next.mutatedIds.length === 0 && next.deletedIds.length === 0) {
+      localStorage.removeItem(PENDING_WALLET_MUTATIONS_KEY);
+      return;
+    }
+    localStorage.setItem(
+      PENDING_WALLET_MUTATIONS_KEY,
+      JSON.stringify({
+        mutatedIds: Array.from(new Set(next.mutatedIds)),
+        deletedIds: Array.from(new Set(next.deletedIds)),
+      })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function markWalletLocallyMutated(walletId: string): void {
+  if (!walletId) return;
+  const current = loadPendingWalletMutations();
+  savePendingWalletMutations({
+    mutatedIds: Array.from(new Set([...current.mutatedIds, walletId])),
+    deletedIds: current.deletedIds.filter((id) => id !== walletId),
+  });
+}
+
+export function markWalletLocallyDeleted(walletId: string): void {
+  if (!walletId) return;
+  const current = loadPendingWalletMutations();
+  savePendingWalletMutations({
+    mutatedIds: current.mutatedIds.filter((id) => id !== walletId),
+    deletedIds: Array.from(new Set([...current.deletedIds, walletId])),
+  });
+}
+
+export function clearPendingWalletMutations(snapshot?: PendingWalletMutations): void {
+  if (!snapshot) {
+    savePendingWalletMutations({ mutatedIds: [], deletedIds: [] });
+    return;
+  }
+  const current = loadPendingWalletMutations();
+  const syncedMutated = new Set(snapshot.mutatedIds);
+  const syncedDeleted = new Set(snapshot.deletedIds);
+  savePendingWalletMutations({
+    mutatedIds: current.mutatedIds.filter((id) => !syncedMutated.has(id)),
+    deletedIds: current.deletedIds.filter((id) => !syncedDeleted.has(id)),
+  });
+}
+
+export function clearAllPendingWalletMutations(): void {
+  savePendingWalletMutations({ mutatedIds: [], deletedIds: [] });
+}
+
+export interface ReconcileWalletsStateInput {
+  cloudWallets: Wallet[];
+  localWallets: Wallet[];
+  pendingMutatedIds?: Iterable<string>;
+  pendingDeletedIds?: Iterable<string>;
+  cloudUpdatedAtMs?: number;
+  preferCloud?: boolean;
+}
+
+/**
+ * Reconciles cloud and local wallets without ever dropping unsynced local additions/edits
+ * or resurrecting locally deleted wallets before they sync to cloud.
+ */
+export function reconcileWalletsState(params: ReconcileWalletsStateInput): Wallet[] {
+  const {
+    cloudWallets,
+    localWallets,
+    pendingMutatedIds,
+    pendingDeletedIds,
+    cloudUpdatedAtMs = 0,
+    preferCloud = true,
+  } = params;
+
+  const mutatedSet = new Set(pendingMutatedIds || []);
+  const deletedSet = new Set(pendingDeletedIds || []);
+
+  const filteredLocal = (localWallets || []).filter((w) => w && w.id && !deletedSet.has(w.id));
+  const filteredCloud = (cloudWallets || []).filter((w) => w && w.id && !deletedSet.has(w.id));
+
+  const localById = new Map(filteredLocal.map((w) => [w.id, w]));
+  const cloudById = new Map(filteredCloud.map((w) => [w.id, w]));
+
+  const isLocalStrictlyNewerOrPending = (localW: Wallet, cloudW?: Wallet): boolean => {
+    if (mutatedSet.has(localW.id)) return true;
+    const localTs = Number(localW.updatedAt || 0);
+    if (cloudW) {
+      const cloudTs = Number(cloudW.updatedAt || 0);
+      if (localTs > cloudTs) return true;
+      return !preferCloud && localTs === cloudTs;
+    }
+    if (cloudUpdatedAtMs > 0 && localTs > cloudUpdatedAtMs) return true;
+    return !preferCloud;
+  };
+
+  // Start with merged union (respecting deletedSet and per-wallet freshness)
+  const mergedById = new Map<string, Wallet>();
+
+  for (const w of filteredCloud) {
+    const localW = localById.get(w.id);
+    if (localW && isLocalStrictlyNewerOrPending(localW, w)) {
+      mergedById.set(w.id, localW);
+    } else {
+      mergedById.set(w.id, w);
+    }
+  }
+
+  for (const localW of filteredLocal) {
+    if (mergedById.has(localW.id)) continue;
+    // Always preserve pending local additions, wallets newer than the cloud backup,
+    // or all local-only wallets when merging (unless explicitly cloud-authoritative without pending flags)
+    const isPendingOrNewer =
+      mutatedSet.has(localW.id) ||
+      (cloudUpdatedAtMs > 0 && Number(localW.updatedAt || 0) > cloudUpdatedAtMs);
+    if (!preferCloud || isPendingOrNewer || filteredCloud.length === 0) {
+      mergedById.set(localW.id, localW);
+    } else if (!cloudById.has(localW.id) && mutatedSet.size === 0 && deletedSet.size === 0) {
+      // Even when preferCloud is true and no explicit pending mutation tracking existed,
+      // preserve local wallets with an explicit updatedAt >= 0 unless cloud has them deleted.
+      // Wait: if another device synced a deletion cleanly (`deletedSet` empty), should cloud win?
+      // Only preserve local-only wallets if they were updated locally or cloud has none.
+      if (Number(localW.updatedAt || 0) > 0 && cloudUpdatedAtMs === 0) {
+        mergedById.set(localW.id, localW);
+      }
+    }
+  }
+
+  return Array.from(mergedById.values());
+}
+
 export interface CloudStartupCheckInput {
   localTransactionsCount: number;
+  localWalletsCount?: number;
   hasCloudBackup: boolean;
   cloudUpdatedAtMs: number;
   localLastKnownCloudUpdatedAtMs?: number;
@@ -64,15 +227,36 @@ export interface MergeCloudAndLocalInput {
   };
   preferCloud?: boolean;
   deletedOrgIds?: Iterable<string>;
+  pendingMutatedWalletIds?: Iterable<string>;
+  pendingDeletedWalletIds?: Iterable<string>;
+  cloudUpdatedAtMs?: number;
 }
 
 export function mergeCloudAndLocalState(params: MergeCloudAndLocalInput): Omit<AppDatabaseData, 'user'> & {
   orgWorkspaces?: Record<string, OrgWorkspaceData>;
   activeWorkspace?: string;
 } {
-  const { localData, cloudData, preferCloud = true, deletedOrgIds } = params;
+  const {
+    localData,
+    cloudData,
+    preferCloud = true,
+    deletedOrgIds,
+    pendingMutatedWalletIds,
+    pendingDeletedWalletIds,
+    cloudUpdatedAtMs = 0,
+  } = params;
   const effectiveDeletedIds =
     deletedOrgIds !== undefined ? Array.from(deletedOrgIds) : loadDeletedOrgIds();
+  const storedPendingWallets = loadPendingWalletMutations();
+  const effectiveMutatedWalletIds =
+    pendingMutatedWalletIds !== undefined
+      ? Array.from(pendingMutatedWalletIds)
+      : storedPendingWallets.mutatedIds;
+  const effectiveDeletedWalletIds =
+    pendingDeletedWalletIds !== undefined
+      ? Array.from(pendingDeletedWalletIds)
+      : storedPendingWallets.deletedIds;
+
   const cloudTxs = Array.isArray(cloudData.transactions) ? cloudData.transactions : [];
   const localTxs = Array.isArray(localData.transactions) ? localData.transactions : [];
 
@@ -82,9 +266,17 @@ export function mergeCloudAndLocalState(params: MergeCloudAndLocalInput): Omit<A
 
   const cloudWallets = Array.isArray(cloudData.wallets) ? cloudData.wallets : [];
   const localWallets = Array.isArray(localData.wallets) ? localData.wallets : [];
-  const mergedWallets = preferCloud
-    ? mergeArrayById(cloudWallets, localWallets)
-    : mergeArrayById(localWallets, cloudWallets);
+  const mergedWallets =
+    effectiveMutatedWalletIds.length > 0 || effectiveDeletedWalletIds.length > 0 || !preferCloud
+      ? reconcileWalletsState({
+          cloudWallets,
+          localWallets,
+          pendingMutatedIds: effectiveMutatedWalletIds,
+          pendingDeletedIds: effectiveDeletedWalletIds,
+          cloudUpdatedAtMs,
+          preferCloud,
+        })
+      : mergeArrayById(cloudWallets, localWallets);
 
   const cloudCategories = Array.isArray(cloudData.categories) ? cloudData.categories : [];
   const localCategories = Array.isArray(localData.categories) ? localData.categories : [];
