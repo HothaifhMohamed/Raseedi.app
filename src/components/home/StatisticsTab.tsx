@@ -12,11 +12,10 @@ import { useApp } from '../../context/AppContext';
 import { IconRenderer } from '../common/IconRenderer';
 import { convertCurrency } from '../../services/currency';
 import {
-  doesTransactionAffectAccounting,
+  calculateIncomeExpenseNetFromEntries,
   filterTransactionsExcludingExcludedWallets,
   filterWalletsIncludedInTotal,
-  getEffectiveTransactionAmount,
-  getTransactionsInDateRange,
+  getTransactionStatEntriesInRange,
   calculateMonthEndForecast,
   formatDisplayNumber,
   formatLocalDate,
@@ -88,49 +87,50 @@ export const StatisticsTab: React.FC = () => {
   );
   const includedWallets = useMemo(() => filterWalletsIncludedInTotal(wallets), [wallets]);
 
-  // Filter transactions (excluding excluded wallets, attributed to editedAt ?? date)
-  const filteredTx = useMemo(() => {
-    return getTransactionsInDateRange(
+  // Expand transactions into statistical entries (original @ tx.date + signed edit deltas @ editDate)
+  const filteredEntries = useMemo(() => {
+    return getTransactionStatEntriesInRange(
       includedTransactions,
       activeDateRange.start,
       activeDateRange.end
-    ).filter((tx) => doesTransactionAffectAccounting(tx));
+    );
   }, [includedTransactions, activeDateRange]);
 
   // Totals
   const { totalIncome, totalExpense } = useMemo(() => {
-    let inc = 0;
-    let exp = 0;
-    for (const tx of filteredTx) {
-      const inMain = convertCurrency(
-        getEffectiveTransactionAmount(tx),
-        tx.currency,
-        settings.mainCurrency,
-        settings.customExchangeRates
-      );
-      if (tx.type === 'income') inc += inMain;
-      if (tx.type === 'expense') exp += inMain;
-    }
-    return { totalIncome: inc, totalExpense: exp };
-  }, [filteredTx, settings.mainCurrency, settings.customExchangeRates, settings.ratesUpdatedAtMs]);
+    const res = calculateIncomeExpenseNetFromEntries(
+      filteredEntries,
+      settings.mainCurrency,
+      settings.customExchangeRates,
+      settings.useRateAtTransactionTime
+    );
+    return { totalIncome: res.income, totalExpense: res.expense };
+  }, [
+    filteredEntries,
+    settings.mainCurrency,
+    settings.customExchangeRates,
+    settings.ratesUpdatedAtMs,
+    settings.useRateAtTransactionTime,
+  ]);
 
   // Category Breakdown
   const categoryStats = useMemo(() => {
     const map = new Map<string, number>();
-    for (const tx of filteredTx) {
-      if (tx.type !== 'expense') continue;
+    for (const entry of filteredEntries) {
+      if (entry.type !== 'expense') continue;
       const inMain = convertCurrency(
-        getEffectiveTransactionAmount(tx),
-        tx.currency,
+        entry.amount,
+        entry.currency,
         settings.mainCurrency,
         settings.customExchangeRates
       );
-      map.set(tx.categoryId, (map.get(tx.categoryId) || 0) + inMain);
+      map.set(entry.tx.categoryId, (map.get(entry.tx.categoryId) || 0) + inMain);
     }
 
     const items = Array.from(map.entries()).map(([catId, amount], idx) => {
       const cat = categories.find((c) => c.id === catId);
-      const percentage = totalExpense > 0 ? Math.round((amount / totalExpense) * 100) : 0;
+      const percentage =
+        totalExpense > 0 ? Math.max(0, Math.round((amount / totalExpense) * 100)) : 0;
       const fallbackColor = CHART_PALETTE[idx % CHART_PALETTE.length];
       return {
         catId,
@@ -143,7 +143,7 @@ export const StatisticsTab: React.FC = () => {
 
     items.sort((a, b) => b.amount - a.amount);
     return items;
-  }, [filteredTx, categories, totalExpense, settings.mainCurrency, settings.customExchangeRates, settings.ratesUpdatedAtMs]);
+  }, [filteredEntries, categories, totalExpense, settings.mainCurrency, settings.customExchangeRates, settings.ratesUpdatedAtMs]);
 
   // Priority Breakdown
   const priorityStats = useMemo(() => {
@@ -151,43 +151,43 @@ export const StatisticsTab: React.FC = () => {
     let normal = 0;
     let leisure = 0;
 
-    for (const tx of filteredTx) {
-      if (tx.type !== 'expense') continue;
+    for (const entry of filteredEntries) {
+      if (entry.type !== 'expense') continue;
       const inMain = convertCurrency(
-        getEffectiveTransactionAmount(tx),
-        tx.currency,
+        entry.amount,
+        entry.currency,
         settings.mainCurrency,
         settings.customExchangeRates
       );
-      if (tx.priority === 'essential') essential += inMain;
-      else if (tx.priority === 'leisure') leisure += inMain;
+      if (entry.tx.priority === 'essential') essential += inMain;
+      else if (entry.tx.priority === 'leisure') leisure += inMain;
       else normal += inMain;
     }
 
     const total = essential + normal + leisure;
     return {
-      essential: { amount: essential, pct: total > 0 ? Math.round((essential / total) * 100) : 0 },
-      normal: { amount: normal, pct: total > 0 ? Math.round((normal / total) * 100) : 0 },
-      leisure: { amount: leisure, pct: total > 0 ? Math.round((leisure / total) * 100) : 0 },
+      essential: { amount: essential, pct: total > 0 ? Math.max(0, Math.round((essential / total) * 100)) : 0 },
+      normal: { amount: normal, pct: total > 0 ? Math.max(0, Math.round((normal / total) * 100)) : 0 },
+      leisure: { amount: leisure, pct: total > 0 ? Math.max(0, Math.round((leisure / total) * 100)) : 0 },
       total,
     };
-  }, [filteredTx, settings.mainCurrency, settings.customExchangeRates, settings.ratesUpdatedAtMs]);
+  }, [filteredEntries, settings.mainCurrency, settings.customExchangeRates, settings.ratesUpdatedAtMs]);
 
   // Wallet Comparison
   const walletStats = useMemo(() => {
     const map = new Map<string, { income: number; expense: number }>();
-    for (const tx of filteredTx) {
-      if (tx.type === 'transfer') continue;
-      const cur = map.get(tx.walletId) || { income: 0, expense: 0 };
+    for (const entry of filteredEntries) {
+      if (entry.type === 'transfer') continue;
+      const cur = map.get(entry.tx.walletId) || { income: 0, expense: 0 };
       const inMain = convertCurrency(
-        getEffectiveTransactionAmount(tx),
-        tx.currency,
+        entry.amount,
+        entry.currency,
         settings.mainCurrency,
         settings.customExchangeRates
       );
-      if (tx.type === 'income') cur.income += inMain;
-      if (tx.type === 'expense') cur.expense += inMain;
-      map.set(tx.walletId, cur);
+      if (entry.type === 'income') cur.income += inMain;
+      if (entry.type === 'expense') cur.expense += inMain;
+      map.set(entry.tx.walletId, cur);
     }
 
     return includedWallets.map((w) => {
@@ -197,22 +197,25 @@ export const StatisticsTab: React.FC = () => {
         ...stats,
       };
     });
-  }, [filteredTx, includedWallets, settings.mainCurrency, settings.customExchangeRates, settings.ratesUpdatedAtMs]);
+  }, [filteredEntries, includedWallets, settings.mainCurrency, settings.customExchangeRates, settings.ratesUpdatedAtMs]);
 
-  // SVG Doughnut Chart Calculation
+  // SVG Doughnut Chart Calculation (only positive category shares can form SVG arc slices)
   const doughnutSegments = useMemo(() => {
     let cumulative = 0;
-    return categoryStats.slice(0, 6).map((item, i) => {
-      const strokeDash = `${item.percentage} ${100 - item.percentage}`;
-      const strokeDashoffset = 100 - cumulative + 25;
-      cumulative += item.percentage;
-      return {
-        ...item,
-        strokeDash,
-        strokeDashoffset,
-        color: item.color || CHART_PALETTE[i % CHART_PALETTE.length],
-      };
-    });
+    return categoryStats
+      .filter((item) => item.amount > 0 && item.percentage > 0)
+      .slice(0, 6)
+      .map((item, i) => {
+        const strokeDash = `${item.percentage} ${100 - item.percentage}`;
+        const strokeDashoffset = 100 - cumulative + 25;
+        cumulative += item.percentage;
+        return {
+          ...item,
+          strokeDash,
+          strokeDashoffset,
+          color: item.color || CHART_PALETTE[i % CHART_PALETTE.length],
+        };
+      });
   }, [categoryStats]);
 
   const cashflowMetrics = useMemo(
@@ -372,14 +375,18 @@ export const StatisticsTab: React.FC = () => {
 
         {/* Comparison Bar */}
         <div className="w-full h-2 rounded-full bg-[var(--color-bg)] border border-[var(--color-line)] overflow-hidden flex">
-          {totalIncome + totalExpense > 0 ? (
+          {Math.max(0, totalIncome) + Math.max(0, totalExpense) > 0 ? (
             <>
               <div
-                style={{ width: `${(totalIncome / (totalIncome + totalExpense)) * 100}%` }}
+                style={{
+                  width: `${(Math.max(0, totalIncome) / (Math.max(0, totalIncome) + Math.max(0, totalExpense))) * 100}%`,
+                }}
                 className="bg-[var(--color-income)] transition-all duration-300"
               />
               <div
-                style={{ width: `${(totalExpense / (totalIncome + totalExpense)) * 100}%` }}
+                style={{
+                  width: `${(Math.max(0, totalExpense) / (Math.max(0, totalIncome) + Math.max(0, totalExpense))) * 100}%`,
+                }}
                 className="bg-[var(--color-expense)] transition-all duration-300"
               />
             </>
@@ -395,7 +402,7 @@ export const StatisticsTab: React.FC = () => {
             <MoneyText
               amount={totalIncome}
               currency={settings.mainCurrency}
-              type="income"
+              type={totalIncome < 0 ? 'expense' : 'income'}
               colorByType={true}
               className="font-medium"
             />
@@ -407,7 +414,7 @@ export const StatisticsTab: React.FC = () => {
             <MoneyText
               amount={totalExpense}
               currency={settings.mainCurrency}
-              type="expense"
+              type={totalExpense < 0 ? 'income' : 'expense'}
               colorByType={true}
               className="font-medium"
             />
@@ -577,6 +584,7 @@ export const StatisticsTab: React.FC = () => {
                           <MoneyText
                             amount={item.amount}
                             currency={settings.mainCurrency}
+                            sign={item.amount < 0 ? '+' : ''}
                             className="font-bold text-[var(--color-ink)] text-xs"
                           />
                           <span className="text-[10px] text-[var(--color-muted)] font-mono w-7 text-left">
@@ -590,7 +598,7 @@ export const StatisticsTab: React.FC = () => {
                         <div
                           className="h-full rounded-full transition-all duration-300"
                           style={{
-                            width: `${item.percentage}%`,
+                            width: `${Math.max(0, Math.min(100, item.percentage))}%`,
                             backgroundColor: item.color,
                           }}
                         />

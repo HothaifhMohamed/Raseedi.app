@@ -133,6 +133,15 @@ export interface TransactionVatInfo {
   inclusive: boolean;
 }
 
+export interface TransactionStatImpact {
+  date: string; // YYYY-MM-DD
+  type: 'expense' | 'income';
+  amount: number; // signed in `currency` (positive = original/increase, negative = decrease)
+  currency: string;
+  exchangeRate?: number;
+  taxAmount?: number; // signed tax amount in `currency`
+}
+
 export interface Transaction {
   id: string;
   type: TransactionType;
@@ -140,7 +149,9 @@ export interface Transaction {
   amountMinor?: number;
   currency: string;
   date: string; // YYYY-MM-DD
-  editedAt?: string; // Last edit local date (YYYY-MM-DD) used for statistics/reports while preserving ledger date
+  editedAt?: string; // Last financial edit local date (YYYY-MM-DD), informational metadata
+  statBaseline?: TransactionStatImpact; // Original impact kept on original tx.date once financial edits occur
+  statDeltas?: TransactionStatImpact[]; // Signed incremental financial deltas recorded on edit dates
   time: string; // HH:mm
   categoryId: string;
   walletId: string;

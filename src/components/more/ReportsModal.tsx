@@ -2,12 +2,10 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { FileText, Download, Printer, X, Lock } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
-  doesTransactionAffectAccounting,
+  calculateIncomeExpenseNetFromEntries,
   filterTransactionsExcludingExcludedWallets,
-  getEffectiveTransactionAmount,
-  getTransactionsInDateRange,
+  getTransactionStatEntriesInRange,
 } from '../../services/calculations';
-import { convertCurrency } from '../../services/currency';
 import { escapeCsvCell } from '../../services/csvEscape';
 import { MoneyText } from '../common/MoneyText';
 import { HairlineFigure } from '../common/HairlineVisuals';
@@ -65,47 +63,46 @@ export const ReportsModal: React.FC<ReportsModalProps> = ({ isOpen, onClose }) =
     [transactions, wallets]
   );
 
-  const reportTransactions = useMemo(() => {
-    return getTransactionsInDateRange(includedTransactions, startDate, endDate);
+  const reportEntries = useMemo(() => {
+    return getTransactionStatEntriesInRange(includedTransactions, startDate, endDate).sort(
+      (a, b) => b.date.localeCompare(a.date) || (b.tx.time || '').localeCompare(a.tx.time || '')
+    );
   }, [includedTransactions, startDate, endDate]);
 
   const paginatedReportRows = useMemo(
-    () => paginateList(reportTransactions, visibleRows),
-    [reportTransactions, visibleRows]
+    () => paginateList(reportEntries, visibleRows),
+    [reportEntries, visibleRows]
   );
 
   const { incomeTotal, expenseTotal, netTotal } = useMemo(() => {
-    let inc = 0;
-    let exp = 0;
-    for (const tx of reportTransactions) {
-      if (!doesTransactionAffectAccounting(tx) || tx.type === 'transfer') continue;
-      const inMain = convertCurrency(
-        getEffectiveTransactionAmount(tx),
-        tx.currency,
-        settings.mainCurrency,
-        settings.customExchangeRates
-      );
-      if (tx.type === 'income') inc += inMain;
-      if (tx.type === 'expense') exp += inMain;
-    }
-    return { incomeTotal: inc, expenseTotal: exp, netTotal: inc - exp };
-  }, [reportTransactions, settings.mainCurrency, settings.customExchangeRates]);
+    const res = calculateIncomeExpenseNetFromEntries(
+      reportEntries,
+      settings.mainCurrency,
+      settings.customExchangeRates,
+      settings.useRateAtTransactionTime
+    );
+    return { incomeTotal: res.income, expenseTotal: res.expense, netTotal: res.net };
+  }, [reportEntries, settings.mainCurrency, settings.customExchangeRates, settings.useRateAtTransactionTime]);
 
   const executeExportCSV = () => {
     const headers = ['التاريخ', 'الوقت', 'النوع', 'المبلغ', 'العملة', 'المحفظة', 'التصنيف', 'الأولوية', 'الملاحظات'];
-    const rows = reportTransactions.map((tx) => {
+    const rows = reportEntries.map((entry) => {
+      const tx = entry.tx;
       const cat = categoriesById.get(tx.categoryId);
       const w = walletsById.get(tx.walletId);
+      const noteText = entry.isDelta
+        ? `${tx.notes ? `${tx.notes} — ` : ''}فرق تعديل (${tx.date})`
+        : tx.notes || '';
       return [
-        tx.date,
+        entry.date,
         tx.time,
-        tx.type === 'expense' ? 'مصروف' : tx.type === 'income' ? 'دخل' : 'تحويل',
-        tx.amount,
-        tx.currency,
+        entry.type === 'expense' ? 'مصروف' : entry.type === 'income' ? 'دخل' : 'تحويل',
+        entry.amount,
+        entry.currency,
         w?.name || '',
         cat?.nameAr || '',
         tx.priority,
-        tx.notes || '',
+        noteText,
       ]
         .map(escapeCsvCell)
         .join(',');
@@ -318,7 +315,7 @@ export const ReportsModal: React.FC<ReportsModalProps> = ({ isOpen, onClose }) =
               </div>
               <div className="text-right">
                 <span className="text-[10px] text-[var(--color-accent)] print:text-black font-mono">
-                  {reportTransactions.length} {isRTL ? 'معاملة مسجلة' : 'transactions'}
+                  {reportEntries.length} {isRTL ? 'بند مسجل' : 'entries'}
                 </span>
               </div>
             </div>
@@ -370,25 +367,41 @@ export const ReportsModal: React.FC<ReportsModalProps> = ({ isOpen, onClose }) =
                 {isRTL ? 'تفاصيل المعاملات:' : 'Transaction Details:'}
               </h4>
               <div className="max-h-60 overflow-y-auto print:max-h-none divide-y divide-[var(--color-line)] print:divide-gray-300 text-xs">
-                {paginatedReportRows.visibleItems.map((tx) => {
+                {paginatedReportRows.visibleItems.map((entry, idx) => {
+                  const tx = entry.tx;
                   const cat = categoriesById.get(tx.categoryId);
+                  const isNegativeDelta = entry.amount < 0;
+                  const effectiveSignType = isNegativeDelta
+                    ? entry.type === 'expense'
+                      ? 'income'
+                      : 'expense'
+                    : entry.type;
                   return (
-                    <div key={tx.id} className="py-2 flex items-center justify-between">
-                      <div>
-                        <div className="font-semibold text-[var(--color-ink)] print:text-black">
+                    <div
+                      key={`${tx.id}-${entry.date}-${entry.isDelta ? `d-${idx}` : 'b'}`}
+                      className="py-2 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[var(--color-ink)] print:text-black truncate">
                           {isRTL ? cat?.nameAr : cat?.nameEn || tx.notes}
                         </div>
-                        <div className="text-[10px] text-[var(--color-muted)] print:text-gray-500">
-                          {tx.date} {tx.notes ? `• ${tx.notes}` : ''}
+                        <div className="text-[10px] text-[var(--color-muted)] print:text-gray-500 truncate">
+                          {entry.date}
+                          {entry.isDelta
+                            ? isRTL
+                              ? ` • فرق تعديل (أصل ${tx.date})`
+                              : ` • Edit delta (orig ${tx.date})`
+                            : ''}
+                          {tx.notes ? ` • ${tx.notes}` : ''}
                         </div>
                       </div>
                       <MoneyText
-                        amount={tx.amount}
-                        currency={tx.currency}
-                        type={tx.type}
+                        amount={entry.amount}
+                        currency={entry.currency}
+                        type={effectiveSignType}
                         showSign={true}
                         colorByType={true}
-                        className="text-xs font-bold"
+                        className="text-xs font-bold shrink-0"
                       />
                     </div>
                   );

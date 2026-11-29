@@ -19,8 +19,9 @@ import {
 import {
   buildExcludedWalletIdSet,
   formatLocalDate,
-  getTransactionStatisticsDate,
+  getTransactionStatEntries,
   isTransactionExcludedByWallet,
+  TransactionStatEntry,
 } from './calculations';
 
 export interface AssetSubtypeMeta {
@@ -170,8 +171,8 @@ export function calculateSavingsAndCashflow(
   expense: number,
   currency = 'EGP'
 ): SavingsAndCashflowMetrics {
-  const incMinor = toMinorUnits(Math.max(0, Number.isFinite(income) ? income : 0), currency);
-  const expMinor = toMinorUnits(Math.max(0, Number.isFinite(expense) ? expense : 0), currency);
+  const incMinor = toMinorUnits(Number.isFinite(income) ? income : 0, currency);
+  const expMinor = toMinorUnits(Number.isFinite(expense) ? expense : 0, currency);
   const netMinor = incMinor - expMinor;
   const safeIncome = fromMinorUnits(incMinor, currency);
   const safeExpense = fromMinorUnits(expMinor, currency);
@@ -242,26 +243,23 @@ export function buildNetWorthSeries(params: {
   const endDateStr = formatLocalDate(endDate);
   const excludedWalletIds = wallets ? buildExcludedWalletIdSet(wallets) : null;
 
-  // Filter active non-excluded transactions that affect balance and have valid YYYY-MM-DD effective date <= today
-  const effectiveTxs = transactions.filter((t) => {
-    if (
-      t.deletedAt ||
-      t.doesNotAffectBalance ||
-      t.approvalStatus === 'rejected' ||
-      (t.type !== 'income' && t.type !== 'expense')
-    ) {
-      return false;
-    }
+  // Expand non-excluded transactions into statistical entries (original @ date + edit deltas @ editDate)
+  const effectiveEntries: TransactionStatEntry[] = [];
+  for (const t of transactions) {
     if (excludedWalletIds && isTransactionExcludedByWallet(t, excludedWalletIds)) {
-      return false;
+      continue;
     }
-    const statDate = getTransactionStatisticsDate(t);
-    return (
-      typeof statDate === 'string' &&
-      /^\d{4}-\d{2}-\d{2}$/.test(statDate) &&
-      statDate <= endDateStr
-    );
-  });
+    for (const entry of getTransactionStatEntries(t)) {
+      if (entry.type !== 'income' && entry.type !== 'expense') continue;
+      if (
+        typeof entry.date === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
+        entry.date <= endDateStr
+      ) {
+        effectiveEntries.push(entry);
+      }
+    }
+  }
 
   // Determine start date & bucket count based on timeframe
   let startDate = new Date(endDate);
@@ -279,9 +277,8 @@ export function buildNetWorthSeries(params: {
   } else {
     // ALL
     let earliestStr = endDateStr;
-    for (const tx of effectiveTxs) {
-      const statDate = getTransactionStatisticsDate(tx);
-      if (statDate < earliestStr) earliestStr = statDate;
+    for (const entry of effectiveEntries) {
+      if (entry.date < earliestStr) earliestStr = entry.date;
     }
     const [ey, em, ed] = earliestStr.split('-').map(Number);
     if (ey && em && ed) {
@@ -313,12 +310,11 @@ export function buildNetWorthSeries(params: {
 
   // Pre-group net cashflow (income - expense) per effective YYYY-MM-DD in minor units
   const dailyNetMinor = new Map<string, number>();
-  for (const tx of effectiveTxs) {
-    const statDate = getTransactionStatisticsDate(tx);
-    const converted = convertCurrency(tx.amount, tx.currency, mainCurrency, customRates);
+  for (const entry of effectiveEntries) {
+    const converted = convertCurrency(entry.amount, entry.currency, mainCurrency, customRates);
     const minor = toMinorUnits(converted, mainCurrency);
-    const signed = tx.type === 'income' ? minor : -minor;
-    dailyNetMinor.set(statDate, (dailyNetMinor.get(statDate) || 0) + signed);
+    const signed = entry.type === 'income' ? minor : -minor;
+    dailyNetMinor.set(entry.date, (dailyNetMinor.get(entry.date) || 0) + signed);
   }
 
   // Sort daily deltas descending so we can walk backwards from endDate

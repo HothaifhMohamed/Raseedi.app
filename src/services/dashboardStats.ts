@@ -17,12 +17,14 @@ export function computeMonthlyCashflowProgress(
   incomeRaw: number,
   expenseRaw: number
 ): MonthlyCashflowProgress {
-  const income = Number.isFinite(incomeRaw) && incomeRaw > 0 ? incomeRaw : 0;
-  const expense = Number.isFinite(expenseRaw) && expenseRaw > 0 ? expenseRaw : 0;
+  const income = Number.isFinite(incomeRaw) ? incomeRaw : 0;
+  const expense = Number.isFinite(expenseRaw) ? expenseRaw : 0;
   const net = income - expense;
-  const totalVolume = income + expense;
+  const absIncome = Math.max(0, income);
+  const absExpense = Math.max(0, expense);
+  const totalVolume = absIncome + absExpense;
 
-  if (totalVolume <= 0) {
+  if (totalVolume <= 0 && net === 0) {
     return {
       income: 0,
       expense: 0,
@@ -34,10 +36,10 @@ export function computeMonthlyCashflowProgress(
     };
   }
 
-  const incomeSharePct = Math.round((income / totalVolume) * 100);
-  const expenseSharePct = 100 - incomeSharePct;
+  const incomeSharePct = totalVolume > 0 ? Math.round((absIncome / totalVolume) * 100) : 50;
+  const expenseSharePct = totalVolume > 0 ? 100 - incomeSharePct : 0;
   const expenseToIncomeRatioPct =
-    income > 0 ? Math.min(999, Math.round((expense / income) * 100)) : 100;
+    absIncome > 0 ? Math.min(999, Math.round((absExpense / absIncome) * 100)) : absExpense > 0 ? 100 : 0;
 
   let status: MonthlyCashflowProgress['status'] = 'healthy';
   if (expense > income) {

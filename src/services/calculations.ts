@@ -6,6 +6,7 @@
  */
 import {
   Transaction,
+  TransactionType,
   Wallet,
   Debt,
   Budget,
@@ -325,22 +326,126 @@ export function calculateTotalBalance(
 }
 
 /**
- * Resolve the effective local date (YYYY-MM-DD) used for Statistics, Reports,
- * Budgets, and Analytics: uses the last edit date (`editedAt`) if present,
- * otherwise falls back to the original transaction `date`.
- * The wallet ledger itself continues to use `tx.date`.
+ * Resolve the effective local date (YYYY-MM-DD) for a transaction's baseline
+ * record (`tx.date`). Financial edit deltas are emitted separately on their
+ * respective edit dates via `getTransactionStatEntries`.
  */
 export function getTransactionStatisticsDate(
-  tx: Pick<Transaction, 'date' | 'editedAt'>
+  tx: Pick<Transaction, 'date'>
 ): string {
-  const editedMatch =
-    typeof tx.editedAt === 'string'
-      ? /^(\d{4}-\d{2}-\d{2})/.exec(tx.editedAt.trim())
-      : null;
-  if (editedMatch) {
-    return editedMatch[1];
-  }
   return tx.date || '';
+}
+
+export interface TransactionStatEntry {
+  tx: Transaction;
+  date: string; // YYYY-MM-DD
+  type: TransactionType;
+  amount: number; // signed in `currency` (positive = original/increase, negative = decrease)
+  currency: string;
+  exchangeRate?: number;
+  taxAmount: number; // signed tax amount in `currency`
+  isDelta: boolean;
+}
+
+/**
+ * Expands a transaction into its statistical entries:
+ * - Unedited or non-financially edited transactions produce 1 entry on `tx.date`.
+ * - Financially edited transactions on a different date preserve their baseline
+ *   impact on `tx.date` (`statBaseline`) and emit signed net delta entries on
+ *   their respective edit dates (`statDeltas`).
+ */
+export function getTransactionStatEntries(tx: Transaction): TransactionStatEntry[] {
+  if (!tx || tx.deletedAt) return [];
+  const hasDeltaHistory = Boolean(tx.statDeltas && tx.statDeltas.length > 0);
+  if (!hasDeltaHistory && !doesTransactionAffectAccounting(tx)) {
+    return [];
+  }
+
+  const defaultTax =
+    tx.vat && typeof tx.vat.amountMinor === 'number'
+      ? fromMinor(tx.vat.amountMinor, tx.currency)
+      : tx.taxAmount || 0;
+
+  if (hasDeltaHistory) {
+    const entries: TransactionStatEntry[] = [];
+    const base = tx.statBaseline;
+    if (base) {
+      if (base.amount !== 0 || (base.taxAmount || 0) !== 0) {
+        entries.push({
+          tx,
+          date: base.date || tx.date || '',
+          type: base.type,
+          amount: base.amount,
+          currency: base.currency || tx.currency,
+          exchangeRate: base.exchangeRate,
+          taxAmount: base.taxAmount || 0,
+          isDelta: false,
+        });
+      }
+    } else if (doesTransactionAffectAccounting(tx) && tx.type !== 'transfer') {
+      entries.push({
+        tx,
+        date: tx.date || '',
+        type: tx.type,
+        amount: getEffectiveTransactionAmount(tx),
+        currency: tx.currency,
+        exchangeRate: tx.exchangeRate,
+        taxAmount: defaultTax,
+        isDelta: false,
+      });
+    }
+
+    for (const d of tx.statDeltas!) {
+      if (!d || (d.amount === 0 && (d.taxAmount || 0) === 0)) continue;
+      entries.push({
+        tx,
+        date: d.date,
+        type: d.type,
+        amount: d.amount,
+        currency: d.currency || tx.currency,
+        exchangeRate: d.exchangeRate,
+        taxAmount: d.taxAmount || 0,
+        isDelta: true,
+      });
+    }
+    return entries;
+  }
+
+  if (tx.type === 'transfer') {
+    return [];
+  }
+
+  return [
+    {
+      tx,
+      date: tx.date || '',
+      type: tx.type,
+      amount: getEffectiveTransactionAmount(tx),
+      currency: tx.currency,
+      exchangeRate: tx.exchangeRate,
+      taxAmount: defaultTax,
+      isDelta: false,
+    },
+  ];
+}
+
+/**
+ * Expands transactions into statistical entries falling inside `[startDate, endDate]`.
+ */
+export function getTransactionStatEntriesInRange(
+  transactions: readonly Transaction[],
+  startDate?: string,
+  endDate?: string
+): TransactionStatEntry[] {
+  const result: TransactionStatEntry[] = [];
+  for (const tx of transactions) {
+    for (const entry of getTransactionStatEntries(tx)) {
+      if (startDate && entry.date < startDate) continue;
+      if (endDate && entry.date > endDate) continue;
+      result.push(entry);
+    }
+  }
+  return result;
 }
 
 /**
@@ -399,7 +504,7 @@ export function filterWalletsIncludedInTotal<T extends Pick<Wallet, 'excludeFrom
 }
 
 /**
- * Filter transactions by a date range (for Statistics & Reports, using editedAt ?? date).
+ * Filter transactions by original `date` range.
  */
 export function getTransactionsInDateRange(
   transactions: Transaction[],
@@ -413,10 +518,10 @@ export function getTransactionsInDateRange(
 }
 
 /**
- * Calculate Income, Expense, and Net for a collection of transactions converted to main currency
+ * Calculate Income, Expense, and Net from expanded statistical entries.
  */
-export function calculateIncomeExpenseNet(
-  transactions: Transaction[],
+export function calculateIncomeExpenseNetFromEntries(
+  entries: readonly TransactionStatEntry[],
   mainCurrency: string,
   customRates?: Record<string, number>,
   useTransactionRate = false
@@ -424,19 +529,16 @@ export function calculateIncomeExpenseNet(
   let income = 0;
   let expense = 0;
 
-  for (const t of transactions) {
-    if (!doesTransactionAffectAccounting(t)) continue;
-
+  for (const entry of entries) {
     const rateOverride =
-      useTransactionRate && t.exchangeRate
-        ? { ...(customRates || {}), [t.currency]: t.exchangeRate }
+      useTransactionRate && entry.exchangeRate
+        ? { ...(customRates || {}), [entry.currency]: entry.exchangeRate }
         : customRates;
-    const effectiveAmount = getEffectiveTransactionAmount(t);
-    const amountInMain = convertCurrency(effectiveAmount, t.currency, mainCurrency, rateOverride);
+    const amountInMain = convertCurrency(entry.amount, entry.currency, mainCurrency, rateOverride);
 
-    if (t.type === 'income') {
+    if (entry.type === 'income') {
       income += amountInMain;
-    } else if (t.type === 'expense') {
+    } else if (entry.type === 'expense') {
       expense += amountInMain;
     }
   }
@@ -446,6 +548,39 @@ export function calculateIncomeExpenseNet(
   const net = roundCurrency(income - expense, mainCurrency);
 
   return { income, expense, net };
+}
+
+/**
+ * Calculate Income, Expense, and Net within `[startDate, endDate]` using
+ * original-date baseline + edit-date delta attribution.
+ */
+export function calculateIncomeExpenseNetInRange(
+  transactions: readonly Transaction[],
+  startDate: string,
+  endDate: string,
+  mainCurrency: string,
+  customRates?: Record<string, number>,
+  useTransactionRate = false
+): { income: number; expense: number; net: number } {
+  const entries = getTransactionStatEntriesInRange(transactions, startDate, endDate);
+  return calculateIncomeExpenseNetFromEntries(entries, mainCurrency, customRates, useTransactionRate);
+}
+
+/**
+ * Calculate Income, Expense, and Net for a collection of transactions converted to main currency
+ */
+export function calculateIncomeExpenseNet(
+  transactions: Transaction[],
+  mainCurrency: string,
+  customRates?: Record<string, number>,
+  useTransactionRate = false
+): { income: number; expense: number; net: number } {
+  return calculateIncomeExpenseNetFromEntries(
+    getTransactionStatEntriesInRange(transactions),
+    mainCurrency,
+    customRates,
+    useTransactionRate
+  );
 }
 
 /**
@@ -685,24 +820,18 @@ export function calculateBudgetProgress(
   const excludedWalletIds =
     !budget.walletId && options?.wallets ? buildExcludedWalletIdSet(options.wallets) : null;
 
-  const monthTransactions = transactions.filter((t) => {
-    if (t.type !== 'expense' || !doesTransactionAffectAccounting(t)) return false;
-    if (excludedWalletIds && isTransactionExcludedByWallet(t, excludedWalletIds)) return false;
-    const statDate = getTransactionStatisticsDate(t);
-    const matchesMonth = statDate >= startDate && statDate <= endDate;
+  let spent = 0;
+  for (const t of transactions) {
+    if (excludedWalletIds && isTransactionExcludedByWallet(t, excludedWalletIds)) continue;
     const matchesCategory = !budget.categoryId || t.categoryId === budget.categoryId;
     const matchesWallet = !budget.walletId || t.walletId === budget.walletId;
-    return matchesMonth && matchesCategory && matchesWallet;
-  });
+    if (!matchesCategory || !matchesWallet) continue;
 
-  let spent = 0;
-  for (const t of monthTransactions) {
-    spent += convertCurrency(
-      getEffectiveTransactionAmount(t),
-      t.currency,
-      mainCurrency,
-      customRates
-    );
+    for (const entry of getTransactionStatEntries(t)) {
+      if (entry.type !== 'expense') continue;
+      if (entry.date < startDate || entry.date > endDate) continue;
+      spent += convertCurrency(entry.amount, entry.currency, mainCurrency, customRates);
+    }
   }
   spent = roundCurrency(spent, mainCurrency);
 
@@ -740,7 +869,12 @@ export function calculateBudgetProgress(
 
   const totalAllowed = roundCurrency(budget.amount + effectiveRolloverAmount, mainCurrency);
   const remaining = roundCurrency(totalAllowed - spent, mainCurrency);
-  const percentage = totalAllowed > 0 ? Math.round((spent / totalAllowed) * 100) : spent > 0 ? 100 : 0;
+  const percentage =
+    totalAllowed > 0
+      ? Math.max(0, Math.round((spent / totalAllowed) * 100))
+      : spent > 0
+      ? 100
+      : 0;
 
   return {
     spent,
@@ -891,26 +1025,17 @@ export function calculateWeeklyInsight(
   const lastByCat = new Map<string, number>();
 
   for (const tx of transactions) {
-    if (!doesTransactionAffectAccounting(tx) || tx.type !== 'expense') continue;
-    const statDate = getTransactionStatisticsDate(tx);
-    if (statDate >= sThis && statDate <= eThis) {
-      const val = convertCurrency(
-        getEffectiveTransactionAmount(tx),
-        tx.currency,
-        mainCurrency,
-        customRates
-      );
-      thisWeekTotal += val;
-      thisByCat.set(tx.categoryId, (thisByCat.get(tx.categoryId) || 0) + val);
-    } else if (statDate >= sLast && statDate <= eLast) {
-      const val = convertCurrency(
-        getEffectiveTransactionAmount(tx),
-        tx.currency,
-        mainCurrency,
-        customRates
-      );
-      lastWeekTotal += val;
-      lastByCat.set(tx.categoryId, (lastByCat.get(tx.categoryId) || 0) + val);
+    for (const entry of getTransactionStatEntries(tx)) {
+      if (entry.type !== 'expense') continue;
+      if (entry.date >= sThis && entry.date <= eThis) {
+        const val = convertCurrency(entry.amount, entry.currency, mainCurrency, customRates);
+        thisWeekTotal += val;
+        thisByCat.set(tx.categoryId, (thisByCat.get(tx.categoryId) || 0) + val);
+      } else if (entry.date >= sLast && entry.date <= eLast) {
+        const val = convertCurrency(entry.amount, entry.currency, mainCurrency, customRates);
+        lastWeekTotal += val;
+        lastByCat.set(tx.categoryId, (lastByCat.get(tx.categoryId) || 0) + val);
+      }
     }
   }
 
@@ -930,7 +1055,7 @@ export function calculateWeeklyInsight(
   }
 
   let topCategoryId: string | undefined;
-  let maxVal = -1;
+  let maxVal = -Infinity;
   const sourceMap = thisByCat.size > 0 ? thisByCat : lastByCat;
   for (const [catId, val] of sourceMap.entries()) {
     if (val > maxVal) {
@@ -998,20 +1123,16 @@ export function calculateMonthEndForecast(
 
   let spentSoFar = 0;
   for (const tx of transactions) {
-    if (!doesTransactionAffectAccounting(tx) || tx.type !== 'expense') continue;
-    const statDate = getTransactionStatisticsDate(tx);
-    if (statDate >= startDate && statDate <= todayStr) {
-      spentSoFar += convertCurrency(
-        getEffectiveTransactionAmount(tx),
-        tx.currency,
-        mainCurrency,
-        customRates
-      );
+    for (const entry of getTransactionStatEntries(tx)) {
+      if (entry.type !== 'expense') continue;
+      if (entry.date >= startDate && entry.date <= todayStr) {
+        spentSoFar += convertCurrency(entry.amount, entry.currency, mainCurrency, customRates);
+      }
     }
   }
 
   spentSoFar = roundCurrency(spentSoFar, mainCurrency);
-  const dailyAverage = roundCurrency(spentSoFar / daysElapsed, mainCurrency);
+  const dailyAverage = roundCurrency(Math.max(0, spentSoFar) / daysElapsed, mainCurrency);
   const projectedTotal = roundCurrency(dailyAverage * totalDaysInMonth, mainCurrency);
 
   return {
@@ -1102,28 +1223,24 @@ export function calculateMonthlySummary(
   const byCat = new Map<string, number>();
 
   for (const tx of transactions) {
-    if (!doesTransactionAffectAccounting(tx) || tx.type === 'transfer') continue;
-    const statDate = getTransactionStatisticsDate(tx);
-    const inMain = convertCurrency(
-      getEffectiveTransactionAmount(tx),
-      tx.currency,
-      mainCurrency,
-      customRates
-    );
+    for (const entry of getTransactionStatEntries(tx)) {
+      if (entry.type === 'transfer') continue;
+      const inMain = convertCurrency(entry.amount, entry.currency, mainCurrency, customRates);
 
-    if (statDate >= curRange.startDate && statDate <= curRange.endDate) {
-      if (tx.type === 'income') {
-        thisMonthIncome += inMain;
-      } else if (tx.type === 'expense') {
-        thisMonthExpense += inMain;
-        byCat.set(tx.categoryId, (byCat.get(tx.categoryId) || 0) + inMain);
+      if (entry.date >= curRange.startDate && entry.date <= curRange.endDate) {
+        if (entry.type === 'income') {
+          thisMonthIncome += inMain;
+        } else if (entry.type === 'expense') {
+          thisMonthExpense += inMain;
+          byCat.set(tx.categoryId, (byCat.get(tx.categoryId) || 0) + inMain);
+        }
+      } else if (
+        entry.type === 'expense' &&
+        entry.date >= prevRange.startDate &&
+        entry.date <= prevRange.endDate
+      ) {
+        prevMonthExpense += inMain;
       }
-    } else if (
-      tx.type === 'expense' &&
-      statDate >= prevRange.startDate &&
-      statDate <= prevRange.endDate
-    ) {
-      prevMonthExpense += inMain;
     }
   }
 
@@ -1157,7 +1274,8 @@ export function calculateMonthlySummary(
     .map(([categoryId, amount]) => {
       const cat = categories.find((c) => c.id === categoryId);
       const rounded = roundCurrency(amount, mainCurrency);
-      const sharePct = thisMonthExpense > 0 ? Math.round((rounded / thisMonthExpense) * 100) : 0;
+      const sharePct =
+        thisMonthExpense > 0 ? Math.max(0, Math.round((rounded / thisMonthExpense) * 100)) : 0;
       return {
         categoryId,
         nameAr: cat?.nameAr || 'أخرى',
@@ -1375,32 +1493,28 @@ export function calculateEnterprisePnL(
   const revCatMap = new Map<string, number>();
 
   for (const tx of transactions) {
-    if (!doesTransactionAffectAccounting(tx) || tx.type === 'transfer') continue;
-    const statDate = getTransactionStatisticsDate(tx);
-    if (startDate && statDate < startDate) continue;
-    if (endDate && statDate > endDate) continue;
+    for (const entry of getTransactionStatEntries(tx)) {
+      if (entry.type === 'transfer') continue;
+      if (startDate && entry.date < startDate) continue;
+      if (endDate && entry.date > endDate) continue;
 
-    const effectiveAmount = getEffectiveTransactionAmount(tx);
-    const grossInMain = convertCurrency(effectiveAmount, tx.currency, mainCurrency, customRates);
-    const effectiveTax =
-      tx.vat && typeof tx.vat.amountMinor === 'number'
-        ? fromMinor(tx.vat.amountMinor, tx.currency)
-        : tx.taxAmount || 0;
-    const taxInMain = effectiveTax
-      ? convertCurrency(effectiveTax, tx.currency, mainCurrency, customRates)
-      : 0;
-    const netInMain = Math.max(0, grossInMain - taxInMain);
+      const grossInMain = convertCurrency(entry.amount, entry.currency, mainCurrency, customRates);
+      const taxInMain = entry.taxAmount
+        ? convertCurrency(entry.taxAmount, entry.currency, mainCurrency, customRates)
+        : 0;
+      const netInMain = grossInMain - taxInMain;
 
-    if (tx.type === 'income') {
-      grossRevenue += grossInMain;
-      netRevenueExTax += netInMain;
-      outputVat += taxInMain;
-      revCatMap.set(tx.categoryId, (revCatMap.get(tx.categoryId) || 0) + netInMain);
-    } else if (tx.type === 'expense') {
-      totalExpensesGross += grossInMain;
-      netExpensesExTax += netInMain;
-      inputVat += taxInMain;
-      expCatMap.set(tx.categoryId, (expCatMap.get(tx.categoryId) || 0) + netInMain);
+      if (entry.type === 'income') {
+        grossRevenue += grossInMain;
+        netRevenueExTax += netInMain;
+        outputVat += taxInMain;
+        revCatMap.set(tx.categoryId, (revCatMap.get(tx.categoryId) || 0) + netInMain);
+      } else if (entry.type === 'expense') {
+        totalExpensesGross += grossInMain;
+        netExpensesExTax += netInMain;
+        inputVat += taxInMain;
+        expCatMap.set(tx.categoryId, (expCatMap.get(tx.categoryId) || 0) + netInMain);
+      }
     }
   }
 
@@ -1425,7 +1539,7 @@ export function calculateEnterprisePnL(
           nameAr: cat?.nameAr || 'أخرى',
           nameEn: cat?.nameEn || 'Other',
           amount,
-          pct: total > 0 ? Math.round((amount / total) * 100) : 0,
+          pct: total > 0 ? Math.max(0, Math.round((amount / total) * 100)) : 0,
         };
       });
 
@@ -1467,29 +1581,32 @@ export function calculateCostCenterReport(
   return costCenters.map((cc) => {
     let spent = 0;
     let revenue = 0;
-    let txCount = 0;
+    const matchedTxIds = new Set<string>();
 
     for (const tx of transactions) {
-      if (tx.costCenterId !== cc.id || !doesTransactionAffectAccounting(tx)) continue;
-      const statDate = getTransactionStatisticsDate(tx);
-      if (startDate && statDate < startDate) continue;
-      if (endDate && statDate > endDate) continue;
+      if (tx.costCenterId !== cc.id) continue;
+      for (const entry of getTransactionStatEntries(tx)) {
+        if (startDate && entry.date < startDate) continue;
+        if (endDate && entry.date > endDate) continue;
 
-      const val = convertCurrency(getEffectiveTransactionAmount(tx), tx.currency, mainCurrency, customRates);
-      if (tx.type === 'expense') {
-        spent += val;
-        txCount++;
-      } else if (tx.type === 'income') {
-        revenue += val;
-        txCount++;
+        const val = convertCurrency(entry.amount, entry.currency, mainCurrency, customRates);
+        if (entry.type === 'expense') {
+          spent += val;
+          matchedTxIds.add(tx.id);
+        } else if (entry.type === 'income') {
+          revenue += val;
+          matchedTxIds.add(tx.id);
+        }
       }
     }
 
+    const txCount = matchedTxIds.size;
     spent = roundCurrency(spent, mainCurrency);
     revenue = roundCurrency(revenue, mainCurrency);
     const allocated = roundCurrency(cc.budgetAllocated, mainCurrency);
     const remaining = roundCurrency(allocated - spent, mainCurrency);
-    const utilizationPct = allocated > 0 ? Math.round((spent / allocated) * 100) : spent > 0 ? 100 : 0;
+    const utilizationPct =
+      allocated > 0 ? Math.max(0, Math.round((spent / allocated) * 100)) : spent > 0 ? 100 : 0;
 
     return {
       costCenterId: cc.id,

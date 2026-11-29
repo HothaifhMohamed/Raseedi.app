@@ -8414,6 +8414,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         ...orig,
         date: todayStr,
         editedAt: undefined,
+        statBaseline: undefined,
+        statDeltas: undefined,
         time: timeStr,
         approvalStatus: undefined,
         approvedBy: undefined,

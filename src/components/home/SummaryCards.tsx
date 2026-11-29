@@ -18,9 +18,8 @@ import {
 import { useApp } from '../../context/AppContext';
 import {
   calculateTotalBalance,
-  calculateIncomeExpenseNet,
+  calculateIncomeExpenseNetInRange,
   filterTransactionsExcludingExcludedWallets,
-  getTransactionsInDateRange,
   calculateBudgetProgress,
   calculateSafeToSpend,
   calculateWeeklyInsight,
@@ -169,12 +168,13 @@ export const SummaryCards: React.FC = () => {
     };
   }, [settings.firstDayOfWeek, settings.firstDayOfMonth]);
 
-  // Period stats
+  // Period stats (baseline @ tx.date + signed edit deltas @ editDate)
   const periodStats = useMemo(() => {
     const range = dateRanges[selectedPeriod];
-    const filtered = getTransactionsInDateRange(includedTransactions, range.start, range.end);
-    return calculateIncomeExpenseNet(
-      filtered,
+    return calculateIncomeExpenseNetInRange(
+      includedTransactions,
+      range.start,
+      range.end,
       settings.mainCurrency,
       settings.customExchangeRates,
       settings.useRateAtTransactionTime

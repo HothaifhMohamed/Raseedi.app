@@ -6,6 +6,7 @@ import {
   calculateCostCenterReport,
   calculateEnterprisePnL,
   calculateIncomeExpenseNet,
+  calculateIncomeExpenseNetInRange,
   calculateMonthEndForecast,
   calculateMonthlySummary,
   calculateSafeToSpend,
@@ -14,7 +15,6 @@ import {
   filterWalletsIncludedInTotal,
   getActiveBudgetAlerts,
   getTransactionStatisticsDate,
-  getTransactionsInDateRange,
   groupTransactionsByDay,
 } from './calculations.js';
 import { computeTransactionUpdate } from './transactionUpdate.js';
@@ -107,14 +107,12 @@ describe('excluded wallets (`excludeFromTotal`) filtering & detail isolation', (
       ['w-main', 'w-archived']
     );
 
-    // Recent transactions & Global day groups omit excluded wallet entries
     const recent = getRecentTransactions(includedTxs, 6);
     assert.equal(recent.some((t) => t.walletId === 'w-excluded' || t.toWalletId === 'w-excluded'), false);
 
     const globalGroups = groupTransactionsByDay(includedTxs, 'EGP');
     assert.equal(globalGroups.length, 3);
 
-    // Statistics, Summary, Weekly Insight, Month-End Forecast exclude w-excluded
     const stats = calculateIncomeExpenseNet(includedTxs, 'EGP');
     assert.equal(stats.income, 8000);
     assert.equal(stats.expense, 1200);
@@ -131,7 +129,6 @@ describe('excluded wallets (`excludeFromTotal`) filtering & detail isolation', (
     const weekly = calculateWeeklyInsight(includedTxs, CATEGORIES, 'EGP', undefined, refNow);
     assert.equal(weekly.thisWeekTotal, 1200);
 
-    // Budgets & Notifications exclude w-excluded expenses
     const overallBudget: Budget = { id: 'b-nov', name: 'Nov', amount: 2000, month: '2026-11', rollover: false };
     const progress = calculateBudgetProgress(overallBudget, txs, 'EGP', undefined, { wallets: WALLETS });
     assert.equal(progress.spent, 1200);
@@ -150,7 +147,6 @@ describe('excluded wallets (`excludeFromTotal`) filtering & detail isolation', (
     });
     assert.equal(notifs.some((n) => n.type === 'budget_exceeded' || n.type === 'budget_warning'), false);
 
-    // Net worth breakdown & historical series exclude w-excluded
     const breakdown = calculateWealthBreakdown({ wallets: WALLETS, debts: [], mainCurrency: 'EGP' });
     assert.equal(breakdown.netWorth, 9000);
     const series = buildNetWorthSeries({
@@ -164,7 +160,6 @@ describe('excluded wallets (`excludeFromTotal`) filtering & detail isolation', (
     assert.equal(series.endValue, 9000);
     assert.equal(series.delta, 6800);
 
-    // Meanwhile, inside WalletDetailPage for w-excluded itself, ALL its transactions remain intact
     const excludedWalletDetailTxs = txs.filter(
       (tx) => tx.walletId === 'w-excluded' || tx.toWalletId === 'w-excluded'
     );
@@ -180,8 +175,8 @@ describe('excluded wallets (`excludeFromTotal`) filtering & detail isolation', (
   });
 });
 
-describe('edited transaction attribution to edit date (`editedAt`) in statistics while preserving ledger `date`', () => {
-  it('attributes edited prior-month transaction to edit date across stats, reports, budgets, forecasts, PnL, cost centers, and net worth series without double counting', () => {
+describe('delta-based edit statistics while preserving original date & ledger values', () => {
+  it('attributes ONLY the exact financial delta (+250) to edit date across stats, reports, budgets, forecasts, PnL, cost centers, and net worth series while keeping original 400 on original date', () => {
     const cash: Wallet = { ...WALLETS[0], balance: 5000 };
     const oldTx = makeTx({
       id: 'tx-old',
@@ -196,48 +191,56 @@ describe('edited transaction attribution to edit date (`editedAt`) in statistics
     const res = computeTransactionUpdate(oldTx, { amount: 650 }, [cash], undefined, editNow.getTime());
     const editedTx = res.mergedTx;
 
-    // 1. Original date preserved in ledger
+    // 1. Original date preserved in ledger with updated amount 650
     assert.equal(editedTx.date, '2026-09-12');
+    assert.equal(editedTx.amount, 650);
     assert.equal(editedTx.editedAt, '2026-11-20');
-    assert.equal(getTransactionStatisticsDate(editedTx), '2026-11-20');
+    assert.equal(getTransactionStatisticsDate(editedTx), '2026-09-12');
 
-    // Wallet ledger day groups still group it under original date '2026-09-12'
+    // Wallet ledger day groups still show 650 under original date '2026-09-12'
     const dayGroups = groupTransactionsByDay([editedTx], 'EGP');
     assert.equal(dayGroups.length, 1);
     assert.equal(dayGroups[0].date, '2026-09-12');
+    assert.equal(dayGroups[0].expenseTotal, 650);
 
-    // 2. Old period (Sept) has 0 expense (no double counting!)
-    const septRangeTxs = getTransactionsInDateRange([editedTx], '2026-09-01', '2026-09-30');
-    assert.equal(septRangeTxs.length, 0);
+    // 2. Old period (Sept) retains ONLY original 400
+    assert.equal(
+      calculateIncomeExpenseNetInRange([editedTx], '2026-09-01', '2026-09-30', 'EGP').expense,
+      400
+    );
 
-    // 3. Edit period (Nov) includes editedTx with updated amount 650
-    const novRangeTxs = getTransactionsInDateRange([editedTx], '2026-11-01', '2026-11-30');
-    assert.equal(novRangeTxs.length, 1);
-    assert.equal(calculateIncomeExpenseNet(novRangeTxs, 'EGP').expense, 650);
+    // 3. Edit period (Nov) counts ONLY the +250 delta (no full-amount double counting)
+    assert.equal(
+      calculateIncomeExpenseNetInRange([editedTx], '2026-11-01', '2026-11-30', 'EGP').expense,
+      250
+    );
 
-    // 4. Summary, Weekly Insight, Month-End Forecast, Safe-to-Spend, Budgets all reflect Nov (edit date)
+    // Overall range equals exact 650 (400 + 250)
+    assert.equal(calculateIncomeExpenseNet([editedTx], 'EGP').expense, 650);
+
+    // 4. Summary, Weekly Insight, Month-End Forecast, Safe-to-Spend, Budgets reflect +250 in Nov & 400 in Sept
     const novSummary = calculateMonthlySummary([editedTx], CATEGORIES, 'EGP', undefined, editNow, 1);
-    assert.equal(novSummary.thisMonthExpense, 650);
+    assert.equal(novSummary.thisMonthExpense, 250);
 
     const weekly = calculateWeeklyInsight([editedTx], CATEGORIES, 'EGP', undefined, editNow);
-    assert.equal(weekly.thisWeekTotal, 650);
+    assert.equal(weekly.thisWeekTotal, 250);
 
     const forecast = calculateMonthEndForecast([editedTx], 'EGP', undefined, editNow, 1);
-    assert.equal(forecast.spentSoFar, 650);
+    assert.equal(forecast.spentSoFar, 250);
 
     const novBudget: Budget = { id: 'b-nov', name: 'Nov', amount: 1000, month: '2026-11', rollover: false };
     const septBudget: Budget = { id: 'b-sep', name: 'Sept', amount: 1000, month: '2026-09', rollover: false };
-    assert.equal(calculateBudgetProgress(septBudget, [editedTx], 'EGP').spent, 0);
-    assert.equal(calculateBudgetProgress(novBudget, [editedTx], 'EGP').spent, 650);
+    assert.equal(calculateBudgetProgress(septBudget, [editedTx], 'EGP').spent, 400);
+    assert.equal(calculateBudgetProgress(novBudget, [editedTx], 'EGP').spent, 250);
 
     const safe = calculateSafeToSpend([novBudget], [editedTx], 'EGP', undefined, editNow, 1);
-    assert.equal(safe.remaining, 350);
+    assert.equal(safe.remaining, 750);
 
-    // 5. Enterprise PnL & Cost Centers
+    // 5. Enterprise PnL & Cost Centers split baseline 400 (Sept) + delta 250 (Nov)
     const pnlSept = calculateEnterprisePnL([editedTx], CATEGORIES, 'EGP', undefined, '2026-09-01', '2026-09-30');
     const pnlNov = calculateEnterprisePnL([editedTx], CATEGORIES, 'EGP', undefined, '2026-11-01', '2026-11-30');
-    assert.equal(pnlSept.totalExpensesGross, 0);
-    assert.equal(pnlNov.totalExpensesGross, 650);
+    assert.equal(pnlSept.totalExpensesGross, 400);
+    assert.equal(pnlNov.totalExpensesGross, 250);
 
     const ccSept = calculateCostCenterReport(
       [{ id: 'cc-1', orgId: 'o1', code: 'CC1', nameAr: 'أ', nameEn: 'A', budgetAllocated: 2000, isActive: true, createdAt: 1 }],
@@ -255,10 +258,10 @@ describe('edited transaction attribution to edit date (`editedAt`) in statistics
       '2026-11-01',
       '2026-11-30'
     );
-    assert.equal(ccSept[0].spent, 0);
-    assert.equal(ccNov[0].spent, 650);
+    assert.equal(ccSept[0].spent, 400);
+    assert.equal(ccNov[0].spent, 250);
 
-    // 6. Net worth 1M series ending on editNow picks up the Nov edit cashflow (-650) instead of ignoring it in Sept
+    // 6. Net worth 1M series ending on editNow picks up ONLY the Nov -250 delta (5000 -> 4750)
     const series1M = buildNetWorthSeries({
       timeframe: '1M',
       currentNetWorth: 4750,
@@ -267,17 +270,48 @@ describe('edited transaction attribution to edit date (`editedAt`) in statistics
       mainCurrency: 'EGP',
       now: editNow,
     });
-    assert.equal(series1M.delta, -650);
-    assert.equal(series1M.startValue, 5400);
+    assert.equal(series1M.delta, -250);
+    assert.equal(series1M.startValue, 5000);
 
-    // 7. Workspace cloud serialization preserves editedAt + original date cleanly
+    // 7. Workspace cloud serialization preserves statBaseline + statDeltas + original date cleanly
     const { record } = buildWorkspaceTransactionRecord('user-1', 'personal', editedTx);
     const restored = extractTransactionFromWorkspaceDoc(record as unknown as Record<string, unknown>);
     assert.equal(restored?.date, '2026-09-12');
     assert.equal(restored?.editedAt, '2026-11-20');
+    assert.equal(restored?.statBaseline?.amount, 400);
+    assert.deepEqual(restored?.statDeltas, [
+      { date: '2026-11-20', type: 'expense', amount: 250, currency: 'EGP' },
+    ]);
   });
 
-  it('editing a transaction in an excluded wallet still keeps it excluded from global statistics', () => {
+  it('reduces statistics cleanly when editing a prior-month expense or income downward (-delta)', () => {
+    const cash: Wallet = { ...WALLETS[0], balance: 5000 };
+    const septTx = makeTx({
+      id: 'tx-dec',
+      type: 'expense',
+      amount: 500,
+      date: '2026-09-15',
+      walletId: 'w-main',
+    });
+    const novOtherTx = makeTx({
+      id: 'tx-nov-other',
+      type: 'expense',
+      amount: 300,
+      date: '2026-11-05',
+      walletId: 'w-main',
+    });
+
+    const editNow = new Date(2026, 10, 20, 14, 30); // 2026-11-20
+    const res = computeTransactionUpdate(septTx, { amount: 350 }, [cash], undefined, editNow.getTime());
+    const txs = [res.mergedTx, novOtherTx];
+
+    // Sept keeps original 500; Nov gets 300 + (-150) = 150; Total = 500 + 150 = 650
+    assert.equal(calculateIncomeExpenseNetInRange(txs, '2026-09-01', '2026-09-30', 'EGP').expense, 500);
+    assert.equal(calculateIncomeExpenseNetInRange(txs, '2026-11-01', '2026-11-30', 'EGP').expense, 150);
+    assert.equal(calculateIncomeExpenseNet(txs, 'EGP').expense, 650);
+  });
+
+  it('editing a transaction in an excluded wallet records zero delta/impact in global statistics', () => {
     const excludedWallet = WALLETS[1];
     const oldExclTx = makeTx({
       id: 'tx-excl-old',
@@ -290,10 +324,11 @@ describe('edited transaction attribution to edit date (`editedAt`) in statistics
     const res = computeTransactionUpdate(oldExclTx, { amount: 700 }, [excludedWallet], undefined, editNow.getTime());
 
     assert.equal(res.mergedTx.date, '2026-09-10');
-    assert.equal(res.mergedTx.editedAt, '2026-11-20');
+    assert.equal(res.mergedTx.amount, 700);
 
     const included = filterTransactionsExcludingExcludedWallets([res.mergedTx], WALLETS);
     assert.equal(included.length, 0);
     assert.equal(calculateIncomeExpenseNet(included, 'EGP').expense, 0);
+    assert.equal(calculateIncomeExpenseNetInRange(included, '2026-11-01', '2026-11-30', 'EGP').expense, 0);
   });
 });

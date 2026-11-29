@@ -1,11 +1,11 @@
-import { Transaction, Wallet } from '../types';
+import { Transaction, TransactionStatImpact, Wallet } from '../types';
 import {
   doesTransactionAffectAccounting,
   formatLocalDate,
   getEffectiveTransactionAmount,
   getTransactionWalletDeltas,
 } from './calculations';
-import { convertCurrency, roundCurrency, toMinor } from './currency';
+import { convertCurrency, fromMinor, roundCurrency, toMinor } from './currency';
 
 export interface TransactionUpdateComputation {
   mergedTx: Transaction;
@@ -22,9 +22,86 @@ export interface TransactionUpdateComputation {
   updatedWallets: Wallet[];
 }
 
+interface AccountingImpactSnapshot {
+  affectsStats: boolean;
+  type: 'expense' | 'income';
+  amount: number;
+  currency: string;
+  exchangeRate?: number;
+  taxAmount: number;
+}
+
+function getAccountingImpactSnapshot(tx: Transaction): AccountingImpactSnapshot {
+  const affects =
+    doesTransactionAffectAccounting(tx) && (tx.type === 'expense' || tx.type === 'income');
+  const currency = tx.currency || 'EGP';
+  const amount = affects ? getEffectiveTransactionAmount(tx) : 0;
+  const rawTax =
+    tx.vat && typeof tx.vat.amountMinor === 'number'
+      ? fromMinor(tx.vat.amountMinor, currency)
+      : tx.taxAmount || 0;
+  const taxAmount = affects ? roundCurrency(rawTax, currency) : 0;
+
+  return {
+    affectsStats: affects,
+    type: tx.type === 'income' ? 'income' : 'expense',
+    amount,
+    currency,
+    exchangeRate: tx.exchangeRate,
+    taxAmount,
+  };
+}
+
+function addOrMergeStatDelta(
+  deltas: TransactionStatImpact[],
+  incoming: TransactionStatImpact
+): void {
+  if (incoming.amount === 0 && (incoming.taxAmount || 0) === 0) return;
+
+  const idx = deltas.findIndex(
+    (d) =>
+      d.date === incoming.date &&
+      d.type === incoming.type &&
+      d.currency === incoming.currency &&
+      d.exchangeRate === incoming.exchangeRate
+  );
+
+  if (idx === -1) {
+    deltas.push(incoming);
+    return;
+  }
+
+  const existing = deltas[idx];
+  const mergedAmount = fromMinor(
+    toMinor(existing.amount, incoming.currency) + toMinor(incoming.amount, incoming.currency),
+    incoming.currency
+  );
+  const mergedTax = fromMinor(
+    toMinor(existing.taxAmount || 0, incoming.currency) +
+      toMinor(incoming.taxAmount || 0, incoming.currency),
+    incoming.currency
+  );
+
+  if (mergedAmount === 0 && mergedTax === 0) {
+    deltas.splice(idx, 1);
+  } else {
+    deltas[idx] = {
+      ...existing,
+      amount: mergedAmount,
+      ...(mergedTax !== 0 ? { taxAmount: mergedTax } : { taxAmount: undefined }),
+    };
+  }
+}
+
 /**
  * Merges partial updates onto an existing transaction while keeping `amountMinor`,
- * transfer fields, and currency-bound `exchangeRate` consistent.
+ * transfer fields, currency-bound `exchangeRate`, and delta-based statistics consistent.
+ *
+ * - Non-financial edits (notes, category, priority, contact, group, attachments, etc.)
+ *   never add or subtract anything on the edit date in statistics.
+ * - Financial edits preserve original value on original `date` (`statBaseline`)
+ *   and record only the signed net delta (`newImpact - oldImpact`) on the edit date
+ *   inside `statDeltas`.
  */
 export function buildUpdatedTransaction(
   oldTx: Transaction,
@@ -89,7 +166,9 @@ export function buildUpdatedTransaction(
       : nextAmount;
   }
 
-  return {
+  const nextDate = updates.date ?? oldTx.date;
+
+  const draftMerged: Transaction = {
     ...oldTx,
     ...updates,
     type: nextType,
@@ -110,10 +189,128 @@ export function buildUpdatedTransaction(
       currencyChanged && updates.exchangeRate === undefined
         ? undefined
         : updates.exchangeRate ?? oldTx.exchangeRate,
-    date: updates.date ?? oldTx.date,
-    editedAt: updates.editedAt ?? formatLocalDate(new Date(nowMs)),
+    date: nextDate,
     ...(nextAmountMinor !== undefined ? { amountMinor: nextAmountMinor } : {}),
     updatedAt: nowMs,
+  };
+
+  const oldImpact = getAccountingImpactSnapshot(oldTx);
+  const newImpact = getAccountingImpactSnapshot(draftMerged);
+
+  const financialChanged =
+    oldImpact.affectsStats !== newImpact.affectsStats ||
+    (newImpact.affectsStats &&
+      (oldImpact.type !== newImpact.type ||
+        oldImpact.currency !== newImpact.currency ||
+        oldImpact.amount !== newImpact.amount ||
+        oldImpact.exchangeRate !== newImpact.exchangeRate ||
+        oldImpact.taxAmount !== newImpact.taxAmount));
+
+  const editDateRaw = updates.editedAt ?? formatLocalDate(new Date(nowMs));
+  const editDateMatch = /^(\d{4}-\d{2}-\d{2})/.exec(String(editDateRaw).trim());
+  const editDate = editDateMatch ? editDateMatch[1] : formatLocalDate(new Date(nowMs));
+
+  let nextStatBaseline = oldTx.statBaseline
+    ? {
+        ...oldTx.statBaseline,
+        ...(updates.date !== undefined && updates.date !== oldTx.date ? { date: nextDate } : {}),
+      }
+    : undefined;
+  let nextStatDeltas = oldTx.statDeltas ? oldTx.statDeltas.map((d) => ({ ...d })) : undefined;
+  let nextEditedAt = updates.editedAt ?? oldTx.editedAt;
+
+  if (financialChanged) {
+    nextEditedAt = editDate;
+    const hadPriorDeltas = Boolean(nextStatDeltas && nextStatDeltas.length > 0);
+
+    if (!hadPriorDeltas && editDate === nextDate) {
+      // Edit occurred on the transaction's own date with no cross-date delta history:
+      // consolidated directly on `tx.date`.
+      nextStatBaseline = undefined;
+      nextStatDeltas = undefined;
+    } else {
+      const baseline: TransactionStatImpact = nextStatBaseline ?? {
+        date: oldTx.date,
+        type: oldImpact.affectsStats ? oldImpact.type : newImpact.type,
+        amount: oldImpact.affectsStats ? oldImpact.amount : 0,
+        currency: oldImpact.currency,
+        ...(oldImpact.exchangeRate !== undefined ? { exchangeRate: oldImpact.exchangeRate } : {}),
+        ...(oldImpact.taxAmount !== 0 ? { taxAmount: oldImpact.taxAmount } : {}),
+      };
+
+      const workingDeltas: TransactionStatImpact[] = nextStatDeltas ? [...nextStatDeltas] : [];
+
+      const sameImpactBucket =
+        oldImpact.affectsStats &&
+        newImpact.affectsStats &&
+        oldImpact.type === newImpact.type &&
+        oldImpact.currency === newImpact.currency &&
+        oldImpact.exchangeRate === newImpact.exchangeRate;
+
+      if (sameImpactBucket) {
+        const deltaAmount = fromMinor(
+          toMinor(newImpact.amount, newImpact.currency) -
+            toMinor(oldImpact.amount, oldImpact.currency),
+          newImpact.currency
+        );
+        const deltaTax = fromMinor(
+          toMinor(newImpact.taxAmount, newImpact.currency) -
+            toMinor(oldImpact.taxAmount, oldImpact.currency),
+          newImpact.currency
+        );
+        addOrMergeStatDelta(workingDeltas, {
+          date: editDate,
+          type: newImpact.type,
+          amount: deltaAmount,
+          currency: newImpact.currency,
+          ...(newImpact.exchangeRate !== undefined ? { exchangeRate: newImpact.exchangeRate } : {}),
+          ...(deltaTax !== 0 ? { taxAmount: deltaTax } : {}),
+        });
+      } else {
+        if (oldImpact.affectsStats && (oldImpact.amount !== 0 || oldImpact.taxAmount !== 0)) {
+          addOrMergeStatDelta(workingDeltas, {
+            date: editDate,
+            type: oldImpact.type,
+            amount: fromMinor(-toMinor(oldImpact.amount, oldImpact.currency), oldImpact.currency),
+            currency: oldImpact.currency,
+            ...(oldImpact.exchangeRate !== undefined ? { exchangeRate: oldImpact.exchangeRate } : {}),
+            ...(oldImpact.taxAmount !== 0
+              ? {
+                  taxAmount: fromMinor(
+                    -toMinor(oldImpact.taxAmount, oldImpact.currency),
+                    oldImpact.currency
+                  ),
+                }
+              : {}),
+          });
+        }
+        if (newImpact.affectsStats && (newImpact.amount !== 0 || newImpact.taxAmount !== 0)) {
+          addOrMergeStatDelta(workingDeltas, {
+            date: editDate,
+            type: newImpact.type,
+            amount: newImpact.amount,
+            currency: newImpact.currency,
+            ...(newImpact.exchangeRate !== undefined ? { exchangeRate: newImpact.exchangeRate } : {}),
+            ...(newImpact.taxAmount !== 0 ? { taxAmount: newImpact.taxAmount } : {}),
+          });
+        }
+      }
+
+      if (workingDeltas.length === 0) {
+        nextStatBaseline = undefined;
+        nextStatDeltas = undefined;
+      } else {
+        nextStatBaseline = baseline;
+        nextStatDeltas = workingDeltas;
+      }
+    }
+  }
+
+  return {
+    ...draftMerged,
+    editedAt: nextEditedAt,
+    statBaseline: nextStatBaseline,
+    statDeltas: nextStatDeltas,
   };
 }
 

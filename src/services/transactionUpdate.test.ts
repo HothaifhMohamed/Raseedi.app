@@ -5,9 +5,10 @@ import { computeTransactionUpdate } from './transactionUpdate.js';
 import {
   calculateBudgetProgress,
   calculateIncomeExpenseNet,
+  calculateIncomeExpenseNetInRange,
   calculateMonthlySummary,
   getCustomMonthDateRange,
-  getTransactionsInDateRange,
+  getTransactionStatEntries,
   roundMoney,
 } from './calculations.js';
 
@@ -106,28 +107,25 @@ describe('computeTransactionUpdate delta accounting & monthly statistics parity'
   });
 
   it('handles changing wallet on edit: refunds old wallet fully and charges/credits new wallet fully', () => {
-    // Wallet A had 1000, spent 250 -> 750. Wallet B has 2000.
     const walletA = makeWallet('w-a', 'Wallet A', 750);
     const walletB = makeWallet('w-b', 'Wallet B', 2000);
     const expTx = makeTx({ id: 'tx-move', type: 'expense', amount: 250, walletId: 'w-a', date: '2026-11-12' });
 
-    // Move expense to Wallet B and change amount to 320
     const movedExp = computeTransactionUpdate(expTx, { walletId: 'w-b', amount: 320 }, [walletA, walletB], undefined, NOV_EDIT_MS);
     const nextA = movedExp.updatedWallets.find((w) => w.id === 'w-a')!;
     const nextB = movedExp.updatedWallets.find((w) => w.id === 'w-b')!;
     assert.equal(nextA.balance, 1000); // +250 refunded
     assert.equal(nextB.balance, 1680); // -320 deducted
 
-    // Now test moving an Income of 500 from Wallet A (current 1500) to Wallet B (current 1000) with new amount 650
     const incA = makeWallet('w-a', 'Wallet A', 1500);
     const incB = makeWallet('w-b', 'Wallet B', 1000);
     const incTx = makeTx({ id: 'tx-inc-move', type: 'income', amount: 500, walletId: 'w-a', categoryId: 'cat-salary', date: '2026-11-12' });
     const movedInc = computeTransactionUpdate(incTx, { walletId: 'w-b', amount: 650 }, [incA, incB], undefined, NOV_EDIT_MS);
-    assert.equal(movedInc.updatedWallets.find((w) => w.id === 'w-a')!.balance, 1000); // -500 deducted from old wallet
-    assert.equal(movedInc.updatedWallets.find((w) => w.id === 'w-b')!.balance, 1650); // +650 added to new wallet
+    assert.equal(movedInc.updatedWallets.find((w) => w.id === 'w-a')!.balance, 1000);
+    assert.equal(movedInc.updatedWallets.find((w) => w.id === 'w-b')!.balance, 1650);
   });
 
-  it('preserves original date in wallet ledger while attributing edited transaction to edit date in statistics without double counting', () => {
+  it('preserves original value on original date and attributes ONLY financial delta to edit date without double counting', () => {
     const cash = makeWallet('w-cash', 'Cash', 2000);
     const septTx = makeTx({ id: 'tx-sep', type: 'expense', amount: 400, date: '2026-09-18', walletId: 'w-cash' });
     const novTx = makeTx({ id: 'tx-nov', type: 'expense', amount: 150, date: '2026-11-05', walletId: 'w-cash' });
@@ -136,28 +134,99 @@ describe('computeTransactionUpdate delta accounting & monthly statistics parity'
 
     const res = computeTransactionUpdate(septTx, { amount: 550 }, [cash], undefined, NOV_EDIT_MS);
     assert.equal(res.updatedWallets[0].balance, 1850); // 2000 - 150
-    // Wallet ledger keeps original date unchanged while setting editedAt to edit date
+    // Wallet ledger keeps original date unchanged with updated amount
     assert.equal(res.mergedTx.date, '2026-09-18');
+    assert.equal(res.mergedTx.amount, 550);
     assert.equal(res.mergedTx.editedAt, '2026-11-16');
 
     const allTxs = [res.mergedTx, novTx];
-    // Original month (Sept 2026) no longer counts the edited tx in Statistics (zero double counting)
+    // Original month (Sept 2026) retains original 400
     const septRange = getCustomMonthDateRange('2026-09', 1);
-    const septStats = calculateIncomeExpenseNet(
-      getTransactionsInDateRange(allTxs, septRange.startDate, septRange.endDate),
+    const septStats = calculateIncomeExpenseNetInRange(
+      allTxs,
+      septRange.startDate,
+      septRange.endDate,
       'EGP'
     );
-    assert.equal(septStats.expense, 0);
+    assert.equal(septStats.expense, 400);
 
     const septBudgetProgress = calculateBudgetProgress(septBudget, allTxs, 'EGP');
-    assert.equal(septBudgetProgress.spent, 0);
+    assert.equal(septBudgetProgress.spent, 400);
 
-    // Edit month (Nov 2026) counts both novTx (150) + edited septTx (550) = 700
+    // Edit month (Nov 2026) counts novTx (150) + ONLY the +150 edit delta = 300
     const novBudgetProgress = calculateBudgetProgress(novBudget, allTxs, 'EGP');
-    assert.equal(novBudgetProgress.spent, 700);
+    assert.equal(novBudgetProgress.spent, 300);
 
     const novSummary = calculateMonthlySummary(allTxs, TEST_CATS, 'EGP', undefined, new Date(2026, 10, 16), 1);
-    assert.equal(novSummary.thisMonthExpense, 700);
+    assert.equal(novSummary.thisMonthExpense, 300);
+
+    // Combined multi-month total matches exact total (400 + 150 delta + 150 novTx = 700)
+    const combinedStats = calculateIncomeExpenseNetInRange(allTxs, '2026-09-01', '2026-11-30', 'EGP');
+    assert.equal(combinedStats.expense, 700);
+  });
+
+  it('non-financial edit (notes, category, priority, contact, group) records ZERO delta on edit date', () => {
+    const cash = makeWallet('w-cash', 'Cash', 1000);
+    const septTx = makeTx({
+      id: 'tx-nonfin',
+      type: 'expense',
+      amount: 250,
+      date: '2026-09-10',
+      categoryId: 'cat-food',
+      notes: 'Old note',
+      walletId: 'w-cash',
+    });
+
+    const res = computeTransactionUpdate(
+      septTx,
+      { notes: 'Updated note', categoryId: 'cat-other', priority: 'leisure', contact: 'Omar', group: 'Trip' },
+      [cash],
+      undefined,
+      NOV_EDIT_MS
+    );
+
+    assert.equal(res.mergedTx.date, '2026-09-10');
+    assert.equal(res.mergedTx.editedAt, undefined);
+    assert.equal(res.mergedTx.statBaseline, undefined);
+    assert.equal(res.mergedTx.statDeltas, undefined);
+
+    // Edit month (Nov 2026) has ZERO stats impact from non-financial edit
+    const novStats = calculateIncomeExpenseNetInRange([res.mergedTx], '2026-11-01', '2026-11-30', 'EGP');
+    assert.equal(novStats.expense, 0);
+    assert.equal(novStats.income, 0);
+
+    // Original month (Sept 2026) keeps exact 250
+    const septStats = calculateIncomeExpenseNetInRange([res.mergedTx], '2026-09-01', '2026-09-30', 'EGP');
+    assert.equal(septStats.expense, 250);
+  });
+
+  it('handles sequential cross-day and same-day financial edits accurately without drift or inflation', () => {
+    const cash = makeWallet('w-cash', 'Cash', 5000);
+    const orig = makeTx({ id: 'tx-seq', type: 'expense', amount: 300, date: '2026-09-10', walletId: 'w-cash' });
+
+    const octMs = new Date(2026, 9, 12, 10, 0).getTime(); // 2026-10-12
+    const novMs1 = new Date(2026, 10, 16, 12, 0).getTime(); // 2026-11-16
+    const novMs2 = new Date(2026, 10, 16, 15, 0).getTime(); // 2026-11-16 (same day)
+
+    // Edit 1 in Oct: 300 -> 450 (+150)
+    const e1 = computeTransactionUpdate(orig, { amount: 450 }, [cash], undefined, octMs);
+    // Edit 2 in Nov: 450 -> 200 (-250)
+    const e2 = computeTransactionUpdate(e1.mergedTx, { amount: 200 }, e1.updatedWallets, undefined, novMs1);
+    // Edit 3 same day in Nov: 200 -> 260 (+60; net Nov delta = -190)
+    const e3 = computeTransactionUpdate(e2.mergedTx, { amount: 260 }, e2.updatedWallets, undefined, novMs2);
+    // Edit 4 non-financial edit on same tx -> must not alter deltas
+    const e4 = computeTransactionUpdate(e3.mergedTx, { notes: 'Final receipt check' }, e3.updatedWallets, undefined, novMs2);
+
+    const sept = calculateIncomeExpenseNetInRange([e4.mergedTx], '2026-09-01', '2026-09-30', 'EGP');
+    const oct = calculateIncomeExpenseNetInRange([e4.mergedTx], '2026-10-01', '2026-10-31', 'EGP');
+    const nov = calculateIncomeExpenseNetInRange([e4.mergedTx], '2026-11-01', '2026-11-30', 'EGP');
+    const total = calculateIncomeExpenseNet([e4.mergedTx], 'EGP');
+
+    assert.equal(sept.expense, 300);
+    assert.equal(oct.expense, 150);
+    assert.equal(nov.expense, -190);
+    assert.equal(total.expense, 260); // 300 + 150 - 190 === 260
+    assert.equal(e4.mergedTx.statDeltas?.length, 2); // consolidated per day
   });
 
   it('keeps amountMinor and balanceMinor synchronized when editing an integer-minor transaction', () => {
@@ -178,18 +247,33 @@ describe('computeTransactionUpdate delta accounting & monthly statistics parity'
     assert.equal(res.updatedWallets[0].balance, 824.5);
     assert.equal(res.updatedWallets[0].balanceMinor, 82450);
 
-    // Monthly stats read the exact updated amount (175.5) too
     const stats = calculateIncomeExpenseNet([res.mergedTx], 'EGP');
     assert.equal(stats.expense, 175.5);
   });
 
-  it('handles type switch (expense -> income) on same wallet accurately', () => {
+  it('handles type switch (expense -> income) across months accurately for both period stats and cumulative totals', () => {
     const cash = makeWallet('w-cash', 'Cash', 800); // started 1000, spent 200
-    const tx = makeTx({ id: 'tx-flip', type: 'expense', amount: 200, walletId: 'w-cash' });
+    const tx = makeTx({ id: 'tx-flip', type: 'expense', amount: 200, date: '2026-09-10', walletId: 'w-cash' });
 
-    const res = computeTransactionUpdate(tx, { type: 'income', amount: 300 }, [cash]);
-    // Reversing -200 gives +200 (1000), applying +300 income gives 1300 (+500 net)
+    const res = computeTransactionUpdate(tx, { type: 'income', amount: 300 }, [cash], undefined, NOV_EDIT_MS);
     assert.equal(res.updatedWallets[0].balance, 1300);
+
+    const entries = getTransactionStatEntries(res.mergedTx);
+    assert.equal(entries.length, 3); // +200 exp on 09-10, -200 exp on 11-16, +300 inc on 11-16
+
+    const sept = calculateIncomeExpenseNetInRange([res.mergedTx], '2026-09-01', '2026-09-30', 'EGP');
+    assert.equal(sept.expense, 200);
+    assert.equal(sept.income, 0);
+
+    const nov = calculateIncomeExpenseNetInRange([res.mergedTx], '2026-11-01', '2026-11-30', 'EGP');
+    assert.equal(nov.expense, -200);
+    assert.equal(nov.income, 300);
+    assert.equal(nov.net, 500);
+
+    const overall = calculateIncomeExpenseNet([res.mergedTx], 'EGP');
+    assert.equal(overall.expense, 0);
+    assert.equal(overall.income, 300);
+    assert.equal(overall.net, 300);
   });
 
   it('rounds transaction amounts and handles self-transfers cleanly via Map aggregation', () => {
@@ -214,7 +298,6 @@ describe('computeTransactionUpdate delta accounting & monthly statistics parity'
     );
     assert.equal(res.mergedTx.amount, 200.13);
     assert.equal(res.mergedTx.transferFee, 2.35);
-    // Reversing old self-transfer (+100 + 5.56 - 100 = +5.56) then applying new (-200.13 - 2.35 + 200.13 = -2.35) -> net +3.21
     assert.equal(res.updatedWallets[0].balance, 1003.21);
     assert.equal(res.updatedWallets[0].balanceMinor, 100321);
   });

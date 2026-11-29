@@ -28,9 +28,8 @@ import { useApp } from '../../context/AppContext';
 import { AdBanner } from '../common/AdBanner';
 import {
   calculateTotalBalance,
-  calculateIncomeExpenseNet,
+  calculateIncomeExpenseNetInRange,
   filterTransactionsExcludingExcludedWallets,
-  getTransactionsInDateRange,
   calculateSafeToSpend,
   getActiveBudgetAlerts,
   getUpcomingDebtReminders,
@@ -161,13 +160,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     const now = new Date();
     const activeMonthStr = getActiveFiscalMonthStr(now, settings.firstDayOfMonth || 1);
     const fiscalRange = getCustomMonthDateRange(activeMonthStr, settings.firstDayOfMonth || 1);
-    const filtered = getTransactionsInDateRange(
+    const stats = calculateIncomeExpenseNetInRange(
       includedTransactions,
       fiscalRange.startDate,
-      fiscalRange.endDate
-    );
-    const stats = calculateIncomeExpenseNet(
-      filtered,
+      fiscalRange.endDate,
       settings.mainCurrency,
       settings.customExchangeRates,
       settings.useRateAtTransactionTime
