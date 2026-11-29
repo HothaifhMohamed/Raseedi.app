@@ -1,8 +1,13 @@
 /**
  * Real Notification Builder & Browser Notification API Dispatcher
  */
-import { AppNotificationItem, AppSettings, Budget, Debt, Transaction } from '../types';
-import { formatLocalDate, getActiveBudgetAlerts, getUpcomingDebtReminders } from './calculations';
+import { AppNotificationItem, AppSettings, Budget, Debt, Transaction, Wallet } from '../types';
+import {
+  filterTransactionsExcludingExcludedWallets,
+  formatLocalDate,
+  getActiveBudgetAlerts,
+  getUpcomingDebtReminders,
+} from './calculations';
 import type { OrgSubscriptionState } from './entitlements';
 import type { UserSubscriptionSummary } from './subscriptionHelpers';
 
@@ -47,6 +52,7 @@ export function dispatchBrowserNotification(title: string, body: string, tag?: s
 export function buildAppNotifications(params: {
   budgets: Budget[];
   transactions: Transaction[];
+  wallets?: Wallet[];
   debts: Debt[];
   settings: AppSettings;
   pendingApprovalsCount?: number;
@@ -59,6 +65,7 @@ export function buildAppNotifications(params: {
   const {
     budgets,
     transactions,
+    wallets,
     debts,
     settings,
     pendingApprovalsCount = 0,
@@ -185,11 +192,14 @@ export function buildAppNotifications(params: {
     });
   }
 
-  // 2. Budget alerts (80% warning & 100% exceeded)
+  // 2. Budget alerts (80% warning & 100% exceeded) — excluding excluded wallets
   if (settings.budgetAlertsEnabled !== false) {
+    const budgetTxSource = wallets
+      ? filterTransactionsExcludingExcludedWallets(transactions, wallets)
+      : transactions;
     const budgetAlerts = getActiveBudgetAlerts(
       budgets,
-      transactions,
+      budgetTxSource,
       settings.mainCurrency,
       settings.customExchangeRates,
       now,

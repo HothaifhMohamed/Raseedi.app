@@ -5146,6 +5146,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const raw = buildAppNotifications({
       budgets,
       transactions,
+      wallets,
       debts,
       settings,
       pendingApprovalsCount,
@@ -5161,6 +5162,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, [
     budgets,
     transactions,
+    wallets,
     debts,
     settings,
     pendingApprovalsCount,
@@ -8411,6 +8413,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       addTransaction({
         ...orig,
         date: todayStr,
+        editedAt: undefined,
         time: timeStr,
         approvalStatus: undefined,
         approvedBy: undefined,

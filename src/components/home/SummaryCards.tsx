@@ -19,6 +19,7 @@ import { useApp } from '../../context/AppContext';
 import {
   calculateTotalBalance,
   calculateIncomeExpenseNet,
+  filterTransactionsExcludingExcludedWallets,
   getTransactionsInDateRange,
   calculateBudgetProgress,
   calculateSafeToSpend,
@@ -65,46 +66,51 @@ export const SummaryCards: React.FC = () => {
     });
   }, [wallets, settings.mainCurrency, settings.customExchangeRates, settings.excludeDebtsFromBalance, debts]);
 
+  const includedTransactions = useMemo(
+    () => filterTransactionsExcludingExcludedWallets(transactions, wallets),
+    [transactions, wallets]
+  );
+
   // Safe-to-spend daily metric (respects custom fiscal month start day & rollover)
   const safeToSpend = useMemo(() => {
     return calculateSafeToSpend(
       budgets,
-      transactions,
+      includedTransactions,
       settings.mainCurrency,
       settings.customExchangeRates,
       new Date(),
       settings.firstDayOfMonth || 1
     );
-  }, [budgets, transactions, settings.mainCurrency, settings.customExchangeRates, settings.firstDayOfMonth]);
+  }, [budgets, includedTransactions, settings.mainCurrency, settings.customExchangeRates, settings.firstDayOfMonth]);
 
   // Weekly insight (this week vs last week per top category)
   const weeklyInsight = useMemo(() => {
     return calculateWeeklyInsight(
-      transactions,
+      includedTransactions,
       categories,
       settings.mainCurrency,
       settings.customExchangeRates
     );
-  }, [transactions, categories, settings.mainCurrency, settings.customExchangeRates]);
+  }, [includedTransactions, categories, settings.mainCurrency, settings.customExchangeRates]);
 
   // Monthly Summary Card (MoM comparison + top 3 categories)
   const monthlySummary = useMemo(() => {
     return calculateMonthlySummary(
-      transactions,
+      includedTransactions,
       categories,
       settings.mainCurrency,
       settings.customExchangeRates,
       new Date(),
       settings.firstDayOfMonth || 1
     );
-  }, [transactions, categories, settings.mainCurrency, settings.customExchangeRates, settings.firstDayOfMonth]);
+  }, [includedTransactions, categories, settings.mainCurrency, settings.customExchangeRates, settings.firstDayOfMonth]);
 
   // Real In-App Budget Alerts (80% warning / 100% exceeded) & Debt Reminders
   const activeBudgetAlerts = useMemo(() => {
     if (!settings.notificationsEnabled || !(settings.budgetAlertsEnabled ?? true)) return [];
     return getActiveBudgetAlerts(
       budgets,
-      transactions,
+      includedTransactions,
       settings.mainCurrency,
       settings.customExchangeRates,
       new Date(),
@@ -114,7 +120,7 @@ export const SummaryCards: React.FC = () => {
     settings.notificationsEnabled,
     settings.budgetAlertsEnabled,
     budgets,
-    transactions,
+    includedTransactions,
     settings.mainCurrency,
     settings.customExchangeRates,
     settings.firstDayOfMonth,
@@ -166,14 +172,14 @@ export const SummaryCards: React.FC = () => {
   // Period stats
   const periodStats = useMemo(() => {
     const range = dateRanges[selectedPeriod];
-    const filtered = getTransactionsInDateRange(transactions, range.start, range.end);
+    const filtered = getTransactionsInDateRange(includedTransactions, range.start, range.end);
     return calculateIncomeExpenseNet(
       filtered,
       settings.mainCurrency,
       settings.customExchangeRates,
       settings.useRateAtTransactionTime
     );
-  }, [transactions, selectedPeriod, dateRanges, settings]);
+  }, [includedTransactions, selectedPeriod, dateRanges, settings]);
 
   // Budget status for indicator
   const overallBudgetStatus = useMemo(() => {
@@ -184,12 +190,12 @@ export const SummaryCards: React.FC = () => {
 
     return {
       budget: overall,
-      ...calculateBudgetProgress(overall, transactions, settings.mainCurrency, settings.customExchangeRates, {
+      ...calculateBudgetProgress(overall, includedTransactions, settings.mainCurrency, settings.customExchangeRates, {
         firstDayOfMonth: settings.firstDayOfMonth || 1,
         allBudgets: budgets,
       }),
     };
-  }, [budgets, transactions, settings]);
+  }, [budgets, includedTransactions, settings]);
 
   // Plain-language weekly insight sentence
   const weeklyInsightSentence = useMemo(() => {

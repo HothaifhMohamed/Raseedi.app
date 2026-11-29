@@ -2,6 +2,10 @@ import React, { useMemo } from 'react';
 import { SlidersHorizontal, X, RotateCcw } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PriorityLevel } from '../../types';
+import {
+  filterTransactionsExcludingExcludedWallets,
+  filterWalletsIncludedInTotal,
+} from '../../services/calculations';
 
 export const FilterModal: React.FC = () => {
   const {
@@ -17,21 +21,27 @@ export const FilterModal: React.FC = () => {
     isRTL,
   } = useApp();
 
+  const includedWallets = useMemo(() => filterWalletsIncludedInTotal(wallets), [wallets]);
+  const includedTransactions = useMemo(
+    () => filterTransactionsExcludingExcludedWallets(transactions, wallets),
+    [transactions, wallets]
+  );
+
   const pastGroups = useMemo(() => {
     const set = new Set<string>();
-    transactions.forEach((tx) => {
+    includedTransactions.forEach((tx) => {
       if (tx.group?.trim()) set.add(tx.group.trim());
     });
     return Array.from(set);
-  }, [transactions]);
+  }, [includedTransactions]);
 
   const pastContacts = useMemo(() => {
     const set = new Set<string>();
-    transactions.forEach((tx) => {
+    includedTransactions.forEach((tx) => {
       if (tx.contact?.trim()) set.add(tx.contact.trim());
     });
     return Array.from(set);
-  }, [transactions]);
+  }, [includedTransactions]);
 
   if (!isFilterOpen) return null;
 
@@ -102,7 +112,7 @@ export const FilterModal: React.FC = () => {
               className="w-full px-3 py-2 bg-[var(--color-bg)] border border-[var(--color-line)] rounded-lg text-xs text-[var(--color-ink)] min-h-[44px]"
             >
               <option value="">{isRTL ? 'جميع المحافظ' : 'All Wallets'}</option>
-              {wallets.map((w) => (
+              {includedWallets.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.name} ({w.currency})
                 </option>

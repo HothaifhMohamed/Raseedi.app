@@ -1,6 +1,7 @@
 import { Transaction, Wallet } from '../types';
 import {
   doesTransactionAffectAccounting,
+  formatLocalDate,
   getEffectiveTransactionAmount,
   getTransactionWalletDeltas,
 } from './calculations';
@@ -109,6 +110,8 @@ export function buildUpdatedTransaction(
       currencyChanged && updates.exchangeRate === undefined
         ? undefined
         : updates.exchangeRate ?? oldTx.exchangeRate,
+    date: updates.date ?? oldTx.date,
+    editedAt: updates.editedAt ?? formatLocalDate(new Date(nowMs)),
     ...(nextAmountMinor !== undefined ? { amountMinor: nextAmountMinor } : {}),
     updatedAt: nowMs,
   };

@@ -3,6 +3,7 @@ import { FileText, Download, Printer, X, Lock } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
   doesTransactionAffectAccounting,
+  filterTransactionsExcludingExcludedWallets,
   getEffectiveTransactionAmount,
   getTransactionsInDateRange,
 } from '../../services/calculations';
@@ -59,9 +60,14 @@ export const ReportsModal: React.FC<ReportsModalProps> = ({ isOpen, onClose }) =
     }
   }, [period, isRTL]);
 
+  const includedTransactions = useMemo(
+    () => filterTransactionsExcludingExcludedWallets(transactions, wallets),
+    [transactions, wallets]
+  );
+
   const reportTransactions = useMemo(() => {
-    return getTransactionsInDateRange(transactions, startDate, endDate);
-  }, [transactions, startDate, endDate]);
+    return getTransactionsInDateRange(includedTransactions, startDate, endDate);
+  }, [includedTransactions, startDate, endDate]);
 
   const paginatedReportRows = useMemo(
     () => paginateList(reportTransactions, visibleRows),

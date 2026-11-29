@@ -29,6 +29,7 @@ import { AdBanner } from '../common/AdBanner';
 import {
   calculateTotalBalance,
   calculateIncomeExpenseNet,
+  filterTransactionsExcludingExcludedWallets,
   getTransactionsInDateRange,
   calculateSafeToSpend,
   getActiveBudgetAlerts,
@@ -150,13 +151,18 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     debts,
   ]);
 
+  const includedTransactions = useMemo(
+    () => filterTransactionsExcludingExcludedWallets(transactions, wallets),
+    [transactions, wallets]
+  );
+
   // Current fiscal month Income vs Expense metrics + progress bar data
   const currentMonthCashflow = useMemo(() => {
     const now = new Date();
     const activeMonthStr = getActiveFiscalMonthStr(now, settings.firstDayOfMonth || 1);
     const fiscalRange = getCustomMonthDateRange(activeMonthStr, settings.firstDayOfMonth || 1);
     const filtered = getTransactionsInDateRange(
-      transactions,
+      includedTransactions,
       fiscalRange.startDate,
       fiscalRange.endDate
     );
@@ -168,7 +174,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     );
     return computeMonthlyCashflowProgress(stats.income, stats.expense);
   }, [
-    transactions,
+    includedTransactions,
     settings.firstDayOfMonth,
     settings.mainCurrency,
     settings.customExchangeRates,
@@ -180,7 +186,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const safeToSpend = useMemo(() => {
     return calculateSafeToSpend(
       budgets,
-      transactions,
+      includedTransactions,
       settings.mainCurrency,
       settings.customExchangeRates,
       new Date(),
@@ -188,7 +194,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     );
   }, [
     budgets,
-    transactions,
+    includedTransactions,
     settings.mainCurrency,
     settings.customExchangeRates,
     settings.ratesUpdatedAtMs,
@@ -200,7 +206,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     if (!settings.notificationsEnabled || !(settings.budgetAlertsEnabled ?? true)) return [];
     return getActiveBudgetAlerts(
       budgets,
-      transactions,
+      includedTransactions,
       settings.mainCurrency,
       settings.customExchangeRates,
       new Date(),
@@ -210,7 +216,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     settings.notificationsEnabled,
     settings.budgetAlertsEnabled,
     budgets,
-    transactions,
+    includedTransactions,
     settings.mainCurrency,
     settings.customExchangeRates,
     settings.ratesUpdatedAtMs,
@@ -237,8 +243,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     return now - lastBackupActivityAt > FOURTEEN_DAYS_MS;
   }, [transactions.length, lastBackupActivityAt, settings.backupReminderDismissedAt]);
 
-  // Recent 6 transactions for bottom section
-  const recentTransactions = useMemo(() => getRecentTransactions(transactions, 6), [transactions]);
+  // Recent 6 transactions for bottom section (excluding excluded wallets)
+  const recentTransactions = useMemo(
+    () => getRecentTransactions(includedTransactions, 6),
+    [includedTransactions]
+  );
 
   const activeWalletsCount = useMemo(
     () => wallets.filter((w) => !w.isArchived).length,
@@ -980,7 +989,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             )}
           </div>
 
-          {transactions.length > 0 && (
+          {includedTransactions.length > 0 && (
             <button
               type="button"
               onClick={onOpenFullLedger}
@@ -988,8 +997,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             >
               <span>
                 {isRTL
-                  ? `عرض السجل بالكامل (${transactions.length})`
-                  : `View Full Ledger (${transactions.length})`}
+                  ? `عرض السجل بالكامل (${includedTransactions.length})`
+                  : `View Full Ledger (${includedTransactions.length})`}
               </span>
               <ArrowEnd className="w-4 h-4" />
             </button>

@@ -15,6 +15,7 @@ import { Budget } from '../../types';
 import {
   formatCurrencyAmount,
   calculateBudgetProgress,
+  filterTransactionsExcludingExcludedWallets,
   getActiveFiscalMonthStr,
   getCustomMonthDateRange,
 } from '../../services/calculations';
@@ -116,18 +117,24 @@ export const BudgetPage: React.FC = () => {
     setIsModalOpen(false);
   };
 
-  // Calculate status for each budget (respecting custom fiscal month start & dynamic rollover)
+  const includedTransactions = useMemo(
+    () => filterTransactionsExcludingExcludedWallets(transactions, wallets),
+    [transactions, wallets]
+  );
+
+  // Calculate status for each budget (respecting custom fiscal month start, dynamic rollover, and excluded wallets)
   const budgetStatuses = useMemo(() => {
     const firstDay = settings.firstDayOfMonth || 1;
     return budgets.map((b) => {
       const progress = calculateBudgetProgress(
         b,
-        transactions,
+        b.walletId ? transactions : includedTransactions,
         settings.mainCurrency,
         settings.customExchangeRates,
         {
           firstDayOfMonth: firstDay,
           allBudgets: budgets,
+          wallets,
         }
       );
       const dateRange = getCustomMonthDateRange(b.month, firstDay);
@@ -144,6 +151,7 @@ export const BudgetPage: React.FC = () => {
   }, [
     budgets,
     transactions,
+    includedTransactions,
     categories,
     wallets,
     settings.mainCurrency,

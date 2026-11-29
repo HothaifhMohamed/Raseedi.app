@@ -13,6 +13,8 @@ import { IconRenderer } from '../common/IconRenderer';
 import { convertCurrency } from '../../services/currency';
 import {
   doesTransactionAffectAccounting,
+  filterTransactionsExcludingExcludedWallets,
+  filterWalletsIncludedInTotal,
   getEffectiveTransactionAmount,
   getTransactionsInDateRange,
   calculateMonthEndForecast,
@@ -80,12 +82,20 @@ export const StatisticsTab: React.FC = () => {
     return { start: '1970-01-01', end: '2099-12-31', label: isRTL ? 'الكل' : 'All' };
   }, [dateRangeOption, settings.firstDayOfMonth, isRTL]);
 
-  // Filter transactions
+  const includedTransactions = useMemo(
+    () => filterTransactionsExcludingExcludedWallets(transactions, wallets),
+    [transactions, wallets]
+  );
+  const includedWallets = useMemo(() => filterWalletsIncludedInTotal(wallets), [wallets]);
+
+  // Filter transactions (excluding excluded wallets, attributed to editedAt ?? date)
   const filteredTx = useMemo(() => {
-    return getTransactionsInDateRange(transactions, activeDateRange.start, activeDateRange.end).filter(
-      (tx) => doesTransactionAffectAccounting(tx)
-    );
-  }, [transactions, activeDateRange]);
+    return getTransactionsInDateRange(
+      includedTransactions,
+      activeDateRange.start,
+      activeDateRange.end
+    ).filter((tx) => doesTransactionAffectAccounting(tx));
+  }, [includedTransactions, activeDateRange]);
 
   // Totals
   const { totalIncome, totalExpense } = useMemo(() => {
@@ -180,14 +190,14 @@ export const StatisticsTab: React.FC = () => {
       map.set(tx.walletId, cur);
     }
 
-    return wallets.map((w) => {
+    return includedWallets.map((w) => {
       const stats = map.get(w.id) || { income: 0, expense: 0 };
       return {
         wallet: w,
         ...stats,
       };
     });
-  }, [filteredTx, wallets, settings.mainCurrency, settings.customExchangeRates, settings.ratesUpdatedAtMs]);
+  }, [filteredTx, includedWallets, settings.mainCurrency, settings.customExchangeRates, settings.ratesUpdatedAtMs]);
 
   // SVG Doughnut Chart Calculation
   const doughnutSegments = useMemo(() => {
@@ -213,16 +223,16 @@ export const StatisticsTab: React.FC = () => {
 
   const monthEndForecast = useMemo(() => {
     return calculateMonthEndForecast(
-      transactions,
+      includedTransactions,
       settings.mainCurrency,
       settings.customExchangeRates,
       new Date(),
       settings.firstDayOfMonth || 1
     );
-  }, [transactions, settings.mainCurrency, settings.customExchangeRates, settings.ratesUpdatedAtMs, settings.firstDayOfMonth]);
+  }, [includedTransactions, settings.mainCurrency, settings.customExchangeRates, settings.ratesUpdatedAtMs, settings.firstDayOfMonth]);
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 overflow-y-auto px-4 py-3 pb-24 space-y-4">
+    <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 pb-24 space-y-4">
       {/* Quick Timeframe Filter Bar (1M / 3M / 1Y / All) */}
       <div className="flex items-center justify-between p-1 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl">
         {[
@@ -442,7 +452,7 @@ export const StatisticsTab: React.FC = () => {
       </div>
 
       {/* Sub-view Switcher Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
         {[
           { id: 'category', label: isRTL ? 'حسب التصنيف' : 'By Category', icon: PieIcon, pro: false },
           { id: 'priority', label: isRTL ? 'حسب الأولوية' : 'By Priority', icon: ShieldAlert, pro: true },

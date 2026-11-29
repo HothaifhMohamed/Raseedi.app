@@ -16,7 +16,12 @@ import {
   roundCurrency as roundCurrencyAmount,
   toMinor as toMinorUnits,
 } from './currency';
-import { formatLocalDate } from './calculations';
+import {
+  buildExcludedWalletIdSet,
+  formatLocalDate,
+  getTransactionStatisticsDate,
+  isTransactionExcludedByWallet,
+} from './calculations';
 
 export interface AssetSubtypeMeta {
   id: WalletAssetSubtype;
@@ -216,6 +221,7 @@ export function buildNetWorthSeries(params: {
   timeframe: NetWorthTimeframe;
   currentNetWorth: number;
   transactions: Transaction[];
+  wallets?: readonly Pick<Wallet, 'id' | 'excludeFromTotal'>[];
   mainCurrency: string;
   customRates?: Record<string, number>;
   now?: Date;
@@ -225,6 +231,7 @@ export function buildNetWorthSeries(params: {
     timeframe,
     currentNetWorth,
     transactions,
+    wallets,
     mainCurrency,
     customRates,
     now = new Date(),
@@ -233,18 +240,28 @@ export function buildNetWorthSeries(params: {
 
   const endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const endDateStr = formatLocalDate(endDate);
+  const excludedWalletIds = wallets ? buildExcludedWalletIdSet(wallets) : null;
 
-  // Filter active transactions that affect balance and have valid YYYY-MM-DD date <= today
-  const effectiveTxs = transactions.filter(
-    (t) =>
-      !t.deletedAt &&
-      !t.doesNotAffectBalance &&
-      t.approvalStatus !== 'rejected' &&
-      (t.type === 'income' || t.type === 'expense') &&
-      typeof t.date === 'string' &&
-      /^\d{4}-\d{2}-\d{2}$/.test(t.date) &&
-      t.date <= endDateStr
-  );
+  // Filter active non-excluded transactions that affect balance and have valid YYYY-MM-DD effective date <= today
+  const effectiveTxs = transactions.filter((t) => {
+    if (
+      t.deletedAt ||
+      t.doesNotAffectBalance ||
+      t.approvalStatus === 'rejected' ||
+      (t.type !== 'income' && t.type !== 'expense')
+    ) {
+      return false;
+    }
+    if (excludedWalletIds && isTransactionExcludedByWallet(t, excludedWalletIds)) {
+      return false;
+    }
+    const statDate = getTransactionStatisticsDate(t);
+    return (
+      typeof statDate === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(statDate) &&
+      statDate <= endDateStr
+    );
+  });
 
   // Determine start date & bucket count based on timeframe
   let startDate = new Date(endDate);
@@ -263,7 +280,8 @@ export function buildNetWorthSeries(params: {
     // ALL
     let earliestStr = endDateStr;
     for (const tx of effectiveTxs) {
-      if (tx.date < earliestStr) earliestStr = tx.date;
+      const statDate = getTransactionStatisticsDate(tx);
+      if (statDate < earliestStr) earliestStr = statDate;
     }
     const [ey, em, ed] = earliestStr.split('-').map(Number);
     if (ey && em && ed) {
@@ -293,13 +311,14 @@ export function buildNetWorthSeries(params: {
   }
   const sampleDateStrings = sampleDates.map((d) => formatLocalDate(d));
 
-  // Pre-group net cashflow (income - expense) per YYYY-MM-DD in minor units
+  // Pre-group net cashflow (income - expense) per effective YYYY-MM-DD in minor units
   const dailyNetMinor = new Map<string, number>();
   for (const tx of effectiveTxs) {
+    const statDate = getTransactionStatisticsDate(tx);
     const converted = convertCurrency(tx.amount, tx.currency, mainCurrency, customRates);
     const minor = toMinorUnits(converted, mainCurrency);
     const signed = tx.type === 'income' ? minor : -minor;
-    dailyNetMinor.set(tx.date, (dailyNetMinor.get(tx.date) || 0) + signed);
+    dailyNetMinor.set(statDate, (dailyNetMinor.get(statDate) || 0) + signed);
   }
 
   // Sort daily deltas descending so we can walk backwards from endDate

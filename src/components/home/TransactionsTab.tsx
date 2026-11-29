@@ -16,6 +16,8 @@ import {
 import { useApp } from '../../context/AppContext';
 import { Transaction } from '../../types';
 import {
+  filterTransactionsExcludingExcludedWallets,
+  filterWalletsIncludedInTotal,
   groupTransactionsByDay,
   isDateInLockedPeriod,
   toArabicNumerals,
@@ -178,12 +180,18 @@ export const TransactionsTab: React.FC = () => {
   const costCentersById = useMemo(() => indexById(orgCostCenters), [orgCostCenters]);
   const selectedIdSet = useMemo(() => createIdSet(selectedTransactionIds), [selectedTransactionIds]);
 
-  // Apply filters & search
+  const includedTransactions = useMemo(
+    () => filterTransactionsExcludingExcludedWallets(transactions, wallets),
+    [transactions, wallets]
+  );
+  const includedWallets = useMemo(() => filterWalletsIncludedInTotal(wallets), [wallets]);
+
+  // Apply filters & search (only non-excluded wallet transactions appear in Global Ledger)
   const filteredTransactions = useMemo(() => {
     const trimmedQuery = filters.searchQuery.toLowerCase().trim();
     const contactFilterLower = filters.contact ? filters.contact.toLowerCase() : '';
 
-    return transactions.filter((tx) => {
+    return includedTransactions.filter((tx) => {
       // 1. Type
       if (filters.type !== 'all') {
         if (filters.type === 'income' && tx.type !== 'income') return false;
@@ -236,7 +244,7 @@ export const TransactionsTab: React.FC = () => {
 
       return true;
     });
-  }, [transactions, filters, categoriesById, walletsById]);
+  }, [includedTransactions, filters, categoriesById, walletsById]);
 
   // Group by day (preserving full day group subtotals, windowing rendered rows)
   const dayGroups = useMemo(() => {
@@ -325,7 +333,7 @@ export const TransactionsTab: React.FC = () => {
         />
       )}
       {/* Search Bar & Multi-Select Trigger */}
-      <div className="px-4 py-2 flex items-center gap-2">
+      <div className="px-4 py-2 flex items-center gap-2 shrink-0">
         <div className="relative flex-1">
           <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 start-3 text-[var(--color-muted)]" />
           <input
@@ -368,7 +376,7 @@ export const TransactionsTab: React.FC = () => {
       </div>
 
       {/* Quick Filter Chips Bar */}
-      <div className="px-4 pb-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <div className="px-4 pb-2 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
         <button
           onClick={() => setIsFilterOpen(true)}
           className="p-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] shrink-0 min-h-[40px] min-w-[40px] flex items-center justify-center transition-all duration-300"
@@ -410,7 +418,7 @@ export const TransactionsTab: React.FC = () => {
           {t('filterExpense')}
         </button>
 
-        {wallets.map((w) => (
+        {includedWallets.map((w) => (
           <button
             key={w.id}
             onClick={() =>

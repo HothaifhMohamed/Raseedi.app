@@ -325,14 +325,91 @@ export function calculateTotalBalance(
 }
 
 /**
- * Filter transactions by a date range
+ * Resolve the effective local date (YYYY-MM-DD) used for Statistics, Reports,
+ * Budgets, and Analytics: uses the last edit date (`editedAt`) if present,
+ * otherwise falls back to the original transaction `date`.
+ * The wallet ledger itself continues to use `tx.date`.
+ */
+export function getTransactionStatisticsDate(
+  tx: Pick<Transaction, 'date' | 'editedAt'>
+): string {
+  const editedMatch =
+    typeof tx.editedAt === 'string'
+      ? /^(\d{4}-\d{2}-\d{2})/.exec(tx.editedAt.trim())
+      : null;
+  if (editedMatch) {
+    return editedMatch[1];
+  }
+  return tx.date || '';
+}
+
+/**
+ * Build a Set of wallet IDs marked with `excludeFromTotal: true`.
+ */
+export function buildExcludedWalletIdSet(
+  wallets: readonly Pick<Wallet, 'id' | 'excludeFromTotal'>[]
+): Set<string> {
+  const excluded = new Set<string>();
+  if (!Array.isArray(wallets)) return excluded;
+  for (const wallet of wallets) {
+    if (wallet?.excludeFromTotal) {
+      excluded.add(wallet.id);
+    }
+  }
+  return excluded;
+}
+
+/**
+ * Returns true when a transaction originates from or transfers into an excluded wallet.
+ */
+export function isTransactionExcludedByWallet(
+  tx: Pick<Transaction, 'type' | 'walletId' | 'toWalletId'>,
+  excludedWalletIds: ReadonlySet<string>
+): boolean {
+  if (excludedWalletIds.size === 0) return false;
+  if (excludedWalletIds.has(tx.walletId)) return true;
+  if (tx.type === 'transfer' && tx.toWalletId && excludedWalletIds.has(tx.toWalletId)) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Exclude all transactions belonging to (or transferring to/from) wallets
+ * marked `excludeFromTotal: true`.
+ */
+export function filterTransactionsExcludingExcludedWallets(
+  transactions: readonly Transaction[],
+  wallets: readonly Pick<Wallet, 'id' | 'excludeFromTotal'>[]
+): Transaction[] {
+  if (!Array.isArray(transactions) || transactions.length === 0) return [];
+  const excludedIds = buildExcludedWalletIdSet(wallets);
+  if (excludedIds.size === 0) return [...transactions];
+  return transactions.filter((tx) => !isTransactionExcludedByWallet(tx, excludedIds));
+}
+
+/**
+ * Return only wallets included in total balance (`!excludeFromTotal`).
+ */
+export function filterWalletsIncludedInTotal<T extends Pick<Wallet, 'excludeFromTotal'>>(
+  wallets: readonly T[]
+): T[] {
+  if (!Array.isArray(wallets) || wallets.length === 0) return [];
+  return wallets.filter((w) => !w.excludeFromTotal);
+}
+
+/**
+ * Filter transactions by a date range (for Statistics & Reports, using editedAt ?? date).
  */
 export function getTransactionsInDateRange(
   transactions: Transaction[],
   startDate: string,
   endDate: string
 ): Transaction[] {
-  return transactions.filter((t) => t.date >= startDate && t.date <= endDate);
+  return transactions.filter((t) => {
+    const statDate = getTransactionStatisticsDate(t);
+    return statDate >= startDate && statDate <= endDate;
+  });
 }
 
 /**
@@ -592,6 +669,7 @@ export function calculateBudgetProgress(
   options?: {
     firstDayOfMonth?: number;
     allBudgets?: Budget[];
+    wallets?: readonly Pick<Wallet, 'id' | 'excludeFromTotal'>[];
     _visitedMonths?: Set<string>;
   }
 ): {
@@ -604,10 +682,14 @@ export function calculateBudgetProgress(
 } {
   const firstDay = options?.firstDayOfMonth ?? 1;
   const { startDate, endDate } = getCustomMonthDateRange(budget.month, firstDay);
+  const excludedWalletIds =
+    !budget.walletId && options?.wallets ? buildExcludedWalletIdSet(options.wallets) : null;
 
   const monthTransactions = transactions.filter((t) => {
     if (t.type !== 'expense' || !doesTransactionAffectAccounting(t)) return false;
-    const matchesMonth = t.date >= startDate && t.date <= endDate;
+    if (excludedWalletIds && isTransactionExcludedByWallet(t, excludedWalletIds)) return false;
+    const statDate = getTransactionStatisticsDate(t);
+    const matchesMonth = statDate >= startDate && statDate <= endDate;
     const matchesCategory = !budget.categoryId || t.categoryId === budget.categoryId;
     const matchesWallet = !budget.walletId || t.walletId === budget.walletId;
     return matchesMonth && matchesCategory && matchesWallet;
@@ -647,6 +729,7 @@ export function calculateBudgetProgress(
       const prevProgress = calculateBudgetProgress(prevBudget, transactions, mainCurrency, customRates, {
         firstDayOfMonth: firstDay,
         allBudgets: options?.allBudgets,
+        wallets: options?.wallets,
         _visitedMonths: nextVisited,
       });
       effectiveRolloverAmount = prevProgress.remaining;
@@ -809,7 +892,8 @@ export function calculateWeeklyInsight(
 
   for (const tx of transactions) {
     if (!doesTransactionAffectAccounting(tx) || tx.type !== 'expense') continue;
-    if (tx.date >= sThis && tx.date <= eThis) {
+    const statDate = getTransactionStatisticsDate(tx);
+    if (statDate >= sThis && statDate <= eThis) {
       const val = convertCurrency(
         getEffectiveTransactionAmount(tx),
         tx.currency,
@@ -818,7 +902,7 @@ export function calculateWeeklyInsight(
       );
       thisWeekTotal += val;
       thisByCat.set(tx.categoryId, (thisByCat.get(tx.categoryId) || 0) + val);
-    } else if (tx.date >= sLast && tx.date <= eLast) {
+    } else if (statDate >= sLast && statDate <= eLast) {
       const val = convertCurrency(
         getEffectiveTransactionAmount(tx),
         tx.currency,
@@ -915,7 +999,8 @@ export function calculateMonthEndForecast(
   let spentSoFar = 0;
   for (const tx of transactions) {
     if (!doesTransactionAffectAccounting(tx) || tx.type !== 'expense') continue;
-    if (tx.date >= startDate && tx.date <= todayStr) {
+    const statDate = getTransactionStatisticsDate(tx);
+    if (statDate >= startDate && statDate <= todayStr) {
       spentSoFar += convertCurrency(
         getEffectiveTransactionAmount(tx),
         tx.currency,
@@ -1018,6 +1103,7 @@ export function calculateMonthlySummary(
 
   for (const tx of transactions) {
     if (!doesTransactionAffectAccounting(tx) || tx.type === 'transfer') continue;
+    const statDate = getTransactionStatisticsDate(tx);
     const inMain = convertCurrency(
       getEffectiveTransactionAmount(tx),
       tx.currency,
@@ -1025,7 +1111,7 @@ export function calculateMonthlySummary(
       customRates
     );
 
-    if (tx.date >= curRange.startDate && tx.date <= curRange.endDate) {
+    if (statDate >= curRange.startDate && statDate <= curRange.endDate) {
       if (tx.type === 'income') {
         thisMonthIncome += inMain;
       } else if (tx.type === 'expense') {
@@ -1034,8 +1120,8 @@ export function calculateMonthlySummary(
       }
     } else if (
       tx.type === 'expense' &&
-      tx.date >= prevRange.startDate &&
-      tx.date <= prevRange.endDate
+      statDate >= prevRange.startDate &&
+      statDate <= prevRange.endDate
     ) {
       prevMonthExpense += inMain;
     }
@@ -1290,8 +1376,9 @@ export function calculateEnterprisePnL(
 
   for (const tx of transactions) {
     if (!doesTransactionAffectAccounting(tx) || tx.type === 'transfer') continue;
-    if (startDate && tx.date < startDate) continue;
-    if (endDate && tx.date > endDate) continue;
+    const statDate = getTransactionStatisticsDate(tx);
+    if (startDate && statDate < startDate) continue;
+    if (endDate && statDate > endDate) continue;
 
     const effectiveAmount = getEffectiveTransactionAmount(tx);
     const grossInMain = convertCurrency(effectiveAmount, tx.currency, mainCurrency, customRates);
@@ -1384,8 +1471,9 @@ export function calculateCostCenterReport(
 
     for (const tx of transactions) {
       if (tx.costCenterId !== cc.id || !doesTransactionAffectAccounting(tx)) continue;
-      if (startDate && tx.date < startDate) continue;
-      if (endDate && tx.date > endDate) continue;
+      const statDate = getTransactionStatisticsDate(tx);
+      if (startDate && statDate < startDate) continue;
+      if (endDate && statDate > endDate) continue;
 
       const val = convertCurrency(getEffectiveTransactionAmount(tx), tx.currency, mainCurrency, customRates);
       if (tx.type === 'expense') {

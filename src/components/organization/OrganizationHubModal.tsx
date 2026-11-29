@@ -49,6 +49,7 @@ import {
   calculateAgingReport,
   calculateCostCenterReport,
   calculateEnterprisePnL,
+  filterTransactionsExcludingExcludedWallets,
   formatCurrencyAmount,
   formatLocalDate,
   roundCurrency,
@@ -324,16 +325,21 @@ export const OrganizationHubModal: React.FC = () => {
     [approvalItems, visibleApprovalsCount]
   );
 
+  const includedTransactions = useMemo(
+    () => filterTransactionsExcludingExcludedWallets(transactions, wallets),
+    [transactions, wallets]
+  );
+
   const costCenterSummaries = useMemo(() => {
     return calculateCostCenterReport(
       orgCostCenters,
-      transactions,
+      includedTransactions,
       currency,
       settings.customExchangeRates,
       startDate || undefined,
       endDate || undefined
     );
-  }, [orgCostCenters, transactions, currency, settings.customExchangeRates, startDate, endDate]);
+  }, [orgCostCenters, includedTransactions, currency, settings.customExchangeRates, startDate, endDate]);
 
   const aging = useMemo(() => {
     return calculateAgingReport(orgParties, currency, settings.customExchangeRates);
@@ -341,14 +347,14 @@ export const OrganizationHubModal: React.FC = () => {
 
   const pnl = useMemo(() => {
     return calculateEnterprisePnL(
-      transactions,
+      includedTransactions,
       categories,
       currency,
       settings.customExchangeRates,
       startDate || undefined,
       endDate || undefined
     );
-  }, [transactions, categories, currency, settings.customExchangeRates, startDate, endDate]);
+  }, [includedTransactions, categories, currency, settings.customExchangeRates, startDate, endDate]);
 
   const pettyCashWallets = useMemo(
     () => wallets.filter((w) => w.walletType === 'petty_cash' && !w.isArchived),

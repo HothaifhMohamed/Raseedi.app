@@ -140,6 +140,7 @@ export interface Transaction {
   amountMinor?: number;
   currency: string;
   date: string; // YYYY-MM-DD
+  editedAt?: string; // Last edit local date (YYYY-MM-DD) used for statistics/reports while preserving ledger date
   time: string; // HH:mm
   categoryId: string;
   walletId: string;
