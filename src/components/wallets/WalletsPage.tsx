@@ -53,6 +53,7 @@ import { shouldShowPersonalUpgradeUi } from '../../services/subscriptionHelpers'
 import { WalletQuickActionsSheet } from './WalletQuickActionsSheet';
 import { WalletCard } from './WalletCard';
 import { AdjustBalanceModal } from './AdjustBalanceModal';
+import { useAdSuppressingOverlay } from '../../hooks/useAdSuppressingOverlay';
 
 const SOLID_MUTED_PALETTE = [
   { id: 'emerald', label: 'بترولي زمردي', hex: '#0E5E58' },
@@ -135,6 +136,18 @@ export const WalletsPage: React.FC = () => {
   useModalBackHandler(settingPinForWallet !== null, () => setSettingPinForWallet(null), 'wallet-pin-set');
   useModalBackHandler(confirmDeleteId !== null, () => setConfirmDeleteId(null), 'wallet-confirm-delete');
   useModalBackHandler(dependencyWalletId !== null, () => setDependencyWalletId(null), 'wallet-dependencies');
+  useAdSuppressingOverlay(
+    'wallets-modals',
+    Boolean(
+      quickActionWallet ||
+        adjustBalanceWallet ||
+        isEditModalOpen ||
+        pinModalTargetWallet ||
+        settingPinForWallet ||
+        confirmDeleteId ||
+        dependencyWalletId
+    )
+  );
 
   // Form State for Add / Edit Wallet
   const [walletName, setWalletName] = useState('');
@@ -803,7 +816,7 @@ export const WalletsPage: React.FC = () => {
       )}
 
       {/* Free-tier calm bottom banner */}
-      <AdBanner variant="banner" />
+      <AdBanner variant="banner" hasContent={displayedWallets.length > 0} />
 
       {/* Add / Edit Wallet Modal */}
       {isEditModalOpen && (

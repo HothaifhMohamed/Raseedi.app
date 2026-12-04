@@ -43,6 +43,7 @@ import {
   indexById,
 } from '../../services/lookupCache';
 import { TransactionsListSkeleton } from '../common/SkeletonLoaders';
+import { useAdSuppressingOverlay } from '../../hooks/useAdSuppressingOverlay';
 
 export const TransactionsTab: React.FC = () => {
   const {
@@ -83,6 +84,10 @@ export const TransactionsTab: React.FC = () => {
   const [confirmDeleteSelected, setConfirmDeleteSelected] = useState(false);
   const [moveModalOpen, setMoveModalOpen] = useState(false);
   const [showCategoryModal, setShowCategoryModal] = useState(false);
+  useAdSuppressingOverlay(
+    'transactions-modals',
+    Boolean(confirmDeleteSelected || moveModalOpen || showCategoryModal || activeMenuTxId)
+  );
   const [visibleTxLimit, setVisibleTxLimit] = useState(() =>
     parseSavedVisibleLimit(
       getBrowserSessionStorage()?.getItem(TRANSACTIONS_LIMIT_STORAGE_KEY),
@@ -846,7 +851,7 @@ export const TransactionsTab: React.FC = () => {
       )}
 
       {/* Free-tier calm bottom banner */}
-      <AdBanner variant="banner" />
+      <AdBanner variant="banner" hasContent={dayGroups.length > 0} />
 
       {/* Confirmation Modal for Multi-Delete */}
       <ConfirmationModal

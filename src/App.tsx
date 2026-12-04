@@ -25,6 +25,13 @@ import {
   safeReadFullLedgerPref,
   safeWriteFullLedgerPref,
 } from './services/navigation';
+import {
+  getActiveAdSuppressingOverlaysCount,
+  resolveScreenHasPublisherContent,
+  shouldAllowActiveAdsOnCurrentScreen,
+  subscribeAdSuppressingOverlays,
+} from './services/adPlacement';
+import { getAppUpdateState, subscribeAppUpdate } from './services/appUpdate';
 import { Navbar } from './components/Navbar';
 import { BottomNav } from './components/BottomNav';
 import { SplashScreen } from './components/SplashScreen';
@@ -128,6 +135,9 @@ const MainLayout: React.FC = () => {
     activeNav,
     activeWalletId,
     wallets,
+    transactions,
+    budgets,
+    templates,
     lockedWalletIds,
     homeTab,
     setHomeTab,
@@ -155,10 +165,16 @@ const MainLayout: React.FC = () => {
     setIsOrgHubOpen,
     isOrgMigrationModalOpen,
     legacyLocalOrgs,
+    isWorkspaceModalOpen,
     isCreditsModalOpen,
     isRewardedAdModalOpen,
     creditsToast,
     dismissCreditsToast,
+    toastMessage,
+    undoAction,
+    backgroundImportSync,
+    orgActionError,
+    orgMigrationSuccessMessage,
     isPro,
     subscriptionSummary,
     hasActiveAdFreePass,
@@ -177,6 +193,13 @@ const MainLayout: React.FC = () => {
   const [isBrowserOnline, setIsBrowserOnline] = React.useState<boolean>(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine
   );
+  const [activeLocalOverlaysCount, setActiveLocalOverlaysCount] = React.useState<number>(() =>
+    getActiveAdSuppressingOverlaysCount()
+  );
+  const [isAppUpdateBannerVisible, setIsAppUpdateBannerVisible] = React.useState<boolean>(() => {
+    const st = getAppUpdateState();
+    return Boolean(st.updateAvailable && !st.dismissed);
+  });
   const [showFullLedger, setShowFullLedgerState] = React.useState<boolean>(() =>
     activeNav === 'home' && homeTab === 'transactions' ? safeReadFullLedgerPref() : false
   );
@@ -212,6 +235,18 @@ const MainLayout: React.FC = () => {
   }, []);
 
   React.useEffect(() => {
+    return subscribeAdSuppressingOverlays(() => {
+      setActiveLocalOverlaysCount(getActiveAdSuppressingOverlaysCount());
+    });
+  }, []);
+
+  React.useEffect(() => {
+    return subscribeAppUpdate((st) => {
+      setIsAppUpdateBannerVisible(Boolean(st.updateAvailable && !st.dismissed));
+    });
+  }, []);
+
+  React.useEffect(() => {
     const handleOnline = () => setIsBrowserOnline(true);
     const handleOffline = () => setIsBrowserOnline(false);
     window.addEventListener('online', handleOnline);
@@ -222,16 +257,79 @@ const MainLayout: React.FC = () => {
     };
   }, []);
 
+  const activeWalletIsLocked = Boolean(
+    activeWalletId &&
+      wallets.some((w) => w.id === activeWalletId && w.isLocked && w.pin && lockedWalletIds.includes(w.id))
+  );
+
   const isMainShellReady =
     !isLoading && !isAppLocked && (Boolean(user?.isLoggedIn) || isGuestMode) && hasCompletedOnboarding;
 
   const isEntitlementResolved = !user?.isLoggedIn || isCloudLoaded;
-  const allowAdSenseRequests =
-    allowAdsForUser &&
-    hasConsentForAds &&
-    isBrowserOnline &&
-    isMainShellReady &&
-    isEntitlementResolved;
+
+  const screenHasPublisherContent = React.useMemo(
+    () =>
+      resolveScreenHasPublisherContent({
+        activeNav,
+        homeTab,
+        showFullLedger,
+        activeWalletId,
+        activeWalletIsLocked,
+        wallets,
+        transactions,
+        budgets,
+        templates,
+      }),
+    [
+      activeNav,
+      homeTab,
+      showFullLedger,
+      activeWalletId,
+      activeWalletIsLocked,
+      wallets,
+      transactions,
+      budgets,
+      templates,
+    ]
+  );
+
+  const hasActiveAlertOrNavMessage = Boolean(
+    toastMessage ||
+      undoAction ||
+      creditsToast ||
+      backgroundImportSync.status !== 'idle' ||
+      isAppUpdateBannerVisible ||
+      orgActionError ||
+      orgMigrationSuccessMessage
+  );
+
+  const hasBlockingUiOverlay = Boolean(
+    isAddModalOpen ||
+      isFilterOpen ||
+      isSettingsOpen ||
+      isBackupOpen ||
+      isUpgradeModalOpen ||
+      isLogoutModalOpen ||
+      isAdminCodeModalOpen ||
+      isOrgHubOpen ||
+      (isOrgMigrationModalOpen && legacyLocalOrgs.length > 0) ||
+      isCreditsModalOpen ||
+      isRewardedAdModalOpen ||
+      isWorkspaceModalOpen ||
+      (currencyPickerOpen && Boolean(onCurrencySelectCallback)) ||
+      activeLocalOverlaysCount > 0
+  );
+
+  const allowAdSenseRequests = shouldAllowActiveAdsOnCurrentScreen({
+    isMainShellReady,
+    isEntitlementResolved,
+    allowAdsForUser,
+    hasConsentForAds,
+    isBrowserOnline,
+    screenHasPublisherContent,
+    hasBlockingModalOpen: hasBlockingUiOverlay,
+    hasActiveAlertOrNavMessage,
+  });
 
   React.useEffect(() => {
     const adSenseClient =
@@ -287,6 +385,7 @@ const MainLayout: React.FC = () => {
     isOnline: isBrowserOnline,
     isMainShellReady,
     isEntitlementResolved,
+    screenHasPublisherContent,
   });
 
   React.useEffect(() => {
@@ -314,11 +413,6 @@ const MainLayout: React.FC = () => {
     isMainShellReady && currencyPickerOpen && Boolean(onCurrencySelectCallback),
     closeCurrencyPicker,
     'currency-picker'
-  );
-
-  const activeWalletIsLocked = Boolean(
-    activeWalletId &&
-      wallets.some((w) => w.id === activeWalletId && w.isLocked && w.pin && lockedWalletIds.includes(w.id))
   );
 
   // Show splash screen while loading
@@ -473,7 +567,7 @@ const MainLayout: React.FC = () => {
           }}
         />
 
-        {/* Disciplined Timed / Periodic Ad (Free users ONLY, 90s grace, 4.5m interval, max 3/session, suppressed during modals) */}
+        {/* Disciplined Timed / Periodic Ad (Free users ONLY, 90s grace, 4.5m interval, max 3/session, suppressed during modals, empty screens & alerts) */}
         <TimedPeriodicAd
           hasBlockingModalOpen={Boolean(
             isAddModalOpen ||
@@ -487,12 +581,15 @@ const MainLayout: React.FC = () => {
               (isOrgMigrationModalOpen && legacyLocalOrgs.length > 0) ||
               isCreditsModalOpen ||
               isRewardedAdModalOpen ||
-              (currencyPickerOpen && Boolean(onCurrencySelectCallback))
+              hasBlockingUiOverlay ||
+              hasActiveAlertOrNavMessage ||
+              !screenHasPublisherContent
           )}
           isBrowserOnline={isBrowserOnline}
           hasConsentForAds={hasConsentForAds}
           isMainShellReady={isMainShellReady}
           isEntitlementResolved={isEntitlementResolved}
+          screenHasPublisherContent={screenHasPublisherContent}
         />
 
         {/* Add/Edit Transaction Modal (lazy-loaded on demand) */}

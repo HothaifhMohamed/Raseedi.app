@@ -16,6 +16,7 @@ import { formatCurrencyAmount } from '../../services/calculations';
 import { normalizeArabicPersianNumerals, parseLocalizedNumber } from '../../services/numbers';
 import { ConfirmationModal } from '../common/ConfirmationModal';
 import { MoneyText } from '../common/MoneyText';
+import { useAdSuppressingOverlay } from '../../hooks/useAdSuppressingOverlay';
 
 export const TemplatesTab: React.FC = () => {
   const {
@@ -37,6 +38,7 @@ export const TemplatesTab: React.FC = () => {
   const [deleteTmplId, setDeleteTmplId] = useState<string | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
+  useAdSuppressingOverlay('templates-modals', Boolean(isCreateModalOpen || deleteTmplId));
 
   // Modal Form State
   const [tmplName, setTmplName] = useState('');

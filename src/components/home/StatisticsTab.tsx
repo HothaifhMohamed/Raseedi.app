@@ -757,7 +757,7 @@ export const StatisticsTab: React.FC = () => {
         </div>
       )}
 
-      <AdBanner variant="banner" />
+      <AdBanner variant="banner" hasContent={filteredEntries.length > 0} />
     </div>
   );
 };

@@ -43,6 +43,7 @@ import {
 import { auth, resolveFirebaseUserEmail } from '../services/firebase';
 import { canUserAccessAdminPanelUi } from '../services/adminAuth';
 import { getSystemPrefersDark, resolveEffectiveDarkMode } from '../services/workspaceSync';
+import { useAdSuppressingOverlay } from '../hooks/useAdSuppressingOverlay';
 
 export const Navbar: React.FC = () => {
   const {
@@ -143,6 +144,10 @@ export const Navbar: React.FC = () => {
       clearPendingJoinCode();
     },
     'navbar-join-org'
+  );
+  useAdSuppressingOverlay(
+    'navbar-popovers-or-org-modals',
+    Boolean(isOverflowOpen || isNotifOpen || showCreateOrg || showJoinOrg || deleteTargetOrg)
   );
 
   useEffect(() => {

@@ -28,10 +28,12 @@ export interface ResolveMonetagEligibilityParams {
   isMainShellReady: boolean;
   /** True once cloud/subscription entitlement finished resolving for signed-in users. */
   isEntitlementResolved?: boolean;
+  /** False on empty states or navigation-only hubs without substantive user content. */
+  screenHasPublisherContent?: boolean;
 }
 
 /**
- * Strictly gates Monetag zone `12336201` (`https://nap5k.com/tag.min.js`) to
+ * Strictly gates Monetag zone `12339417` (`https://nap5k.com/tag.min.js`) to
  * eligible Free-tier sessions only.
  *
  * Returns `false` for:
@@ -41,6 +43,7 @@ export interface ResolveMonetagEligibilityParams {
  * - Offline sessions (`isOnline === false`)
  * - Unauthenticated / AuthGate / Splash / Onboarding / PIN-Lock states
  * - Signed-in sessions whose entitlement is still loading
+ * - Empty screens or navigation-only views without publisher/user content
  */
 export function shouldLoadMonetagZone(
   params: ResolveMonetagEligibilityParams
@@ -48,6 +51,7 @@ export function shouldLoadMonetagZone(
   if (
     !params.isMainShellReady ||
     params.isEntitlementResolved === false ||
+    params.screenHasPublisherContent === false ||
     !params.hasConsent ||
     !params.isOnline
   ) {

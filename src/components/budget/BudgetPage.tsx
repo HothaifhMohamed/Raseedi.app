@@ -26,6 +26,7 @@ import { useModalBackHandler } from '../../hooks/useModalBackHandler';
 import { HairlineEmptyState, HairlineFigure } from '../common/HairlineVisuals';
 import { shouldShowPersonalUpgradeUi } from '../../services/subscriptionHelpers';
 import { AdBanner } from '../common/AdBanner';
+import { useAdSuppressingOverlay } from '../../hooks/useAdSuppressingOverlay';
 
 export const BudgetPage: React.FC = () => {
   const {
@@ -50,6 +51,7 @@ export const BudgetPage: React.FC = () => {
 
   useModalBackHandler(isModalOpen, () => setIsModalOpen(false), 'budget-edit');
   useModalBackHandler(confirmDeleteId !== null, () => setConfirmDeleteId(null), 'budget-confirm-delete');
+  useAdSuppressingOverlay('budget-modals', Boolean(isModalOpen || confirmDeleteId));
 
   // Form State
   const [budgetName, setBudgetName] = useState('');
@@ -369,7 +371,7 @@ export const BudgetPage: React.FC = () => {
       )}
 
       {/* Free-tier calm bottom banner */}
-      <AdBanner variant="banner" />
+      <AdBanner variant="banner" hasContent={budgetStatuses.length > 0} />
 
       {/* Add / Edit Budget Modal */}
       {isModalOpen && (

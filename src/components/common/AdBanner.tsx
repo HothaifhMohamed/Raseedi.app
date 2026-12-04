@@ -9,6 +9,10 @@ import {
 } from './AdConsentBanner';
 import { shouldShowAds } from '../../services/subscriptionHelpers';
 import {
+  getActiveAdSuppressingOverlaysCount,
+  subscribeAdSuppressingOverlays,
+} from '../../services/adPlacement';
+import {
   AdBannerLoadState,
   AdBannerTheme,
   ADSTERRA_NO_FILL_TIMEOUT_MS,
@@ -25,6 +29,8 @@ export interface AdBannerProps {
   fallbackBodyAr?: string;
   fallbackBodyEn?: string;
   className?: string;
+  /** False when the hosting view is an empty state or navigation-only screen. */
+  hasContent?: boolean;
 }
 
 function resolveDocumentTheme(themeSetting?: string): AdBannerTheme {
@@ -46,6 +52,7 @@ export const EMBEDDED_BANNER_ENABLED = false;
 export const AdBanner: React.FC<AdBannerProps> = ({
   variant = 'banner',
   className = '',
+  hasContent = true,
 }) => {
   const {
     isPro,
@@ -57,8 +64,20 @@ export const AdBanner: React.FC<AdBannerProps> = ({
   } = useApp();
   const { activeOrgSubscriptionState } = useOrg();
 
+  const [hasBlockingOverlay, setHasBlockingOverlay] = useState<boolean>(
+    () => getActiveAdSuppressingOverlaysCount() > 0
+  );
+
+  useEffect(() => {
+    return subscribeAdSuppressingOverlays(() => {
+      setHasBlockingOverlay(getActiveAdSuppressingOverlaysCount() > 0);
+    });
+  }, []);
+
   const showAds =
     EMBEDDED_BANNER_ENABLED &&
+    hasContent &&
+    !hasBlockingOverlay &&
     shouldShowAds(subscriptionSummary, {
       isProFlag: isPro,
       creditsAdFreeActive: hasActiveAdFreePass,

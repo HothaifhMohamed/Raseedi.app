@@ -304,6 +304,7 @@ import {
   safeReadSessionNav,
   safeWriteSessionNav,
 } from '../services/navigation';
+import { isPublicLegalOrInfoRoute } from '../services/publicRoutes';
 import {
   applyWalletOrderIds,
   areWalletOrderIdsEqual,
@@ -2815,6 +2816,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
   }, [processRecurringTransactions]);
 
+  const isShellEntered = Boolean(user?.isLoggedIn) || isGuestMode;
+  const isShellEnteredRef = React.useRef<boolean>(isShellEntered);
+  isShellEnteredRef.current = isShellEntered;
+
   // Browser History API (popstate + hashchange) listener with full cleanup
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -2827,17 +2832,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         typeof existingState?.raseediDepth === 'number' ? existingState.raseediDepth : 0;
       historyDepthRef.current = initialDepth;
       safeWriteSessionNav(initialRoute);
-      window.history.replaceState(
-        {
-          raseediNav: initialRoute,
-          raseediDepth: initialDepth,
-        } satisfies RaseediHistoryState,
-        '',
-        buildUrlWithHash(window.location.pathname, window.location.search, initialRoute)
-      );
+      if (
+        isShellEnteredRef.current &&
+        !isPublicLegalOrInfoRoute(window.location.pathname, window.location.hash)
+      ) {
+        window.history.replaceState(
+          {
+            raseediNav: initialRoute,
+            raseediDepth: initialDepth,
+          } satisfies RaseediHistoryState,
+          '',
+          buildUrlWithHash(window.location.pathname, window.location.search, initialRoute)
+        );
+      }
     }
 
     const handlePopState = (event: PopStateEvent) => {
+      if (!isShellEnteredRef.current) return;
       const eventState = event.state as RaseediHistoryState | null;
 
       if (pendingBackSkipsRef.current > 0) {
@@ -2894,6 +2905,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
 
     const handleHashChange = () => {
+      if (!isShellEnteredRef.current) return;
       if (pendingBackSkipsRef.current > 0) return;
       const parsedHash = parseHashRoute(window.location.hash);
       if (!parsedHash) return;
@@ -2929,9 +2941,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
   }, []);
 
-  // Push history entries & persist route state whenever active view changes
+  // Push history entries & persist route state whenever active view changes inside the authenticated/guest shell
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (!isShellEntered) return;
+
     const nextRoute = normalizeRouteState({ activeNav, homeTab, activeWalletId });
 
     if (activeNav !== 'wallets' && activeWalletId !== null) {
@@ -2942,6 +2956,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       isApplyingPopStateRef.current = false;
       currentSyncedRouteRef.current = nextRoute;
       safeWriteSessionNav(nextRoute);
+      return;
+    }
+
+    // When transitioning from public landing/legal paths (/privacy, /terms, /) into the main app shell,
+    // normalize cleanly once with replaceState so tabs use #/home, #/budget, etc.
+    if (
+      isPublicLegalOrInfoRoute(window.location.pathname, window.location.hash) ||
+      !window.location.hash
+    ) {
+      currentSyncedRouteRef.current = nextRoute;
+      safeWriteSessionNav(nextRoute);
+      window.history.replaceState(
+        {
+          raseediNav: nextRoute,
+          raseediDepth: historyDepthRef.current,
+        } satisfies RaseediHistoryState,
+        '',
+        buildUrlWithHash('/', window.location.search, nextRoute)
+      );
       return;
     }
 
@@ -2966,7 +2999,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         nextUrl
       );
     });
-  }, [activeNav, homeTab, activeWalletId, flushOrRunHistoryAction]);
+  }, [isShellEntered, activeNav, homeTab, activeWalletId, flushOrRunHistoryAction]);
 
   // Refresh or disable live exchange rates when setting toggles
   useEffect(() => {

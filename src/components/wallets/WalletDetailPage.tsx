@@ -25,6 +25,7 @@ import {
   getEffectiveTransactionAmount,
 } from '../../services/calculations';
 import { createIdSet, indexById } from '../../services/lookupCache';
+import { useAdSuppressingOverlay } from '../../hooks/useAdSuppressingOverlay';
 
 interface WalletDetailPageProps {
   walletId: string;
@@ -68,6 +69,10 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
 
   useModalBackHandler(showMoveModal, () => setShowMoveModal(false), 'wallet-detail-move');
   useModalBackHandler(showCategoryModal, () => setShowCategoryModal(false), 'wallet-detail-category');
+  useAdSuppressingOverlay(
+    'wallet-detail-modals',
+    Boolean(showMoveModal || showCategoryModal || activeMenuTxId)
+  );
 
   useEffect(() => {
     if (!activeMenuTxId) return;

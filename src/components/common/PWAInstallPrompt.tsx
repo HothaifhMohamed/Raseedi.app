@@ -8,6 +8,7 @@ import {
   triggerPWAInstall,
 } from '../../services/pwaInstallStore';
 import { canShowDirectInstallButton } from '../../services/pwaInstallLogic';
+import { useAdSuppressingOverlay } from '../../hooks/useAdSuppressingOverlay';
 
 export function usePWAInstall() {
   const [snapshot, setSnapshot] = useState(() => getPWAInstallSnapshot());
@@ -166,6 +167,7 @@ export const DirectPWAInstallButton: React.FC<{
     showToast,
   } = useApp();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+  useAdSuppressingOverlay(`pwa-ios-guide-${variant}`, showIOSGuide);
 
   const shouldShow = canShowDirectInstallButton({
     isInstalled: isPWAInstalled,
@@ -248,6 +250,7 @@ export const PWAInstallPrompt: React.FC = () => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  useAdSuppressingOverlay('pwa-ios-guide-prompt', showIOSGuide);
   const { t, isRTL } = useApp();
 
   if (isInstalled || dismissed) return null;

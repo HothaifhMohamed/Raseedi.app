@@ -22,6 +22,7 @@ interface TimedPeriodicAdProps {
   hasConsentForAds: boolean;
   isMainShellReady: boolean;
   isEntitlementResolved: boolean;
+  screenHasPublisherContent?: boolean;
 }
 
 function readDocumentVisible(): boolean {
@@ -46,6 +47,7 @@ export const TimedPeriodicAd: React.FC<TimedPeriodicAdProps> = ({
   hasConsentForAds,
   isMainShellReady,
   isEntitlementResolved,
+  screenHasPublisherContent = true,
 }) => {
   const {
     subscriptionSummary,
@@ -72,6 +74,7 @@ export const TimedPeriodicAd: React.FC<TimedPeriodicAdProps> = ({
       isOnline: isBrowserOnline,
       isMainShellReady,
       isEntitlementResolved,
+      screenHasPublisherContent,
       hasBlockingModalOpen,
       isDocumentVisible,
     }),
@@ -84,6 +87,7 @@ export const TimedPeriodicAd: React.FC<TimedPeriodicAdProps> = ({
       isBrowserOnline,
       isMainShellReady,
       isEntitlementResolved,
+      screenHasPublisherContent,
       hasBlockingModalOpen,
       isDocumentVisible,
     ]
@@ -144,7 +148,7 @@ export const TimedPeriodicAd: React.FC<TimedPeriodicAdProps> = ({
     return () => window.clearTimeout(timer);
   }, [isFreeEligible, sessionState, eligibility]);
 
-  if (!isFreeEligible || !sessionState.isVisible || hasBlockingModalOpen) {
+  if (!isFreeEligible || !screenHasPublisherContent || !sessionState.isVisible || hasBlockingModalOpen) {
     return null;
   }
 

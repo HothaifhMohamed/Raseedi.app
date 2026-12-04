@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AdBanner } from '../common/AdBanner';
+import { useAdSuppressingOverlay } from '../../hooks/useAdSuppressingOverlay';
 import {
   calculateTotalBalance,
   calculateIncomeExpenseNetInRange,
@@ -107,6 +108,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const [hideBalance, setHideBalance] = useState(false);
   const [dismissedAlerts, setDismissedAlerts] = useState(false);
   const [isArrangeOpen, setIsArrangeOpen] = useState(false);
+  useAdSuppressingOverlay('home-arrange-modal', isArrangeOpen);
   const [sectionOrder, setSectionOrder] = useState<HomeSectionId[]>(() =>
     loadHomeSectionOrderSync(
       workspaceKey,
@@ -1094,7 +1096,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       {sectionOrder.map((sectionId) => renderSection(sectionId))}
 
       {/* Free-tier calm bottom banner */}
-      <AdBanner variant="banner" />
+      <AdBanner variant="banner" hasContent={transactions.some((tx) => !tx.deletedAt)} />
 
       <ArrangeSectionsModal
         isOpen={isArrangeOpen}

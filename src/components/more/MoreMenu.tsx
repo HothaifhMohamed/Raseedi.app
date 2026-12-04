@@ -37,6 +37,7 @@ import { AdBanner } from '../common/AdBanner';
 import { RaseediCreditsCard } from '../rewards/RaseediCreditsCard';
 import { SUPPORT_CONFIG } from '../../constants/support';
 import { useModalBackHandler } from '../../hooks/useModalBackHandler';
+import { useAdSuppressingOverlay } from '../../hooks/useAdSuppressingOverlay';
 import { BrandLogo } from '../common/BrandLogo';
 import { DirectPWAInstallButton } from '../common/PWAInstallPrompt';
 import {
@@ -153,6 +154,18 @@ export const MoreMenu: React.FC = () => {
   useModalBackHandler(whatsNewOpen, () => setWhatsNewOpen(false), 'more-whats-new');
   useModalBackHandler(supportLegalTab !== null, () => setSupportLegalTab(null), 'more-support-legal');
   useModalBackHandler(activeSubModal !== null, () => setActiveSubModal(null), 'more-submodal');
+  useAdSuppressingOverlay(
+    'more-submodals',
+    Boolean(
+      reportsOpen ||
+        categoriesOpen ||
+        moneyCirclesOpen ||
+        merchantRulesOpen ||
+        whatsNewOpen ||
+        supportLegalTab !== null ||
+        activeSubModal !== null
+    )
+  );
 
   // Computed Groups list with totals
   const groupsList = React.useMemo(() => {
@@ -1023,8 +1036,8 @@ export const MoreMenu: React.FC = () => {
         </div>
       </div>
 
-      {/* Free-tier unobtrusive bottom banner */}
-      <AdBanner variant="banner" />
+      {/* Navigation menu screen — never display banner ads on navigation hubs */}
+      <AdBanner variant="banner" hasContent={false} />
 
       {/* Quick Footer & About App Card */}
       <div className="pt-1 pb-2 flex flex-col items-center gap-2 text-center">
