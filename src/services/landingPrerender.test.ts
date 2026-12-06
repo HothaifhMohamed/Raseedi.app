@@ -101,3 +101,38 @@ test('index.html and prerendered output include FAQPage JSON-LD matching AuthGat
   assert.ok(builtSample.includes('"@type":"FAQPage"'));
 });
 
+test('prerendered landing HTML contains all 4 FAQ answers in the DOM with 1st expanded and 3 CSS-hidden', async () => {
+  const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+  const ldJsonBlocks = Array.from(
+    indexHtml.matchAll(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/gi)
+  ).map((m) => JSON.parse(m[1]) as Record<string, unknown>);
+  const faqSchema = ldJsonBlocks.find((b) => b['@type'] === 'FAQPage') as
+    | {
+        mainEntity: Array<{ name: string; acceptedAnswer: { text: string } }>;
+      }
+    | undefined;
+  assert.ok(faqSchema, 'FAQPage JSON-LD must exist in index.html');
+
+  const landingHtml = await renderLandingHtmlViaEsbuild(process.cwd());
+  for (const item of faqSchema.mainEntity) {
+    assert.ok(landingHtml.includes(item.name), `Missing FAQ question in prerendered DOM: ${item.name}`);
+    assert.ok(
+      landingHtml.includes(item.acceptedAnswer.text),
+      `Missing FAQ answer in prerendered DOM: ${item.acceptedAnswer.text}`
+    );
+  }
+
+  // First item expanded by default; other 3 collapsed via CSS hidden class
+  assert.ok(landingHtml.includes('data-testid="auth-faq-answer-free"'));
+  assert.match(
+    landingHtml,
+    /aria-hidden="false"\s+data-testid="auth-faq-answer-free"\s+class="px-3\.5 pb-3 pt-1/
+  );
+  for (const collapsedId of ['privacy', 'offline', 'workspaces']) {
+    assert.match(
+      landingHtml,
+      new RegExp(`aria-hidden="true"\\s+data-testid="auth-faq-answer-${collapsedId}"\\s+class="hidden"`)
+    );
+  }
+});
+

@@ -926,11 +926,17 @@ export const AuthGateScreen: React.FC = () => {
                           }`}
                         />
                       </button>
-                      {isExpanded && (
-                        <div className="px-3.5 pb-3 pt-1 text-[11px] text-[var(--color-muted)] leading-relaxed border-t border-[var(--color-line)]/60">
-                          {isRTL ? item.answerAr : item.answerEn}
-                        </div>
-                      )}
+                      <div
+                        aria-hidden={!isExpanded}
+                        data-testid={`auth-faq-answer-${item.id}`}
+                        className={
+                          isExpanded
+                            ? 'px-3.5 pb-3 pt-1 text-[11px] text-[var(--color-muted)] leading-relaxed border-t border-[var(--color-line)]/60'
+                            : 'hidden'
+                        }
+                      >
+                        {isRTL ? item.answerAr : item.answerEn}
+                      </div>
                     </div>
                   );
                 })}
