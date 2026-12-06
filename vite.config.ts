@@ -4,6 +4,10 @@ import fs from 'node:fs';
 import path from 'path';
 import { defineConfig, Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import {
+  injectPrerenderedLandingHtml,
+  renderLandingHtmlViaEsbuild,
+} from './src/prerender/prerenderLanding.ts';
 
 function conditionalAdsTxtPlugin(): Plugin {
   return {
@@ -60,6 +64,20 @@ function versionManifestPlugin(version: string, buildId: string): Plugin {
   };
 }
 
+function prerenderLandingPlugin(): Plugin {
+  return {
+    name: 'raseedi-prerender-landing',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      async handler(html) {
+        const landingHtml = await renderLandingHtmlViaEsbuild(import.meta.dirname);
+        return injectPrerenderedLandingHtml(html, landingHtml);
+      },
+    },
+  };
+}
+
 export default defineConfig(() => {
   const appVersion = readAppVersion();
   const buildId = `${appVersion}-${Date.now().toString(36)}`;
@@ -74,6 +92,7 @@ export default defineConfig(() => {
       tailwindcss(),
       conditionalAdsTxtPlugin(),
       versionManifestPlugin(appVersion, buildId),
+      prerenderLandingPlugin(),
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: null,
