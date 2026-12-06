@@ -1,5 +1,5 @@
 import { Category } from '../types';
-import { formatLocalDate } from './calculations';
+import { formatLocalDate, formatLocalMonth } from './calculations';
 import { auth, ScanQuotaInfo } from './firebase';
 
 export interface ScannedReceiptResult {
@@ -186,7 +186,7 @@ export async function scanReceiptWithAI(
     const quotaInfo: ScanQuotaInfo | undefined =
       typeof payload.used === 'number' && typeof payload.limit === 'number'
         ? {
-            month: new Date().toISOString().slice(0, 7),
+            month: formatLocalMonth(),
             used: payload.used,
             limit: payload.limit,
             remaining: Number(payload.remaining || 0),

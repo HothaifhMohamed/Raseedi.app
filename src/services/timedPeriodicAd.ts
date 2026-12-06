@@ -75,7 +75,10 @@ export function createTimedAdSessionState(nowMs: number = Date.now()): TimedAdSe
 export function isFreeUserEligibleForTimedAd(
   eligibility: ResolveMonetagEligibilityParams
 ): boolean {
-  return shouldLoadMonetagZone(eligibility);
+  return shouldLoadMonetagZone({
+    ...eligibility,
+    hasBlockingModalOpen: false,
+  });
 }
 
 /**

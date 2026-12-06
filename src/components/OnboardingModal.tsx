@@ -4,8 +4,13 @@ import { useApp } from '../context/AppContext';
 import { getCurrency } from '../services/currency';
 import { normalizeArabicPersianNumerals, parseLocalizedNumber } from '../services/numbers';
 import { normalizeUsername, validateUsernameFormat } from '../services/usernameService';
-import { CurrencyPickerModal } from './common/CurrencyPickerModal';
 import { BrandLogo } from './common/BrandLogo';
+
+const CurrencyPickerModal = React.lazy(() =>
+  import('./common/CurrencyPickerModal').then((m) => ({
+    default: m.CurrencyPickerModal,
+  }))
+);
 
 export const OnboardingModal: React.FC = () => {
   const {
@@ -44,9 +49,8 @@ export const OnboardingModal: React.FC = () => {
   const [orgLoadSample, setOrgLoadSample] = useState(false);
 
   // Step 3: Selected Starter Categories
-  const [selectedCatIds, setSelectedCatIds] = useState<string[]>(
-    categories.slice(0, 8).map((c) => c.id)
-  );
+  const starterCategoryIds = categories.slice(0, 10).map((c) => c.id);
+  const [selectedCatIds, setSelectedCatIds] = useState<string[]>(starterCategoryIds);
 
   // Automated test convenience: ?autostart=1 skips onboarding cleanly with demo seed
   useEffect(() => {
@@ -89,6 +93,11 @@ export const OnboardingModal: React.FC = () => {
         }
       }
 
+      const hiddenCategoryIds =
+        accountMode === 'personal'
+          ? starterCategoryIds.filter((id) => id !== 'cat-other' && !selectedCatIds.includes(id))
+          : [];
+
       if (accountMode === 'organization') {
         completeOnboarding(
           selectedCurrency,
@@ -104,7 +113,12 @@ export const OnboardingModal: React.FC = () => {
         return;
       }
       const parsedBal = parseLocalizedNumber(initialBalance);
-      completeOnboarding(selectedCurrency, walletName, Number.isFinite(parsedBal) ? parsedBal : 0);
+      completeOnboarding(
+        selectedCurrency,
+        walletName,
+        Number.isFinite(parsedBal) ? parsedBal : 0,
+        hiddenCategoryIds
+      );
     } finally {
       setIsFinishing(false);
     }
@@ -502,12 +516,16 @@ export const OnboardingModal: React.FC = () => {
         </div>
       </div>
 
-      <CurrencyPickerModal
-        isOpen={currencyModalOpen}
-        onClose={() => setCurrencyModalOpen(false)}
-        selectedCode={selectedCurrency}
-        onSelect={(code) => setSelectedCurrency(code)}
-      />
+      {currencyModalOpen && (
+        <React.Suspense fallback={null}>
+          <CurrencyPickerModal
+            isOpen={currencyModalOpen}
+            onClose={() => setCurrencyModalOpen(false)}
+            selectedCode={selectedCurrency}
+            onSelect={(code) => setSelectedCurrency(code)}
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 };

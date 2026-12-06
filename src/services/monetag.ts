@@ -30,6 +30,10 @@ export interface ResolveMonetagEligibilityParams {
   isEntitlementResolved?: boolean;
   /** False on empty states or navigation-only hubs without substantive user content. */
   screenHasPublisherContent?: boolean;
+  /** True when a modal, dialog, or header popover overlays the active screen. */
+  hasBlockingModalOpen?: boolean;
+  /** True when a toast, undo snackbar, sync banner, or notification popover is active. */
+  hasActiveAlertOrNavMessage?: boolean;
 }
 
 /**
@@ -44,6 +48,7 @@ export interface ResolveMonetagEligibilityParams {
  * - Unauthenticated / AuthGate / Splash / Onboarding / PIN-Lock states
  * - Signed-in sessions whose entitlement is still loading
  * - Empty screens or navigation-only views without publisher/user content
+ * - Active modals, popovers, notifications, or system alert banners
  */
 export function shouldLoadMonetagZone(
   params: ResolveMonetagEligibilityParams
@@ -52,6 +57,8 @@ export function shouldLoadMonetagZone(
     !params.isMainShellReady ||
     params.isEntitlementResolved === false ||
     params.screenHasPublisherContent === false ||
+    params.hasBlockingModalOpen === true ||
+    params.hasActiveAlertOrNavMessage === true ||
     !params.hasConsent ||
     !params.isOnline
   ) {

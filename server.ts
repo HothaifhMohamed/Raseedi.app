@@ -46,6 +46,7 @@ import {
   buildCspDirectives,
   deriveCrossInstanceAdminSessionKey,
   getLocalTodayDateString,
+  getServerLocalMonthKey,
   hashAdminPinServer,
   isAllowedCorsOrigin,
   isOrgReceiptScannerRole,
@@ -58,6 +59,7 @@ import {
   normalizeScannedReceiptResult,
   resolveActivationPlanDetails,
   resolveAdminSessionSecret,
+  resolveClientLocalMonthKey,
   resolveTrustProxySetting,
   ServerActivationPlan,
   ServerSupportedBillingCycle,
@@ -564,10 +566,6 @@ async function clearJoinFailuresInDb(uid: string): Promise<void> {
   }
 }
 
-function getUtcMonthKey(): string {
-  return new Date().toISOString().slice(0, 7);
-}
-
 function hashInviteCodeServer(rawCode: string): string {
   const normalized = rawCode.trim().toUpperCase();
   return crypto
@@ -956,7 +954,7 @@ export async function createExpressApp(options?: { apiOnly?: boolean }) {
     async (req: AuthenticatedRequest, res: Response) => {
       const uid = req.authUser!.uid;
       const orgId = typeof req.query.orgId === 'string' ? req.query.orgId.trim() : '';
-      const month = getUtcMonthKey();
+      const month = resolveClientLocalMonthKey(req.query.month);
       const idToken = extractBearerToken(req);
 
       if (orgId && !VALID_ORG_ID_REGEX.test(orgId)) {
@@ -1035,7 +1033,7 @@ export async function createExpressApp(options?: { apiOnly?: boolean }) {
     express.json({ limit: '3mb' }),
     async (req: AuthenticatedRequest, res: Response) => {
       const uid = req.authUser!.uid;
-      const monthKey = getUtcMonthKey();
+      let monthKey = getServerLocalMonthKey();
       let activeQuotaRef = adminDb.collection('users').doc(uid).collection('scanQuotas').doc(monthKey);
       let quotaIncremented = false;
       let targetOrgId = '';
@@ -1072,14 +1070,19 @@ export async function createExpressApp(options?: { apiOnly?: boolean }) {
           categories: expenseCategories,
           clientLocalDate,
         } = validated;
-
-        if (targetOrgId) {
-          activeQuotaRef = adminDb
-            .collection('organizations')
-            .doc(targetOrgId)
-            .collection('scanQuotas')
-            .doc(monthKey);
-        }
+        const rawClientLocalMonth = (
+          req.body as { clientLocalMonth?: unknown } | undefined
+        )?.clientLocalMonth;
+        monthKey = clientLocalDate
+          ? clientLocalDate.slice(0, 7)
+          : resolveClientLocalMonthKey(rawClientLocalMonth);
+        activeQuotaRef = targetOrgId
+          ? adminDb
+              .collection('organizations')
+              .doc(targetOrgId)
+              .collection('scanQuotas')
+              .doc(monthKey)
+          : adminDb.collection('users').doc(uid).collection('scanQuotas').doc(monthKey);
 
         // Atomic monthly quota check & increment (writes strictly to scanQuotas subcollection to avoid org-doc contention)
         const quotaState = await adminDb.runTransaction(async (tx) => {
@@ -1226,6 +1229,7 @@ export async function createExpressApp(options?: { apiOnly?: boolean }) {
         if (!quotaState.allowed) {
           res.status(429).json({
             error: 'QUOTA_EXCEEDED',
+            month: monthKey,
             used: quotaState.used,
             limit: quotaState.limit,
             remaining: 0,
@@ -1307,6 +1311,7 @@ Return JSON matching the schema with:
         res.json({
           ...normalized,
           quota: {
+            month: monthKey,
             used: quotaState.used,
             limit: quotaState.limit,
             remaining: quotaState.remaining,
@@ -2372,6 +2377,7 @@ Return JSON matching the schema with:
         loadSampleData = false,
         skipStarterSeed = false,
         preferredOrgId,
+        clientLocalMonth,
       } = req.body as {
         name?: string;
         currency?: string;
@@ -2382,6 +2388,7 @@ Return JSON matching the schema with:
         loadSampleData?: boolean;
         skipStarterSeed?: boolean;
         preferredOrgId?: string;
+        clientLocalMonth?: unknown;
       };
 
       const cleanName = typeof name === 'string' ? name.trim().slice(0, 120) : '';
@@ -2477,7 +2484,7 @@ Return JSON matching the schema with:
             seatLimit,
             extraSeats: 0,
             aiScansUsed: 0,
-            aiScansMonth: getUtcMonthKey(),
+            aiScansMonth: resolveClientLocalMonthKey(clientLocalMonth),
             createdAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp(),
           };

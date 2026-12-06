@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   clearAllAdSuppressingOverlaysForTest,
   getActiveAdSuppressingOverlaysCount,
+  NEVER_AD_SURFACES,
   resolveScreenHasPublisherContent,
   setAdSuppressingOverlay,
   shouldAllowActiveAdsOnCurrentScreen,
@@ -13,7 +14,7 @@ import {
   type ScreenContentEligibilityInput,
 } from './adPlacement';
 import { shouldLoadMonetagZone } from './monetag';
-import { computeUserSubscriptionSummary } from './subscriptionHelpers';
+import { computeUserSubscriptionSummary, shouldShowAds } from './subscriptionHelpers';
 import type { Budget, Template, Transaction, Wallet } from '../types';
 
 const activeWallet: Wallet = {
@@ -27,6 +28,14 @@ const activeWallet: Wallet = {
   icon: 'Wallet',
   excludeFromTotal: false,
   isArchived: false,
+};
+
+const zeroBalanceWallet: Wallet = {
+  ...activeWallet,
+  id: 'w-zero',
+  name: 'نقدي مبدئي',
+  balance: 0,
+  initialBalance: 0,
 };
 
 const excludedWallet: Wallet = {
@@ -102,9 +111,21 @@ function makeBaseContentInput(
   };
 }
 
-test('resolveScreenHasPublisherContent returns false on all empty screens and navigation-only menu', () => {
+test('resolveScreenHasPublisherContent returns false on all empty screens, zero-balance onboarding wallets, and navigation-only menu', () => {
   // Empty HomeDashboard
   assert.equal(resolveScreenHasPublisherContent(makeBaseContentInput()), false);
+
+  // Onboarding creates a single default 0.00 wallet -> still empty on Home AND Wallets!
+  assert.equal(
+    resolveScreenHasPublisherContent(makeBaseContentInput({ wallets: [zeroBalanceWallet] })),
+    false
+  );
+  assert.equal(
+    resolveScreenHasPublisherContent(
+      makeBaseContentInput({ activeNav: 'wallets', wallets: [zeroBalanceWallet] })
+    ),
+    false
+  );
 
   // Soft-deleted transactions do not count as active content
   assert.equal(
@@ -200,6 +221,13 @@ test('resolveScreenHasPublisherContent returns false on all empty screens and na
 });
 
 test('resolveScreenHasPublisherContent returns true when each screen has active financial data', () => {
+  // Home allows active transaction OR real non-zero wallet balance
+  assert.equal(
+    resolveScreenHasPublisherContent(
+      makeBaseContentInput({ wallets: [activeWallet], transactions: [] })
+    ),
+    true
+  );
   assert.equal(
     resolveScreenHasPublisherContent(
       makeBaseContentInput({ wallets: [activeWallet], transactions: [sampleTx] })
@@ -257,7 +285,7 @@ test('resolveScreenHasPublisherContent returns true when each screen has active 
   );
 });
 
-test('shouldAllowActiveAdsOnCurrentScreen & shouldLoadMonetagZone suppress ads on login, empty, modal, alert/nav-banner, offline, and paid states', () => {
+test('shouldAllowActiveAdsOnCurrentScreen, shouldShowAds, and shouldLoadMonetagZone suppress ads on login, empty, modal, alert/nav-banner, offline, and paid states', () => {
   const baseGuard: AdPlacementGuardInput = {
     isMainShellReady: true,
     isEntitlementResolved: true,
@@ -311,20 +339,38 @@ test('shouldAllowActiveAdsOnCurrentScreen & shouldLoadMonetagZone suppress ads o
     false
   );
 
-  // Monetag zone eligibility also respects screenHasPublisherContent === false
+  // Central shouldShowAds enforces screen content, blocking overlays, and blocked surfaces
   const freeSummary = computeUserSubscriptionSummary({ verifiedPro: null, isAdminUser: false });
+  assert.equal(shouldShowAds(freeSummary), true);
+  assert.equal(shouldShowAds(freeSummary, { screenHasPublisherContent: false }), false);
+  assert.equal(shouldShowAds(freeSummary, { hasBlockingOverlay: true }), false);
+  assert.equal(shouldShowAds(freeSummary, { isBlockedScreen: true }), false);
+  assert.ok(NEVER_AD_SURFACES.includes('notifications'));
+  assert.ok(NEVER_AD_SURFACES.includes('transaction_modal'));
+
+  // Monetag zone eligibility respects empty screen, blocking modal, and alert flags
+  const monetagBase = {
+    subscriptionSummary: freeSummary,
+    isProFlag: false,
+    creditsAdFreeActive: false,
+    activeOrgSubscriptionState: null,
+    hasConsent: true,
+    isOnline: true,
+    isMainShellReady: true,
+    isEntitlementResolved: true,
+    screenHasPublisherContent: true,
+  };
+  assert.equal(shouldLoadMonetagZone(monetagBase), true);
   assert.equal(
-    shouldLoadMonetagZone({
-      subscriptionSummary: freeSummary,
-      isProFlag: false,
-      creditsAdFreeActive: false,
-      activeOrgSubscriptionState: null,
-      hasConsent: true,
-      isOnline: true,
-      isMainShellReady: true,
-      isEntitlementResolved: true,
-      screenHasPublisherContent: false,
-    }),
+    shouldLoadMonetagZone({ ...monetagBase, screenHasPublisherContent: false }),
+    false
+  );
+  assert.equal(
+    shouldLoadMonetagZone({ ...monetagBase, hasBlockingModalOpen: true }),
+    false
+  );
+  assert.equal(
+    shouldLoadMonetagZone({ ...monetagBase, hasActiveAlertOrNavMessage: true }),
     false
   );
 });
@@ -366,6 +412,7 @@ test('App.tsx, AdBanner.tsx, TimedPeriodicAd.tsx, and interactive views wire con
   assert.ok(appSrc.includes('hasActiveAlertOrNavMessage'));
   assert.ok(appSrc.includes('subscribeAdSuppressingOverlays'));
   assert.ok(appSrc.includes('screenHasPublisherContent'));
+  assert.ok(appSrc.includes('hasBlockingModalOpen: hasBlockingUiOverlay'));
 
   const timedSrc = read('src/components/common/TimedPeriodicAd.tsx');
   assert.ok(timedSrc.includes('screenHasPublisherContent'));
@@ -373,9 +420,11 @@ test('App.tsx, AdBanner.tsx, TimedPeriodicAd.tsx, and interactive views wire con
   const bannerSrc = read('src/components/common/AdBanner.tsx');
   assert.ok(bannerSrc.includes('hasContent = true'));
   assert.ok(bannerSrc.includes('subscribeAdSuppressingOverlays'));
+  assert.ok(bannerSrc.includes('useShouldShowAds'));
 
   const navbarSrc = read('src/components/Navbar.tsx');
   assert.ok(navbarSrc.includes("useAdSuppressingOverlay(\n    'navbar-popovers-or-org-modals'"));
+  assert.ok(navbarSrc.includes("useAdSuppressingOverlay('navbar-notifications'"));
 
   const moreSrc = read('src/components/more/MoreMenu.tsx');
   assert.ok(moreSrc.includes("useAdSuppressingOverlay(\n    'more-submodals'"));

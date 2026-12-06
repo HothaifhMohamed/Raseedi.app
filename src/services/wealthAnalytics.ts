@@ -342,8 +342,8 @@ export function buildNetWorthSeries(params: {
     const sampleDate = sampleDates[k];
     const label =
       timeframe === '1M' || timeframe === '3M'
-        ? sampleDate.toLocaleDateString(locale, { day: 'numeric', month: 'short' })
-        : sampleDate.toLocaleDateString(locale, { month: 'short', year: '2-digit' });
+        ? sampleDate.toLocaleDateString(locale, { day: 'numeric', month: 'short', calendar: 'gregory' })
+        : sampleDate.toLocaleDateString(locale, { month: 'short', year: '2-digit', calendar: 'gregory' });
 
     points[k] = {
       date: cutoffStr,

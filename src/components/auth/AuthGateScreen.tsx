@@ -621,10 +621,10 @@ export const AuthGateScreen: React.FC = () => {
                   <h1 className="font-title text-xl font-bold text-[var(--color-ink)] leading-snug">
                     {isRTL ? 'ابدأ إدارة رصيدك بوضوح تام' : 'Manage Your Money with Complete Clarity'}
                   </h1>
-                  <p className="text-xs text-[var(--color-muted)] leading-relaxed">
+                  <p className="text-sm text-[var(--color-muted)] leading-relaxed">
                     {isRTL
-                      ? 'سجّل دخولك بحساب جوجل لاستعادة محافظك واشتراكك تلقائياً من السحابة، أو ادخل كزائر لتجربة التطبيق فوراً بدون تسجيل.'
-                      : 'Sign in with Google to sync your wallets and subscription from the cloud, or continue as Guest to start offline immediately.'}
+                      ? 'رصيدي هو تطبيق لتتبع المصاريف وإدارة الميزانية، صُمم للأفراد والعائلات في مصر والعالم العربي الذين يريدون معرفة أين يذهب دخلهم كل شهر. سجّل دخلك ومصروفاتك، وزّع ميزانيتك على فئات واضحة، وتابع رصيدك ومحافظك وديونك وأهدافك في مكان واحد، مع إحصائيات وتقارير شهرية تساعدك على الالتزام بخطتك. يمكنك البدء مجانًا كضيف دون تسجيل، والترقية إلى رصيدي PRO بسعر 2.99 دولار شهريًا (99 جنيهًا مصريًا) للحصول على ميزات إضافية مثل المسح الذكي للإيصالات. سجّل دخولك بحساب جوجل لاستعادة محافظك واشتراكك من السحابة، أو ادخل كزائر لتجربة التطبيق فوراً.'
+                      : 'Raseedi is an expense-tracking and budgeting app for individuals and families in Egypt and the Arab world who want to know where their income goes each month. Record your income and spending, split your budget into clear categories, and follow your balance, wallets, debts and goals in one place, with monthly statistics and reports that help you stick to your plan. You can start for free as a guest without signing up, and upgrade to Raseedi PRO for $2.99 a month (EGP 99) for extra features such as smart receipt scanning. Sign in with Google to sync your wallets and subscription from the cloud, or continue as Guest to start offline immediately.'}
                   </p>
                 </div>
 

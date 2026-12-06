@@ -49,6 +49,7 @@ import { useModalBackHandler } from '../../hooks/useModalBackHandler';
 import { useScrollRestoration } from '../../hooks/useScrollRestoration';
 import { WALLETS_SCROLL_STORAGE_KEY } from '../../services/scrollRestoration';
 import { HairlineEmptyState } from '../common/HairlineVisuals';
+import { EmptyStateGuide } from '../common/EmptyStateGuide';
 import { shouldShowPersonalUpgradeUi } from '../../services/subscriptionHelpers';
 import { WalletQuickActionsSheet } from './WalletQuickActionsSheet';
 import { WalletCard } from './WalletCard';
@@ -756,7 +757,7 @@ export const WalletsPage: React.FC = () => {
 
       {/* Wallets Cards List (Clean Credit Card Style) */}
       {displayedWallets.length === 0 ? (
-        <div className="bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl">
+        <div className="bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl p-3 space-y-3">
           <HairlineEmptyState
             figure="vault"
             surface="surface"
@@ -775,6 +776,21 @@ export const WalletsPage: React.FC = () => {
                 <span>{t('addWallet')}</span>
               </button>
             }
+          />
+          <EmptyStateGuide
+            isRTL={isRTL}
+            tipTitleAr="أفضل طريقة لترتيب محافظك وأصولك"
+            tipTitleEn="Best ways to structure Wallets & Assets"
+            tipsAr={[
+              'فرّق بين السيولة اليومية (كاش، بنك، فودافون كاش) والأصول طويلة الأجل (ذهب، شهادات، عقار).',
+              'استخدم خيار «استثناء من الرصيد الإجمالي» لعزل العُهد أو الحسابات المستبعدة عن مصاريفك اليومية.',
+              'يمكنك قفل المحافظ الحساسة برمز PIN مستقل أو تعديل الرصيد الفعلي بنقرة واحدة.',
+            ]}
+            tipsEn={[
+              'Separate Spendable Cash (cash, bank, mobile wallet) from Owned Assets (gold, CDs, real estate).',
+              'Enable "Exclude from total balance" to keep custody funds separate from daily spending.',
+              'Lock sensitive wallets with a dedicated PIN or reconcile actual balances anytime.',
+            ]}
           />
         </div>
       ) : (
@@ -815,8 +831,11 @@ export const WalletsPage: React.FC = () => {
       </div>
       )}
 
-      {/* Free-tier calm bottom banner */}
-      <AdBanner variant="banner" hasContent={displayedWallets.length > 0} />
+      {/* Free-tier calm bottom banner (requires at least one non-archived wallet with a real non-zero balance) */}
+      <AdBanner
+        variant="banner"
+        hasContent={displayedWallets.some((w) => !w.isArchived && Number(w.balance) !== 0)}
+      />
 
       {/* Add / Edit Wallet Modal */}
       {isEditModalOpen && (

@@ -35,7 +35,6 @@ import { getAppUpdateState, subscribeAppUpdate } from './services/appUpdate';
 import { Navbar } from './components/Navbar';
 import { BottomNav } from './components/BottomNav';
 import { SplashScreen } from './components/SplashScreen';
-import { OnboardingModal } from './components/OnboardingModal';
 import { HomeDashboard } from './components/home/HomeDashboard';
 import { UndoSnackbar } from './components/common/UndoSnackbar';
 import { ToastNotification } from './components/common/ToastNotification';
@@ -56,70 +55,95 @@ import { AuthGateScreen } from './components/auth/AuthGateScreen';
 import { LogoutConfirmationModal } from './components/more/LogoutConfirmationModal';
 import { TimedPeriodicAd } from './components/common/TimedPeriodicAd';
 
+const loadTransactionsTab = () => import('./components/home/TransactionsTab');
+const loadWalletsPage = () => import('./components/wallets/WalletsPage');
+const loadWalletDetailPage = () => import('./components/wallets/WalletDetailPage');
+const loadBudgetPage = () => import('./components/budget/BudgetPage');
+const loadMoreMenu = () => import('./components/more/MoreMenu');
+const loadStatisticsTab = () => import('./components/home/StatisticsTab');
+const loadTemplatesTab = () => import('./components/home/TemplatesTab');
+const loadRaseediCreditsModal = () => import('./components/rewards/RaseediCreditsModal');
+const loadRewardedAdModal = () => import('./components/rewards/RewardedAdModal');
+const loadTransactionModal = () => import('./components/TransactionModal');
+const loadFilterModal = () => import('./components/home/FilterModal');
+const loadCurrencyPickerModal = () => import('./components/common/CurrencyPickerModal');
+const loadUpgradeModal = () => import('./components/common/UpgradeModal');
+const loadSettingsModal = () => import('./components/more/SettingsModal');
+const loadBackupModal = () => import('./components/more/BackupModal');
+const loadAdminCodePanelModal = () => import('./components/more/AdminCodePanelModal');
+const loadOrganizationHubModal = () => import('./components/organization/OrganizationHubModal');
+const loadOrgMigrationWizardModal = () => import('./components/organization/OrgMigrationWizardModal');
+const loadOnboardingModal = () => import('./components/OnboardingModal');
+
 const TransactionsTab = React.lazy(() =>
-  import('./components/home/TransactionsTab').then((m) => ({ default: m.TransactionsTab }))
+  loadTransactionsTab().then((m) => ({ default: m.TransactionsTab }))
 );
 const WalletsPage = React.lazy(() =>
-  import('./components/wallets/WalletsPage').then((m) => ({ default: m.WalletsPage }))
+  loadWalletsPage().then((m) => ({ default: m.WalletsPage }))
 );
 const WalletDetailPage = React.lazy(() =>
-  import('./components/wallets/WalletDetailPage').then((m) => ({ default: m.WalletDetailPage }))
+  loadWalletDetailPage().then((m) => ({ default: m.WalletDetailPage }))
 );
 const BudgetPage = React.lazy(() =>
-  import('./components/budget/BudgetPage').then((m) => ({ default: m.BudgetPage }))
+  loadBudgetPage().then((m) => ({ default: m.BudgetPage }))
 );
 const MoreMenu = React.lazy(() =>
-  import('./components/more/MoreMenu').then((m) => ({ default: m.MoreMenu }))
+  loadMoreMenu().then((m) => ({ default: m.MoreMenu }))
 );
 const StatisticsTab = React.lazy(() =>
-  import('./components/home/StatisticsTab').then((m) => ({ default: m.StatisticsTab }))
+  loadStatisticsTab().then((m) => ({ default: m.StatisticsTab }))
 );
 const TemplatesTab = React.lazy(() =>
-  import('./components/home/TemplatesTab').then((m) => ({ default: m.TemplatesTab }))
+  loadTemplatesTab().then((m) => ({ default: m.TemplatesTab }))
 );
 const RaseediCreditsModal = React.lazy(() =>
-  import('./components/rewards/RaseediCreditsModal').then((m) => ({
+  loadRaseediCreditsModal().then((m) => ({
     default: m.RaseediCreditsModal,
   }))
 );
 const RewardedAdModal = React.lazy(() =>
-  import('./components/rewards/RewardedAdModal').then((m) => ({
+  loadRewardedAdModal().then((m) => ({
     default: m.RewardedAdModal,
   }))
 );
 const TransactionModal = React.lazy(() =>
-  import('./components/TransactionModal').then((m) => ({ default: m.TransactionModal }))
+  loadTransactionModal().then((m) => ({ default: m.TransactionModal }))
 );
 const FilterModal = React.lazy(() =>
-  import('./components/home/FilterModal').then((m) => ({ default: m.FilterModal }))
+  loadFilterModal().then((m) => ({ default: m.FilterModal }))
 );
 const CurrencyPickerModal = React.lazy(() =>
-  import('./components/common/CurrencyPickerModal').then((m) => ({
+  loadCurrencyPickerModal().then((m) => ({
     default: m.CurrencyPickerModal,
   }))
 );
 const UpgradeModal = React.lazy(() =>
-  import('./components/common/UpgradeModal').then((m) => ({ default: m.UpgradeModal }))
+  loadUpgradeModal().then((m) => ({ default: m.UpgradeModal }))
 );
 const SettingsModal = React.lazy(() =>
-  import('./components/more/SettingsModal').then((m) => ({ default: m.SettingsModal }))
+  loadSettingsModal().then((m) => ({ default: m.SettingsModal }))
 );
 const BackupModal = React.lazy(() =>
-  import('./components/more/BackupModal').then((m) => ({ default: m.BackupModal }))
+  loadBackupModal().then((m) => ({ default: m.BackupModal }))
 );
 const AdminCodePanelModal = React.lazy(() =>
-  import('./components/more/AdminCodePanelModal').then((m) => ({
+  loadAdminCodePanelModal().then((m) => ({
     default: m.AdminCodePanelModal,
   }))
 );
 const OrganizationHubModal = React.lazy(() =>
-  import('./components/organization/OrganizationHubModal').then((m) => ({
+  loadOrganizationHubModal().then((m) => ({
     default: m.OrganizationHubModal,
   }))
 );
 const OrgMigrationWizardModal = React.lazy(() =>
-  import('./components/organization/OrgMigrationWizardModal').then((m) => ({
+  loadOrgMigrationWizardModal().then((m) => ({
     default: m.OrgMigrationWizardModal,
+  }))
+);
+const OnboardingModal = React.lazy(() =>
+  loadOnboardingModal().then((m) => ({
+    default: m.OnboardingModal,
   }))
 );
 
@@ -320,16 +344,56 @@ const MainLayout: React.FC = () => {
       activeLocalOverlaysCount > 0
   );
 
-  const allowAdSenseRequests = shouldAllowActiveAdsOnCurrentScreen({
-    isMainShellReady,
-    isEntitlementResolved,
-    allowAdsForUser,
-    hasConsentForAds,
-    isBrowserOnline,
+  const allowScreenAds = shouldShowAds(subscriptionSummary, {
+    isProFlag: isPro,
+    creditsAdFreeActive: hasActiveAdFreePass,
+    activeOrgSubscriptionState,
     screenHasPublisherContent,
-    hasBlockingModalOpen: hasBlockingUiOverlay,
-    hasActiveAlertOrNavMessage,
+    hasBlockingOverlay: hasBlockingUiOverlay,
+    isBlockedScreen: activeNav === 'more' || isAddModalOpen,
   });
+
+  const allowAdSenseRequests =
+    allowScreenAds &&
+    shouldAllowActiveAdsOnCurrentScreen({
+      isMainShellReady,
+      isEntitlementResolved,
+      allowAdsForUser,
+      hasConsentForAds,
+      isBrowserOnline,
+      screenHasPublisherContent,
+      hasBlockingModalOpen: hasBlockingUiOverlay,
+      hasActiveAlertOrNavMessage,
+    });
+
+  React.useEffect(() => {
+    if (!isMainShellReady) return;
+    const warmChunks = () => {
+      void Promise.allSettled([
+        loadTransactionModal(),
+        loadBudgetPage(),
+        loadWalletsPage(),
+        loadMoreMenu(),
+        loadTransactionsTab(),
+        loadStatisticsTab(),
+        loadSettingsModal(),
+        loadBackupModal(),
+        loadFilterModal(),
+      ]);
+    };
+    const win = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const idleId = win.requestIdleCallback(warmChunks, { timeout: 2200 });
+      return () => {
+        win.cancelIdleCallback?.(idleId);
+      };
+    }
+    const timerId = window.setTimeout(warmChunks, 900);
+    return () => window.clearTimeout(timerId);
+  }, [isMainShellReady]);
 
   React.useEffect(() => {
     const adSenseClient =
@@ -386,6 +450,8 @@ const MainLayout: React.FC = () => {
     isMainShellReady,
     isEntitlementResolved,
     screenHasPublisherContent,
+    hasBlockingModalOpen: hasBlockingUiOverlay,
+    hasActiveAlertOrNavMessage,
   });
 
   React.useEffect(() => {
@@ -441,7 +507,11 @@ const MainLayout: React.FC = () => {
 
   // First-run onboarding wizard
   if (!hasCompletedOnboarding) {
-    return <OnboardingModal />;
+    return (
+      <React.Suspense fallback={<SplashScreen />}>
+        <OnboardingModal />
+      </React.Suspense>
+    );
   }
 
   const BackArrow = isRTL ? ArrowRight : ArrowLeft;
@@ -512,17 +582,17 @@ const MainLayout: React.FC = () => {
                   </div>
 
                   {homeTab === 'transactions' && (
-                    <React.Suspense fallback={<InlineSectionSkeleton />}>
+                    <React.Suspense fallback={<InlineSectionSkeleton isRTL={isRTL} />}>
                       <TransactionsTab />
                     </React.Suspense>
                   )}
                   {homeTab === 'statistics' && (
-                    <React.Suspense fallback={<InlineSectionSkeleton />}>
+                    <React.Suspense fallback={<InlineSectionSkeleton isRTL={isRTL} />}>
                       <StatisticsTab />
                     </React.Suspense>
                   )}
                   {homeTab === 'templates' && (
-                    <React.Suspense fallback={<InlineSectionSkeleton />}>
+                    <React.Suspense fallback={<InlineSectionSkeleton isRTL={isRTL} />}>
                       <TemplatesTab />
                     </React.Suspense>
                   )}
@@ -533,14 +603,14 @@ const MainLayout: React.FC = () => {
 
           {/* BUDGET VIEW */}
           {activeNav === 'budget' && (
-            <React.Suspense fallback={<InlineSectionSkeleton />}>
+            <React.Suspense fallback={<InlineSectionSkeleton isRTL={isRTL} />}>
               <BudgetPage />
             </React.Suspense>
           )}
 
           {/* WALLETS VIEW (If a wallet is selected and unlocked, render WalletDetailPage full page) */}
           {activeNav === 'wallets' && (
-            <React.Suspense fallback={<InlineSectionSkeleton />}>
+            <React.Suspense fallback={<InlineSectionSkeleton isRTL={isRTL} />}>
               {activeWalletId && !activeWalletIsLocked ? (
                 <WalletDetailPage walletId={activeWalletId} />
               ) : (
@@ -551,7 +621,7 @@ const MainLayout: React.FC = () => {
 
           {/* MORE VIEW */}
           {activeNav === 'more' && (
-            <React.Suspense fallback={<InlineSectionSkeleton />}>
+            <React.Suspense fallback={<InlineSectionSkeleton isRTL={isRTL} />}>
               <MoreMenu />
             </React.Suspense>
           )}
@@ -594,7 +664,7 @@ const MainLayout: React.FC = () => {
 
         {/* Add/Edit Transaction Modal (lazy-loaded on demand) */}
         {isAddModalOpen && (
-          <React.Suspense fallback={<ModalOverlaySkeleton />}>
+          <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
             <TransactionModal
               isOpen={isAddModalOpen}
               onClose={() => setIsAddModalOpen(false)}
@@ -606,7 +676,7 @@ const MainLayout: React.FC = () => {
 
         {/* Multidimensional Filter Modal */}
         {isFilterOpen && (
-          <React.Suspense fallback={<ModalOverlaySkeleton />}>
+          <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
             <FilterModal />
           </React.Suspense>
         )}
@@ -636,26 +706,26 @@ const MainLayout: React.FC = () => {
 
         {/* Global Upgrade to PRO Modal */}
         {isUpgradeModalOpen && (
-          <React.Suspense fallback={<ModalOverlaySkeleton />}>
+          <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
             <UpgradeModal />
           </React.Suspense>
         )}
 
         {/* Global Raseedi Credits Store & Rewarded Ad Modals */}
         {isCreditsModalOpen && (
-          <React.Suspense fallback={<ModalOverlaySkeleton />}>
+          <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
             <RaseediCreditsModal />
           </React.Suspense>
         )}
         {isRewardedAdModalOpen && (
-          <React.Suspense fallback={<ModalOverlaySkeleton />}>
+          <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
             <RewardedAdModal />
           </React.Suspense>
         )}
 
         {/* Global Settings & Backup Modals (accessible from Header overflow menu & More tab) */}
         {isSettingsOpen && (
-          <React.Suspense fallback={<ModalOverlaySkeleton />}>
+          <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
             <SettingsModal
               isOpen={isSettingsOpen}
               onClose={() => setIsSettingsOpen(false)}
@@ -663,7 +733,7 @@ const MainLayout: React.FC = () => {
           </React.Suspense>
         )}
         {isBackupOpen && (
-          <React.Suspense fallback={<ModalOverlaySkeleton />}>
+          <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
             <BackupModal isOpen={isBackupOpen} onClose={() => setIsBackupOpen(false)} />
           </React.Suspense>
         )}
@@ -671,28 +741,28 @@ const MainLayout: React.FC = () => {
         {/* Strict Logout Confirmation & Passcode-Protected Admin Panel */}
         <LogoutConfirmationModal />
         {isAdminCodeModalOpen && (
-          <React.Suspense fallback={<ModalOverlaySkeleton />}>
+          <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
             <AdminCodePanelModal />
           </React.Suspense>
         )}
 
         {/* Unified Enterprise Workspace Hub Modal */}
         {isOrgHubOpen && (
-          <React.Suspense fallback={<ModalOverlaySkeleton />}>
+          <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
             <OrganizationHubModal />
           </React.Suspense>
         )}
 
         {/* Legacy Local-to-Cloud Org Migration Wizard */}
         {isOrgMigrationModalOpen && legacyLocalOrgs.length > 0 && (
-          <React.Suspense fallback={<ModalOverlaySkeleton />}>
+          <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
             <OrgMigrationWizardModal />
           </React.Suspense>
         )}
 
         {/* Global Currency Picker Modal */}
         {currencyPickerOpen && onCurrencySelectCallback && (
-          <React.Suspense fallback={<ModalOverlaySkeleton />}>
+          <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
             <CurrencyPickerModal
               isOpen={currencyPickerOpen}
               onClose={closeCurrencyPicker}

@@ -6,6 +6,7 @@ import {
   computeUserSubscriptionSummary,
   normalizePlanTierInput,
   resolveAppEntryStage,
+  resolveDefaultUpgradeTierTab,
   resolvePostGoogleSignInAction,
   shouldShowAds,
   shouldShowBusinessUpgradeUi,
@@ -398,5 +399,10 @@ describe('subscriptionHelpers tier resolution, expiry alerts & auth gate transit
       }),
       'start_onboarding'
     );
+  });
+
+  it('defaults UpgradeModal tierTab strictly to workspace context (org -> business_pro, personal -> personal_pro)', () => {
+    assert.equal(resolveDefaultUpgradeTierTab(true), 'business_pro');
+    assert.equal(resolveDefaultUpgradeTierTab(false), 'personal_pro');
   });
 });

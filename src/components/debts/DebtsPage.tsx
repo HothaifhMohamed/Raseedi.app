@@ -25,6 +25,7 @@ import {
 import { normalizeArabicPersianNumerals, parseLocalizedNumber } from '../../services/numbers';
 import { ConfirmationModal } from '../common/ConfirmationModal';
 import { MoneyText } from '../common/MoneyText';
+import { EmptyStateGuide } from '../common/EmptyStateGuide';
 
 export const DebtsPage: React.FC = () => {
   const {
@@ -397,9 +398,27 @@ export const DebtsPage: React.FC = () => {
             ))}
 
             {agingReport.parties.length === 0 ? (
-              <div className="p-6 text-center bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl text-xs text-[var(--color-muted)]">
-                {isRTL ? 'لا توجد أرصدة معلقة في تقرير الأعمار.' : 'No outstanding party balances.'}
-              </div>
+              <EmptyStateGuide
+                icon={<Clock className="w-6 h-6" />}
+                isRTL={isRTL}
+                title={isRTL ? 'لا توجد أرصدة معلقة في تقرير الأعمار' : 'No outstanding aging balances'}
+                description={
+                  isRTL
+                    ? 'يساعدك تقرير أعمار الديون في متابعة الفواتير المستحقة للموردين والعملاء حسب فترة التأخير.'
+                    : 'Track vendor payables and client receivables across 30/60/90+ day aging buckets.'
+                }
+                tips={
+                  isRTL
+                    ? [
+                        'أضف مورداً أو عميلاً مع تحديد تاريخ الاستحقاق والرصيد المبدئي.',
+                        'راقب خانة 90+ يوم لتقليل مخاطر التحصيل المتأخر.',
+                      ]
+                    : [
+                        'Add a vendor or client with a due date and outstanding balance.',
+                        'Monitor 90+ day buckets to stay ahead of overdue receivables.',
+                      ]
+                }
+              />
             ) : (
               <div className="space-y-2">
                 {agingReport.parties.map((row) => (
@@ -438,18 +457,37 @@ export const DebtsPage: React.FC = () => {
             )}
           </div>
         ) : filteredParties.length === 0 ? (
-          <div className="p-8 text-center bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl space-y-2">
-            <Building2 className="w-8 h-8 mx-auto text-[var(--color-muted)]" />
-            <p className="text-xs text-[var(--color-muted)]">
-              {partyTab === 'vendor'
+          <EmptyStateGuide
+            icon={<Building2 className="w-6 h-6" />}
+            isRTL={isRTL}
+            title={
+              partyTab === 'vendor'
                 ? isRTL
-                  ? 'لا يوجد موردون مسجلون بعد.'
-                  : 'No vendors recorded yet.'
+                  ? 'لا يوجد موردون مسجلون بعد'
+                  : 'No vendors recorded yet'
                 : isRTL
-                ? 'لا يوجد عملاء مسجلون بعد.'
-                : 'No clients recorded yet.'}
-            </p>
-          </div>
+                ? 'لا يوجد عملاء مسجلون بعد'
+                : 'No clients recorded yet'
+            }
+            description={
+              isRTL
+                ? 'احتفظ بدليل منظم للموردين (الالتزامات) والعملاء (التحصيلات) مع تاريخ الاستحقاق والضرائب.'
+                : 'Keep a clear directory of vendors (AP) and clients (AR) with due dates and tax IDs.'
+            }
+            tips={
+              isRTL
+                ? [
+                    'حدّد نوع الطرف (مورد، عميل، أو كلاهما) والعملة الخاصة بالتعامل.',
+                    'تظهر التنبيهات تلقائياً عند تجاوز تاريخ الاستحقاق في تقرير أعمار الديون.',
+                  ]
+                : [
+                    'Select the party type (vendor, client, or both) and settlement currency.',
+                    'Overdue balances automatically highlight in the Aging tab.',
+                  ]
+            }
+            actionLabel={canOrgWrite ? (isRTL ? 'إضافة مورد / عميل' : 'Add Party') : undefined}
+            onAction={canOrgWrite ? () => openPartyModal() : undefined}
+          />
         ) : (
           <div className="space-y-2.5">
             {filteredParties.map((party) => {
@@ -837,23 +875,32 @@ export const DebtsPage: React.FC = () => {
 
       {/* Debts List */}
       {filteredDebts.length === 0 ? (
-        <div className="p-8 my-4 text-center bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl flex flex-col items-center">
-          <div className="w-10 h-10 rounded-xl bg-[var(--color-income)]/10 text-[var(--color-income)] flex items-center justify-center mb-2">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
-          <h3 className="text-sm font-bold text-[var(--color-ink)] mb-1">{t('noDebts')}</h3>
-          <p className="text-xs text-[var(--color-muted)] max-w-xs leading-relaxed mb-4">
-            {isRTL
-              ? 'سجل أي أموال أقرضتها أو استدنتها لمتابعة الدفعات والأقساط بمواعيدها بدقة.'
-              : 'Record borrowed or lent money to track installments and due dates accurately.'}
-          </p>
-          <button
-            onClick={() => openAddModal()}
-            className="flex items-center gap-1.5 px-4 py-2 bg-[var(--color-accent)] text-[var(--color-on-accent)] font-medium rounded-xl text-xs hover:opacity-95 min-h-[44px]"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('addDebt')}</span>
-          </button>
+        <div className="my-2">
+          <EmptyStateGuide
+            icon={<CheckCircle2 className="w-6 h-6" />}
+            isRTL={isRTL}
+            title={t('noDebts')}
+            description={
+              isRTL
+                ? 'سجّل الديون والأقساط سواءً كانت مستحقة لك أو عليك لمتابعة الدفعات ومواعيد السداد بدقة.'
+                : 'Record amounts owed to you or by you to track installments and due dates clearly.'
+            }
+            tips={
+              isRTL
+                ? [
+                    'اختر "مستحقة لي" لتتبع القروض والسلف التي ينبغي تحصيلها.',
+                    'اختر "مستحقة عليّ" لمتابعة أقساط التزاماتك وتنبيهات الاستحقاق.',
+                    'يمكنك تسجيل دفعات جزئية مع تحديث رصيد محفظتك تلقائياً.',
+                  ]
+                : [
+                    'Switch between "Owed to Me" and "I Owe" for clean separation.',
+                    'Set due dates to receive automatic overdue and upcoming alerts.',
+                    'Record partial installments and sync repayments with your wallet balance.',
+                  ]
+            }
+            actionLabel={t('addDebt')}
+            onAction={() => openAddModal()}
+          />
         </div>
       ) : (
         <div className="space-y-3">

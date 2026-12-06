@@ -10,7 +10,7 @@ function conditionalAdsTxtPlugin(): Plugin {
     name: 'conditional-ads-txt',
     closeBundle() {
       const client = process.env.VITE_ADSENSE_CLIENT_ID?.trim() || 'ca-pub-7802456807447662';
-      const outAdsPath = path.resolve(__dirname, 'dist', 'ads.txt');
+      const outAdsPath = path.resolve(import.meta.dirname, 'dist', 'ads.txt');
       if (!fs.existsSync(path.dirname(outAdsPath))) return;
       const pubId = client.replace(/^ca-/, '');
       const content = `# Google AdSense Authorized Digital Sellers (ads.txt) for Raseedi\ngoogle.com, ${pubId}, DIRECT, f08c47fec0942fa0\n`;
@@ -21,7 +21,7 @@ function conditionalAdsTxtPlugin(): Plugin {
 
 function readAppVersion(): string {
   try {
-    const pkgPath = path.resolve(__dirname, 'package.json');
+    const pkgPath = path.resolve(import.meta.dirname, 'package.json');
     const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { version?: string };
     return pkg.version?.trim() || '1.0.0';
   } catch {
@@ -53,7 +53,7 @@ function versionManifestPlugin(version: string, buildId: string): Plugin {
       });
     },
     closeBundle() {
-      const distDir = path.resolve(__dirname, 'dist');
+      const distDir = path.resolve(import.meta.dirname, 'dist');
       if (!fs.existsSync(distDir)) return;
       fs.writeFileSync(path.join(distDir, 'version.json'), payload, 'utf8');
     },
@@ -175,7 +175,7 @@ export default defineConfig(() => {
     },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {

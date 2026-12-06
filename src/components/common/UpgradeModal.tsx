@@ -25,7 +25,11 @@ import {
 import { useApp } from '../../context/AppContext';
 import { SUPPORT_CONFIG } from '../../constants/support';
 import { formatPricingMoney, PRICING_CONFIG, PricingCurrency } from '../../config/pricing';
-import { shouldShowUpgradeActionButtons } from '../../services/subscriptionHelpers';
+import {
+  resolveDefaultUpgradeTierTab,
+  shouldShowUpgradeActionButtons,
+  type UpgradeModalTierTab,
+} from '../../services/subscriptionHelpers';
 
 export const UpgradeModal: React.FC = () => {
   const {
@@ -65,8 +69,8 @@ export const UpgradeModal: React.FC = () => {
     return Array.from(map.values());
   }, [orgRefs, organizationsList]);
 
-  const [tierTab, setTierTab] = useState<'personal_pro' | 'business_pro'>(
-    isOrgWorkspace || isBusinessPro ? 'business_pro' : 'personal_pro'
+  const [tierTab, setTierTab] = useState<UpgradeModalTierTab>(() =>
+    resolveDefaultUpgradeTierTab(isOrgWorkspace)
   );
   const [selectedOrgId, setSelectedOrgId] = useState<string>('');
   const [personalCycle, setPersonalCycle] = useState<'monthly' | 'yearly' | 'lifetime'>('yearly');
@@ -93,11 +97,7 @@ export const UpgradeModal: React.FC = () => {
       openAdminPanel();
       return;
     }
-    if (isOrgWorkspace || isBusinessPro || subscriptionSummary.isPro) {
-      setTierTab(isBusinessPro ? 'business_pro' : subscriptionSummary.isPro ? 'business_pro' : 'personal_pro');
-    } else {
-      setTierTab('personal_pro');
-    }
+    setTierTab(resolveDefaultUpgradeTierTab(isOrgWorkspace));
     const defaultOrgId =
       (activeOrganization && eligibleOrgs.some((o) => o.orgId === activeOrganization.id)
         ? activeOrganization.id
@@ -109,8 +109,6 @@ export const UpgradeModal: React.FC = () => {
     isUpgradeModalOpen,
     isAdminUser,
     isOrgWorkspace,
-    isBusinessPro,
-    subscriptionSummary.isPro,
     activeOrganization,
     eligibleOrgs,
     setIsUpgradeModalOpen,

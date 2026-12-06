@@ -10,9 +10,9 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { IconRenderer } from '../common/IconRenderer';
-import { convertCurrency } from '../../services/currency';
 import {
   calculateIncomeExpenseNetFromEntries,
+  convertStatEntryAmountToMain,
   filterTransactionsExcludingExcludedWallets,
   filterWalletsIncludedInTotal,
   getTransactionStatEntriesInRange,
@@ -30,6 +30,7 @@ import {
 import { MoneyText } from '../common/MoneyText';
 import { AdBanner } from '../common/AdBanner';
 import { HairlineEmptyState, HairlineFigure } from '../common/HairlineVisuals';
+import { EmptyStateGuide } from '../common/EmptyStateGuide';
 import { NetWorthCard } from './NetWorthCard';
 
 const CHART_PALETTE = ['#B5523B', '#C99A2E', '#5E7F3A', '#1E6F73', '#7A4E6D', '#6B5E50'];
@@ -118,24 +119,25 @@ export const StatisticsTab: React.FC = () => {
     const map = new Map<string, number>();
     for (const entry of filteredEntries) {
       if (entry.type !== 'expense') continue;
-      const inMain = convertCurrency(
-        entry.amount,
-        entry.currency,
+      const inMain = convertStatEntryAmountToMain(
+        entry,
         settings.mainCurrency,
-        settings.customExchangeRates
+        settings.customExchangeRates,
+        settings.useRateAtTransactionTime
       );
       map.set(entry.tx.categoryId, (map.get(entry.tx.categoryId) || 0) + inMain);
     }
 
     const items = Array.from(map.entries()).map(([catId, amount], idx) => {
       const cat = categories.find((c) => c.id === catId);
+      const roundedAmount = roundCurrency(amount, settings.mainCurrency);
       const percentage =
-        totalExpense > 0 ? Math.max(0, Math.round((amount / totalExpense) * 100)) : 0;
+        totalExpense > 0 ? Math.max(0, Math.round((roundedAmount / totalExpense) * 100)) : 0;
       const fallbackColor = CHART_PALETTE[idx % CHART_PALETTE.length];
       return {
         catId,
         cat,
-        amount: roundCurrency(amount, settings.mainCurrency),
+        amount: roundedAmount,
         percentage,
         color: cat?.color || fallbackColor,
       };
@@ -143,7 +145,15 @@ export const StatisticsTab: React.FC = () => {
 
     items.sort((a, b) => b.amount - a.amount);
     return items;
-  }, [filteredEntries, categories, totalExpense, settings.mainCurrency, settings.customExchangeRates, settings.ratesUpdatedAtMs]);
+  }, [
+    filteredEntries,
+    categories,
+    totalExpense,
+    settings.mainCurrency,
+    settings.customExchangeRates,
+    settings.ratesUpdatedAtMs,
+    settings.useRateAtTransactionTime,
+  ]);
 
   // Priority Breakdown
   const priorityStats = useMemo(() => {
@@ -153,25 +163,34 @@ export const StatisticsTab: React.FC = () => {
 
     for (const entry of filteredEntries) {
       if (entry.type !== 'expense') continue;
-      const inMain = convertCurrency(
-        entry.amount,
-        entry.currency,
+      const inMain = convertStatEntryAmountToMain(
+        entry,
         settings.mainCurrency,
-        settings.customExchangeRates
+        settings.customExchangeRates,
+        settings.useRateAtTransactionTime
       );
       if (entry.tx.priority === 'essential') essential += inMain;
       else if (entry.tx.priority === 'leisure') leisure += inMain;
       else normal += inMain;
     }
 
-    const total = essential + normal + leisure;
+    essential = roundCurrency(essential, settings.mainCurrency);
+    normal = roundCurrency(normal, settings.mainCurrency);
+    leisure = roundCurrency(leisure, settings.mainCurrency);
+    const total = roundCurrency(essential + normal + leisure, settings.mainCurrency);
     return {
       essential: { amount: essential, pct: total > 0 ? Math.max(0, Math.round((essential / total) * 100)) : 0 },
       normal: { amount: normal, pct: total > 0 ? Math.max(0, Math.round((normal / total) * 100)) : 0 },
       leisure: { amount: leisure, pct: total > 0 ? Math.max(0, Math.round((leisure / total) * 100)) : 0 },
       total,
     };
-  }, [filteredEntries, settings.mainCurrency, settings.customExchangeRates, settings.ratesUpdatedAtMs]);
+  }, [
+    filteredEntries,
+    settings.mainCurrency,
+    settings.customExchangeRates,
+    settings.ratesUpdatedAtMs,
+    settings.useRateAtTransactionTime,
+  ]);
 
   // Wallet Comparison
   const walletStats = useMemo(() => {
@@ -179,11 +198,11 @@ export const StatisticsTab: React.FC = () => {
     for (const entry of filteredEntries) {
       if (entry.type === 'transfer') continue;
       const cur = map.get(entry.tx.walletId) || { income: 0, expense: 0 };
-      const inMain = convertCurrency(
-        entry.amount,
-        entry.currency,
+      const inMain = convertStatEntryAmountToMain(
+        entry,
         settings.mainCurrency,
-        settings.customExchangeRates
+        settings.customExchangeRates,
+        settings.useRateAtTransactionTime
       );
       if (entry.type === 'income') cur.income += inMain;
       if (entry.type === 'expense') cur.expense += inMain;
@@ -194,10 +213,18 @@ export const StatisticsTab: React.FC = () => {
       const stats = map.get(w.id) || { income: 0, expense: 0 };
       return {
         wallet: w,
-        ...stats,
+        income: roundCurrency(stats.income, settings.mainCurrency),
+        expense: roundCurrency(stats.expense, settings.mainCurrency),
       };
     });
-  }, [filteredEntries, includedWallets, settings.mainCurrency, settings.customExchangeRates, settings.ratesUpdatedAtMs]);
+  }, [
+    filteredEntries,
+    includedWallets,
+    settings.mainCurrency,
+    settings.customExchangeRates,
+    settings.ratesUpdatedAtMs,
+    settings.useRateAtTransactionTime,
+  ]);
 
   // SVG Doughnut Chart Calculation (only positive category shares can form SVG arc slices)
   const doughnutSegments = useMemo(() => {
@@ -497,7 +524,7 @@ export const StatisticsTab: React.FC = () => {
       {activeStatView === 'category' && (
         <div className="space-y-4">
           {categoryStats.length === 0 ? (
-            <div className="bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl">
+            <div className="bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl p-3 space-y-3">
               <HairlineEmptyState
                 figure="plot"
                 surface="surface"
@@ -507,6 +534,21 @@ export const StatisticsTab: React.FC = () => {
                     ? 'لا توجد مصاريف مسجلة في هذه الفترة الزمنية لعرض الرسم البياني.'
                     : 'No expenses recorded in this period to display chart insights.'
                 }
+              />
+              <EmptyStateGuide
+                isRTL={isRTL}
+                tipTitleAr="كيف تقرأ تحليلات إنفاقك؟"
+                tipTitleEn="How to read spending analytics?"
+                tipsAr={[
+                  'تظهر هنا نسب الإنفاق لكل تصنيف بمجرد تسجيل مصروفاتك خلال الفترة المختارة.',
+                  'قارن بين الضروريات والكماليات عبر تبويب «الأولويات» لرفع معدل الادخار الشهري.',
+                  'استبدل الإطار الزمني بين شهر و٣ شهور وسنة لاكتشاف الاتجاهات الموسمية.',
+                ]}
+                tipsEn={[
+                  'Category shares and doughnut breakdowns appear as soon as expenses are logged.',
+                  'Compare Essential vs Leisure spending in the Priorities tab to boost monthly savings.',
+                  'Switch between 1M, 3M, 1Y, and All to uncover seasonal spending trends.',
+                ]}
               />
             </div>
           ) : (

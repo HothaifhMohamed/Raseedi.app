@@ -15,6 +15,7 @@ import { calculateMoneyCircleSummary } from '../../services/calculations';
 import { normalizeArabicPersianNumerals, parseLocalizedNumber } from '../../services/numbers';
 import { MoneyText } from '../common/MoneyText';
 import { MoneyCircle } from '../../types';
+import { EmptyStateGuide } from '../common/EmptyStateGuide';
 
 interface MoneyCirclesModalProps {
   isOpen: boolean;
@@ -305,14 +306,31 @@ export const MoneyCirclesModal: React.FC<MoneyCirclesModalProps> = ({ isOpen, on
           )}
 
           {moneyCircles.length === 0 ? (
-            <div className="py-12 text-center text-xs text-[var(--color-muted)] space-y-2 bg-[var(--color-bg)] rounded-xl border border-[var(--color-line)]">
-              <Coins className="w-8 h-8 mx-auto text-[var(--color-accent)]/60" />
-              <p>
-                {isRTL
-                  ? 'لم تقم بإضافة أي جمعية مالية بعد. اضغط "إنشاء جمعية جديدة" للبدء.'
-                  : 'No money circles yet. Tap "Create Money Circle" to start tracking.'}
-              </p>
-            </div>
+            <EmptyStateGuide
+              icon={<Coins className="w-6 h-6" />}
+              isRTL={isRTL}
+              title={isRTL ? 'لا توجد جمعيات مالية مسجلة بعد' : 'No money circles yet'}
+              description={
+                isRTL
+                  ? 'نظّم جمعيات العائلة والعمل وتابع الأقساط الشهرية المدفوعة وشهر القبض بدقة.'
+                  : 'Organize family or work saving circles, paid installments, and payout months.'
+              }
+              tips={
+                isRTL
+                  ? [
+                      'أدخل قيمة السهم الشهري وعدد الشهور وشهر دورك للقبض.',
+                      'سجّل سداد كل شهر بلمسة واحدة مع قيد اختياري في محفظتك.',
+                      'تأكد من إجمالي المبلغ المتبقي قبل الالتزام بجمعية جديدة.',
+                    ]
+                  : [
+                      'Enter the monthly share, total duration, and your payout turn month.',
+                      'Mark paid months in one tap with optional wallet ledger syncing.',
+                      'Track remaining commitments clearly before joining a new circle.',
+                    ]
+              }
+              actionLabel={t('addMoneyCircle')}
+              onAction={openNew}
+            />
           ) : (
             moneyCircles.map((circle) => {
               const summary = calculateMoneyCircleSummary(circle);

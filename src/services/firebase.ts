@@ -55,7 +55,7 @@ import {
   PendingAttachmentUpload,
   removePendingAttachmentUpload,
 } from './db';
-import { chunkTransactionsForBackup } from './calculations';
+import { chunkTransactionsForBackup, formatLocalMonth } from './calculations';
 import { invalidateUserLookupCache } from './lookupCache';
 import {
   BillingCycle,
@@ -3354,7 +3354,9 @@ export async function fetchScanQuotaFromServer(orgId?: string): Promise<ScanQuot
   if (!currentUser) return null;
   try {
     const idToken = await currentUser.getIdToken();
-    const url = orgId ? `/api/scan-quota?orgId=${encodeURIComponent(orgId)}` : '/api/scan-quota';
+    const params = new URLSearchParams({ month: formatLocalMonth() });
+    if (orgId) params.set('orgId', orgId);
+    const url = `/api/scan-quota?${params.toString()}`;
     const response = await fetch(url, {
       headers: {
         Authorization: `Bearer ${idToken}`,
@@ -3372,7 +3374,7 @@ export async function fetchScanQuotaFromServer(orgId?: string): Promise<ScanQuot
     const tier = resolvePlanTierFromProfile(profile);
     const limit = tier === 'business_pro' ? 500 : tier === 'personal_pro' ? 200 : 5;
     return {
-      month: new Date().toISOString().slice(0, 7),
+      month: formatLocalMonth(),
       used: 0,
       limit,
       remaining: limit,
@@ -3411,7 +3413,10 @@ export async function createOrgOnServer(params: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${idToken}`,
     },
-    body: JSON.stringify(params),
+    body: JSON.stringify({
+      ...params,
+      clientLocalMonth: formatLocalMonth(),
+    }),
   });
   const payload = (await response.json().catch(() => ({}))) as {
     ok?: boolean;

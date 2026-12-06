@@ -234,6 +234,12 @@ export interface ShouldShowAdsOptions {
     status?: string;
     isReadOnly?: boolean;
   } | null;
+  /** Optional screen-level content guard: when explicitly `false`, ads are hidden. */
+  screenHasPublisherContent?: boolean;
+  /** Optional overlay/modal guard (e.g., TransactionModal, Notifications popover, sub-modals). */
+  hasBlockingOverlay?: boolean;
+  /** Optional screen-level block (e.g., AuthGate, Onboarding, MoreMenu, Notifications, Add/Edit Tx). */
+  isBlockedScreen?: boolean;
 }
 
 export function shouldShowAds(
@@ -252,6 +258,10 @@ export function shouldShowAds(
   if (orgSub && orgSub.planTier && orgSub.planTier !== 'free' && !orgSub.isReadOnly) {
     return false;
   }
+
+  if (options?.isBlockedScreen) return false;
+  if (options?.hasBlockingOverlay) return false;
+  if (options?.screenHasPublisherContent === false) return false;
 
   return true;
 }
@@ -491,4 +501,10 @@ export function resolvePostGoogleSignInAction(params: {
     return 'start_onboarding';
   }
   return 'preserve_local_session';
+}
+
+export type UpgradeModalTierTab = 'personal_pro' | 'business_pro';
+
+export function resolveDefaultUpgradeTierTab(isOrgWorkspace: boolean): UpgradeModalTierTab {
+  return isOrgWorkspace ? 'business_pro' : 'personal_pro';
 }

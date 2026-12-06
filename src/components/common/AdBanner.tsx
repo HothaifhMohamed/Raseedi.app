@@ -1,17 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Crown } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { useOrg } from '../../context/OrgContext';
 import {
   AdConsentChoice,
   getAdConsentChoice,
   subscribeAdConsentChanges,
 } from './AdConsentBanner';
-import { shouldShowAds } from '../../services/subscriptionHelpers';
 import {
   getActiveAdSuppressingOverlaysCount,
   subscribeAdSuppressingOverlays,
 } from '../../services/adPlacement';
+import { useShouldShowAds } from '../../hooks/useShouldShowAds';
 import {
   AdBannerLoadState,
   AdBannerTheme,
@@ -55,14 +54,10 @@ export const AdBanner: React.FC<AdBannerProps> = ({
   hasContent = true,
 }) => {
   const {
-    isPro,
-    subscriptionSummary,
-    hasActiveAdFreePass,
     setIsUpgradeModalOpen,
     isRTL,
     settings,
   } = useApp();
-  const { activeOrgSubscriptionState } = useOrg();
 
   const [hasBlockingOverlay, setHasBlockingOverlay] = useState<boolean>(
     () => getActiveAdSuppressingOverlaysCount() > 0
@@ -74,15 +69,8 @@ export const AdBanner: React.FC<AdBannerProps> = ({
     });
   }, []);
 
-  const showAds =
-    EMBEDDED_BANNER_ENABLED &&
-    hasContent &&
-    !hasBlockingOverlay &&
-    shouldShowAds(subscriptionSummary, {
-      isProFlag: isPro,
-      creditsAdFreeActive: hasActiveAdFreePass,
-      activeOrgSubscriptionState,
-    });
+  const centralizedAllowAds = useShouldShowAds({ hasContent });
+  const showAds = EMBEDDED_BANNER_ENABLED && hasContent && !hasBlockingOverlay && centralizedAllowAds;
 
   const slotHostRef = useRef<HTMLDivElement | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(

@@ -52,29 +52,40 @@ import { isPrimarySystemAdminEmail } from '../../services/licenseCodes';
 import { auth, resolveFirebaseUserEmail } from '../../services/firebase';
 import { canUserAccessAdminPanelUi } from '../../services/adminAuth';
 
+import { EmptyStateGuide } from '../common/EmptyStateGuide';
+
+const loadReportsModal = () => import('./ReportsModal');
+const loadCategoriesManagerModal = () => import('./CategoriesManagerModal');
+const loadDebtsPage = () => import('../debts/DebtsPage');
+const loadGoalsPage = () => import('../goals/GoalsPage');
+const loadSupportAndLegalModal = () => import('./SupportAndLegalModal');
+const loadMoneyCirclesModal = () => import('./MoneyCirclesModal');
+const loadMerchantRulesModal = () => import('./MerchantRulesModal');
+const loadWhatsNewModal = () => import('./WhatsNewModal');
+
 const ReportsModal = React.lazy(() =>
-  import('./ReportsModal').then((m) => ({ default: m.ReportsModal }))
+  loadReportsModal().then((m) => ({ default: m.ReportsModal }))
 );
 const CategoriesManagerModal = React.lazy(() =>
-  import('./CategoriesManagerModal').then((m) => ({ default: m.CategoriesManagerModal }))
+  loadCategoriesManagerModal().then((m) => ({ default: m.CategoriesManagerModal }))
 );
 const DebtsPage = React.lazy(() =>
-  import('../debts/DebtsPage').then((m) => ({ default: m.DebtsPage }))
+  loadDebtsPage().then((m) => ({ default: m.DebtsPage }))
 );
 const GoalsPage = React.lazy(() =>
-  import('../goals/GoalsPage').then((m) => ({ default: m.GoalsPage }))
+  loadGoalsPage().then((m) => ({ default: m.GoalsPage }))
 );
 const SupportAndLegalModal = React.lazy(() =>
-  import('./SupportAndLegalModal').then((m) => ({ default: m.SupportAndLegalModal }))
+  loadSupportAndLegalModal().then((m) => ({ default: m.SupportAndLegalModal }))
 );
 const MoneyCirclesModal = React.lazy(() =>
-  import('./MoneyCirclesModal').then((m) => ({ default: m.MoneyCirclesModal }))
+  loadMoneyCirclesModal().then((m) => ({ default: m.MoneyCirclesModal }))
 );
 const MerchantRulesModal = React.lazy(() =>
-  import('./MerchantRulesModal').then((m) => ({ default: m.MerchantRulesModal }))
+  loadMerchantRulesModal().then((m) => ({ default: m.MerchantRulesModal }))
 );
 const WhatsNewModal = React.lazy(() =>
-  import('./WhatsNewModal').then((m) => ({ default: m.WhatsNewModal }))
+  loadWhatsNewModal().then((m) => ({ default: m.WhatsNewModal }))
 );
 
 export const MoreMenu: React.FC = () => {
@@ -132,6 +143,23 @@ export const MoreMenu: React.FC = () => {
       void refreshAdminStatus();
     }
   }, [canAccessAdminPanel, isAdminUser, refreshAdminStatus]);
+
+  React.useEffect(() => {
+    const warmSubModals = () => {
+      void Promise.allSettled([
+        loadReportsModal(),
+        loadCategoriesManagerModal(),
+        loadDebtsPage(),
+        loadGoalsPage(),
+        loadSupportAndLegalModal(),
+        loadMoneyCirclesModal(),
+        loadMerchantRulesModal(),
+        loadWhatsNewModal(),
+      ]);
+    };
+    const timer = window.setTimeout(warmSubModals, 300);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const [reportsOpen, setReportsOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -1078,22 +1106,22 @@ export const MoreMenu: React.FC = () => {
 
       {/* Modals (lazy-loaded on demand) */}
       {reportsOpen && (
-        <React.Suspense fallback={<ModalOverlaySkeleton />}>
+        <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
           <ReportsModal isOpen={reportsOpen} onClose={() => setReportsOpen(false)} />
         </React.Suspense>
       )}
       {categoriesOpen && (
-        <React.Suspense fallback={<ModalOverlaySkeleton />}>
+        <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
           <CategoriesManagerModal isOpen={categoriesOpen} onClose={() => setCategoriesOpen(false)} />
         </React.Suspense>
       )}
       {moneyCirclesOpen && (
-        <React.Suspense fallback={<ModalOverlaySkeleton />}>
+        <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
           <MoneyCirclesModal isOpen={moneyCirclesOpen} onClose={() => setMoneyCirclesOpen(false)} />
         </React.Suspense>
       )}
       {supportLegalTab !== null && (
-        <React.Suspense fallback={<ModalOverlaySkeleton />}>
+        <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
           <SupportAndLegalModal
             isOpen={true}
             initialTab={supportLegalTab}
@@ -1121,7 +1149,7 @@ export const MoreMenu: React.FC = () => {
             </button>
           </div>
           <div className="flex-1 max-w-lg mx-auto w-full">
-            <React.Suspense fallback={<InlineSectionSkeleton />}>
+            <React.Suspense fallback={<InlineSectionSkeleton isRTL={isRTL} />}>
               <DebtsPage />
             </React.Suspense>
           </div>
@@ -1141,7 +1169,7 @@ export const MoreMenu: React.FC = () => {
             </button>
           </div>
           <div className="flex-1 max-w-lg mx-auto w-full">
-            <React.Suspense fallback={<InlineSectionSkeleton />}>
+            <React.Suspense fallback={<InlineSectionSkeleton isRTL={isRTL} />}>
               <GoalsPage />
             </React.Suspense>
           </div>
@@ -1163,11 +1191,27 @@ export const MoreMenu: React.FC = () => {
             </div>
             <div className="flex-1 overflow-y-auto space-y-2">
               {groupsList.length === 0 ? (
-                <div className="text-center py-8 text-xs text-[var(--color-muted)]">
-                  {isRTL
-                    ? 'لا توجد مجموعات أو وسوم مسجلة بعد. أضف وسماً أثناء تسجيل أي معاملة (مثل #سفر، #زفاف).'
-                    : 'No groups or tags recorded yet. Add tags like #trip when recording transactions.'}
-                </div>
+                <EmptyStateGuide
+                  icon={<Tag className="w-6 h-6" />}
+                  isRTL={isRTL}
+                  title={isRTL ? 'لا توجد مجموعات أو وسوم بعد' : 'No groups or tags yet'}
+                  description={
+                    isRTL
+                      ? 'تجمع الوسوم مصروفات مشروع أو مناسبة واحدة (مثل #سفر، #تجهيز) في ملخص واضح.'
+                      : 'Tags group expenses for a trip, event, or project in one clear breakdown.'
+                  }
+                  tips={
+                    isRTL
+                      ? [
+                          'أضف وسماً أثناء تسجيل المعاملة مثل: سفر، رمضان، أو صيانة.',
+                          'يتم احتساب إجمالي المصروف والدخل تلقائياً لكل وسم دون تكرار.',
+                        ]
+                      : [
+                          'Add a group/tag inside any transaction (e.g. trip, home, project).',
+                          'Totals update automatically so you can review event spending anytime.',
+                        ]
+                  }
+                />
               ) : (
                 groupsList.map((g) => (
                   <div
@@ -1206,9 +1250,27 @@ export const MoreMenu: React.FC = () => {
             </div>
             <div className="flex-1 overflow-y-auto space-y-2">
               {contactsList.length === 0 ? (
-                <div className="text-center py-8 text-xs text-[var(--color-muted)]">
-                  {isRTL ? 'لا توجد جهات اتصال مسجلة بعد.' : 'No contacts recorded yet.'}
-                </div>
+                <EmptyStateGuide
+                  icon={<User className="w-6 h-6" />}
+                  isRTL={isRTL}
+                  title={isRTL ? 'لا توجد جهات اتصال مسجلة بعد' : 'No contacts recorded yet'}
+                  description={
+                    isRTL
+                      ? 'اربط معاملاتك بأسماء الأشخاص أو الجهات لمعرفة إجمالي المدفوعات لكل طرف.'
+                      : 'Link transactions to people or payees to see total spending per contact.'
+                  }
+                  tips={
+                    isRTL
+                      ? [
+                          'اكتب اسم الشخص أو الجهة في حقل جهة الاتصال عند إضافة أي معاملة.',
+                          'يساعدك السجل في مراجعة المدفوعات المتكررة لصاحب العقار أو الموردين.',
+                        ]
+                      : [
+                          'Fill in the contact field when adding rent, supplier, or shared expenses.',
+                          'Quickly audit total transactions and amounts per payee.',
+                        ]
+                  }
+                />
               ) : (
                 contactsList.map((c) => (
                   <div
@@ -1247,9 +1309,27 @@ export const MoreMenu: React.FC = () => {
             </div>
             <div className="flex-1 overflow-y-auto space-y-2">
               {recurringRules.length === 0 ? (
-                <div className="text-center py-8 text-xs text-[var(--color-muted)]">
-                  {isRTL ? 'لا توجد معاملات متكررة نشطة حالياً.' : 'No active recurring rules.'}
-                </div>
+                <EmptyStateGuide
+                  icon={<Repeat className="w-6 h-6" />}
+                  isRTL={isRTL}
+                  title={isRTL ? 'لا توجد معاملات متكررة نشطة' : 'No active recurring rules'}
+                  description={
+                    isRTL
+                      ? 'جدول الالتزامات الشهرية الثابتة مثل الإيجار والاشتراكات والراتب ليتم تذكيرك بمواعيدها.'
+                      : 'Schedule fixed monthly obligations like rent, subscriptions, or salary.'
+                  }
+                  tips={
+                    isRTL
+                      ? [
+                          'فعّل خيار «معاملة متكررة» عند إضافة راتب أو اشتراك شهري.',
+                          'يعرض المدير الموعد القادم والتكرار الدوري في مكان واحد.',
+                        ]
+                      : [
+                          'Enable recurring frequency when creating salary or subscription entries.',
+                          'Review cadence and upcoming due dates here at a glance.',
+                        ]
+                  }
+                />
               ) : (
                 recurringRules.map((tx) => (
                   <div
@@ -1274,7 +1354,7 @@ export const MoreMenu: React.FC = () => {
       )}
 
       {merchantRulesOpen && (
-        <React.Suspense fallback={<ModalOverlaySkeleton />}>
+        <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
           <MerchantRulesModal
             isOpen={merchantRulesOpen}
             onClose={() => setMerchantRulesOpen(false)}
@@ -1283,7 +1363,7 @@ export const MoreMenu: React.FC = () => {
       )}
 
       {whatsNewOpen && (
-        <React.Suspense fallback={<ModalOverlaySkeleton />}>
+        <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
           <WhatsNewModal
             isOpen={whatsNewOpen}
             onClose={() => setWhatsNewOpen(false)}

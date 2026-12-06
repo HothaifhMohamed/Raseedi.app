@@ -24,6 +24,7 @@ import { ConfirmationModal } from '../common/ConfirmationModal';
 import { MoneyText } from '../common/MoneyText';
 import { useModalBackHandler } from '../../hooks/useModalBackHandler';
 import { HairlineEmptyState, HairlineFigure } from '../common/HairlineVisuals';
+import { EmptyStateGuide } from '../common/EmptyStateGuide';
 import { shouldShowPersonalUpgradeUi } from '../../services/subscriptionHelpers';
 import { AdBanner } from '../common/AdBanner';
 import { useAdSuppressingOverlay } from '../../hooks/useAdSuppressingOverlay';
@@ -220,7 +221,7 @@ export const BudgetPage: React.FC = () => {
 
       {/* Budgets List */}
       {budgetStatuses.length === 0 ? (
-        <div className="my-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl">
+        <div className="my-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl p-3 space-y-3">
           <HairlineEmptyState
             figure="plot"
             surface="surface"
@@ -235,6 +236,21 @@ export const BudgetPage: React.FC = () => {
                 <span>{t('addBudget')}</span>
               </button>
             }
+          />
+          <EmptyStateGuide
+            isRTL={isRTL}
+            tipTitleAr="نصائح ذكية لضبط ميزانيتك الشهرية"
+            tipTitleEn="Smart monthly budgeting tips"
+            tipsAr={[
+              'جرّب قاعدة 50/30/20: 50% للضروريات، 30% للالتزامات والكماليات، و20% للادخار.',
+              'يمكنك ضبط «بداية الشهر المالي» من الإعدادات ليوافق يوم نزول راتبك بدلاً من اليوم الأول.',
+              'يُنبهك رصيدي تلقائياً عند الوصول إلى 80% من حد الميزانية لتعديل وتيرة الصرف مبكراً.',
+            ]}
+            tipsEn={[
+              'Try the 50/30/20 guideline: 50% essentials, 30% lifestyle, and 20% savings.',
+              'Set your custom Financial Month Start Day in Settings to align budgets with payday.',
+              'Raseedi alerts you at 80% usage so you can adjust spending before exceeding the cap.',
+            ]}
           />
         </div>
       ) : (
@@ -272,7 +288,18 @@ export const BudgetPage: React.FC = () => {
                   <div>
                     <h3 className="text-xs font-bold text-[var(--color-ink)]">{item.budget.name}</h3>
                     <div className="flex items-center flex-wrap gap-1.5 text-[10px] text-[var(--color-muted)] mt-0.5">
-                      <span>{item.budget.month}</span>
+                      <span>
+                        {(() => {
+                          const mMatch = /^(\d{4})-(\d{2})$/.exec((item.budget.month || '').trim());
+                          if (!mMatch) return item.budget.month;
+                          const dt = new Date(Number(mMatch[1]), Number(mMatch[2]) - 1, 1);
+                          return dt.toLocaleDateString(isRTL ? 'ar-EG' : 'en-US', {
+                            month: 'long',
+                            year: 'numeric',
+                            calendar: 'gregory',
+                          });
+                        })()}
+                      </span>
                       {(settings.firstDayOfMonth || 1) > 1 && (
                         <span>({item.dateRange.startDate} → {item.dateRange.endDate})</span>
                       )}

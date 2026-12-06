@@ -18,6 +18,7 @@ import { ConfirmationModal } from '../common/ConfirmationModal';
 import { MoneyText } from '../common/MoneyText';
 import { getCurrencyDecimals, roundCurrency } from '../../services/currency';
 import { normalizeArabicPersianNumerals, parseLocalizedNumber } from '../../services/numbers';
+import { EmptyStateGuide } from '../common/EmptyStateGuide';
 
 const GOAL_ICONS = ['Target', 'Trophy', 'Car', 'Home', 'Plane', 'ShieldCheck', 'Smartphone', 'GraduationCap', 'Heart'];
 const GOAL_COLORS = [
@@ -155,23 +156,32 @@ export const GoalsPage: React.FC = () => {
 
       {/* Goals List */}
       {goals.length === 0 ? (
-        <div className="p-8 my-6 text-center bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl flex flex-col items-center">
-          <div className="w-12 h-12 rounded-xl bg-[var(--color-accent)]/10 text-[var(--color-accent)] flex items-center justify-center mb-3">
-            <Trophy className="w-6 h-6" />
-          </div>
-          <h3 className="text-sm font-bold text-[var(--color-ink)] mb-1">{t('noGoals')}</h3>
-          <p className="text-xs text-[var(--color-muted)] max-w-xs leading-relaxed mb-5">
-            {isRTL
-              ? 'ابدأ بتحديد هدف مالي (شراء سيارة، صندوق طوارئ، رحلة سياحية) وربطه بمحفظتك.'
-              : 'Start by setting a financial goal and link it to your wallet.'}
-          </p>
-          <button
-            onClick={() => openAddModal()}
-            className="flex items-center gap-1.5 px-4 py-2 bg-[var(--color-accent)] hover:opacity-90 text-[var(--color-on-accent)] font-semibold rounded-lg text-xs transition min-h-[44px]"
-          >
-            <Plus className="w-4 h-4 stroke-[3]" />
-            <span>{t('addGoal')}</span>
-          </button>
+        <div className="space-y-3 my-2">
+          <EmptyStateGuide
+            icon={<Trophy className="w-6 h-6" />}
+            isRTL={isRTL}
+            title={t('noGoals')}
+            description={
+              isRTL
+                ? 'حوّل خططك المالية إلى أهداف واضحة مع تتبع نسبة الإنجاز والرصيد المتبقي.'
+                : 'Turn financial plans into clear savings targets with progress tracking.'
+            }
+            tips={
+              isRTL
+                ? [
+                    'أنشئ صندوق طوارئ يغطي 3 إلى 6 أشهر من مصروفاتك الأساسية.',
+                    'اربط الهدف بمحفظة مخصصة لمتابعة الإيداعات والسحوبات بسهولة.',
+                    'حدّد موعداً مستهدفاً لحساب الالتزام الادخاري الشهري بدقة.',
+                  ]
+                : [
+                    'Build an emergency fund covering 3–6 months of core living expenses.',
+                    'Link a dedicated wallet to track goal deposits and withdrawals seamlessly.',
+                    'Set a target deadline to pace your monthly savings contributions.',
+                  ]
+            }
+            actionLabel={t('addGoal')}
+            onAction={() => openAddModal()}
+          />
         </div>
       ) : (
         <div className="space-y-3.5">

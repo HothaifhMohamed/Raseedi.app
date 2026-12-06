@@ -397,7 +397,15 @@ export async function decryptBackupJson(encryptedPayload: string, password: stri
   const salt = base64ToBytes(parsed.salt);
   const iv = base64ToBytes(parsed.iv);
   const ciphertext = base64ToBytes(parsed.ciphertext);
-  const iterations = parsed.iterations || PBKDF2_ITERATIONS;
+  const iterations =
+    parsed.iterations === undefined ? PBKDF2_ITERATIONS : Number(parsed.iterations);
+  if (
+    !Number.isInteger(iterations) ||
+    iterations < MIN_PIN_PBKDF2_ITERATIONS ||
+    iterations > 2_000_000
+  ) {
+    throw new Error('Invalid PBKDF2 iteration count in encrypted backup');
+  }
 
   const key = await deriveAesKey(password, salt, iterations);
   const decryptedBuf = await crypto.subtle.decrypt(

@@ -30,7 +30,7 @@ import {
   removeOrgWorkspaceFromBackupMeta,
   ServerApiError,
 } from './firebase';
-import { formatLocalDate } from './calculations';
+import { formatLocalDate, formatLocalMonth } from './calculations';
 import {
   AuditLogAction,
   AuditLogEntry,
@@ -2047,7 +2047,7 @@ export async function createCloudOrganizationDirect(
     }
   }
 
-  const monthKey = new Date(now).toISOString().slice(0, 7);
+  const monthKey = formatLocalMonth(new Date(now));
   const orgDocRef = doc(db, 'organizations', orgId);
   const memberDocRef = doc(db, 'organizations', orgId, 'members', uid);
   const userOrgRefDoc = doc(db, 'users', uid, 'orgRefs', orgId);

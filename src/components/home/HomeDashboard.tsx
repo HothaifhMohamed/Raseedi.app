@@ -54,6 +54,7 @@ import { formatDisplayNumber } from '../../services/calculations';
 import { HomeSectionId } from '../../types';
 import { MoneyText } from '../common/MoneyText';
 import { HairlineEmptyState } from '../common/HairlineVisuals';
+import { EmptyStateGuide } from '../common/EmptyStateGuide';
 import { DashboardSkeleton } from '../common/SkeletonLoaders';
 import { indexById } from '../../services/lookupCache';
 import { NetWorthCard } from './NetWorthCard';
@@ -868,31 +869,48 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
           <div className="bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl overflow-hidden divide-y divide-[var(--color-line)] shadow-xs">
             {recentTransactions.length === 0 ? (
-              <HairlineEmptyState
-                figure="drawer"
-                surface="surface"
-                title={isRTL ? 'لا توجد معاملات مسجلة بعد' : 'No transactions recorded yet'}
-                description={
-                  isRTL
-                    ? 'ابدأ بتسجيل أول دخل أو مصروف ليظهر هنا بشكل فوري ومرتب.'
-                    : 'Record your first income or expense to see your cashflow here.'
-                }
-                action={
-                  canWriteTx ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingTransaction(null);
-                        setIsAddModalOpen(true);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[var(--color-accent)] text-[var(--color-on-accent)] rounded-xl text-xs font-semibold hover:opacity-95 transition-all duration-300 min-h-[44px]"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>{isRTL ? 'إضافة معاملة' : 'Add Transaction'}</span>
-                    </button>
-                  ) : undefined
-                }
-              />
+              <div className="p-3 sm:p-4 space-y-3">
+                <HairlineEmptyState
+                  figure="drawer"
+                  surface="surface"
+                  title={isRTL ? 'لا توجد معاملات مسجلة بعد' : 'No transactions recorded yet'}
+                  description={
+                    isRTL
+                      ? 'ابدأ بتسجيل أول دخل أو مصروف ليظهر هنا بشكل فوري ومرتب.'
+                      : 'Record your first income or expense to see your cashflow here.'
+                  }
+                  action={
+                    canWriteTx ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingTransaction(null);
+                          setIsAddModalOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[var(--color-accent)] text-[var(--color-on-accent)] rounded-xl text-xs font-semibold hover:opacity-95 transition-all duration-300 min-h-[44px]"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>{isRTL ? 'إضافة معاملة' : 'Add Transaction'}</span>
+                      </button>
+                    ) : undefined
+                  }
+                />
+                <EmptyStateGuide
+                  isRTL={isRTL}
+                  tipTitleAr="دليل سريع لبداية منظمة"
+                  tipTitleEn="Quick-start financial checklist"
+                  tipsAr={[
+                    'أضف رصيدك الحالي في «المحافظ والأصول» لتحديد نقطة البداية بدقة.',
+                    'سجّل الدخل والمصروفات اليومية وصنّفها (ضروري، عادي، رفاهية) لاكتشاف فرص التوفير.',
+                    'حدّد ميزانية شهرية توافق يوم نزول الراتب لمتابعة حد الصرف اليومي الآمن.',
+                  ]}
+                  tipsEn={[
+                    'Add your real starting balance in Wallets & Assets for accurate tracking.',
+                    'Log daily income and expenses by priority (Essential, Normal, Leisure) to spot savings.',
+                    'Set a monthly budget aligned with payday to calculate your daily Safe-to-Spend limit.',
+                  ]}
+                />
+              </div>
             ) : (
               recentTransactions.map((tx) => {
                 const cat = categoriesById.get(tx.categoryId);
@@ -1095,8 +1113,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       {/* Reorderable Workspace Home Sections */}
       {sectionOrder.map((sectionId) => renderSection(sectionId))}
 
-      {/* Free-tier calm bottom banner */}
-      <AdBanner variant="banner" hasContent={transactions.some((tx) => !tx.deletedAt)} />
+      {/* Free-tier calm bottom banner (requires at least 1 active tx OR real non-zero wallet balance) */}
+      <AdBanner
+        variant="banner"
+        hasContent={
+          transactions.some((tx) => !tx.deletedAt) ||
+          wallets.some((w) => !w.isArchived && Number(w.balance) !== 0)
+        }
+      />
 
       <ArrangeSectionsModal
         isOpen={isArrangeOpen}

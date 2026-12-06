@@ -26,8 +26,13 @@ import {
 import { useApp } from '../context/AppContext';
 import { TransactionType, PriorityLevel, RecurrenceFrequency, Transaction } from '../types';
 import { CalculatorKeypad } from './CalculatorKeypad';
-import { CurrencyPickerModal } from './common/CurrencyPickerModal';
 import { IconRenderer } from './common/IconRenderer';
+
+const CurrencyPickerModal = React.lazy(() =>
+  import('./common/CurrencyPickerModal').then((m) => ({
+    default: m.CurrencyPickerModal,
+  }))
+);
 import { HairlineFigure } from './common/HairlineVisuals';
 import { convertCurrency, toMinor } from '../services/currency';
 import {
@@ -2345,12 +2350,16 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       </div>
 
       {/* Currency Picker Modal */}
-      <CurrencyPickerModal
-        isOpen={currencyModalOpen}
-        onClose={() => setCurrencyModalOpen(false)}
-        selectedCode={currency}
-        onSelect={(code) => setCurrency(code)}
-      />
+      {currencyModalOpen && (
+        <React.Suspense fallback={null}>
+          <CurrencyPickerModal
+            isOpen={currencyModalOpen}
+            onClose={() => setCurrencyModalOpen(false)}
+            selectedCode={currency}
+            onSelect={(code) => setCurrency(code)}
+          />
+        </React.Suspense>
+      )}
 
       {/* Lightbox Zoom Modal for Attachments */}
       {lightboxImage && (

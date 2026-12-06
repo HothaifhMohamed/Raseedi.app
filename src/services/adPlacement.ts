@@ -26,13 +26,33 @@ export interface AdPlacementGuardInput {
 }
 
 /**
+ * Screens and surfaces where banner / periodic ads are strictly forbidden
+ * regardless of user plan or data state.
+ */
+export const NEVER_AD_SURFACES = [
+  'notifications',
+  'transaction_modal',
+  'more_menu',
+  'auth_gate',
+  'onboarding',
+  'pin_lock',
+  'splash',
+] as const;
+
+export function hasNonZeroActiveWalletBalance(wallets: readonly Wallet[]): boolean {
+  return wallets.some((w) => !w.isArchived && Number.isFinite(Number(w.balance)) && Number(w.balance) !== 0);
+}
+
+/**
  * Evaluates whether the currently visible in-app screen contains real user-populated
  * financial content (and is NOT an empty state or navigation-only hub menu).
  *
  * Returns `false` on:
- * - Empty HomeDashboard (0 active transactions)
+ * - Empty HomeDashboard (0 active transactions AND 0 non-zero active wallets)
  * - Empty Full Ledger / Statistics (0 included active transactions)
- * - Empty Templates / Budgets / Wallets / Empty or locked WalletDetailPage
+ * - Empty Templates / Budgets
+ * - Empty or zero-balance Wallets list (must have at least 1 non-archived wallet with balance !== 0)
+ * - Empty or locked WalletDetailPage (0 transactions for that wallet or locked)
  * - Navigation/Menu hub (`more`)
  */
 export function resolveScreenHasPublisherContent(
@@ -56,7 +76,8 @@ export function resolveScreenHasPublisherContent(
           filterTransactionsExcludingExcludedWallets(activeTransactions, input.wallets).length > 0
         );
       }
-      return activeTransactions.length > 0;
+      // Home dashboard requires at least 1 active transaction OR a real non-zero wallet balance
+      return activeTransactions.length > 0 || hasNonZeroActiveWalletBalance(input.wallets);
     }
     case 'budget':
       return input.budgets.length > 0;
@@ -69,7 +90,8 @@ export function resolveScreenHasPublisherContent(
           (tx) => tx.walletId === input.activeWalletId || tx.toWalletId === input.activeWalletId
         );
       }
-      return input.wallets.some((w) => !w.isArchived);
+      // Wallets list requires at least 1 non-archived wallet with a real non-zero balance
+      return hasNonZeroActiveWalletBalance(input.wallets);
     }
     case 'more':
     default:
@@ -82,8 +104,8 @@ export function resolveScreenHasPublisherContent(
 /**
  * Determines whether active AdSense ad requests may run on the current screen.
  * Suppresses ads across login/auth screens, public info routes, Splash/PIN/Onboarding,
- * paid/admin/active-org accounts, empty screens, open modals/popovers, and active
- * alerts or navigation banners.
+ * paid/admin/active-org accounts, empty screens, open modals/popovers (including
+ * Notifications and Add/Edit Transaction modal), and active alerts or navigation banners.
  */
 export function shouldAllowActiveAdsOnCurrentScreen(
   input: AdPlacementGuardInput
@@ -123,6 +145,12 @@ export function setAdSuppressingOverlay(key: string, active: boolean): void {
     activeAdSuppressingOverlays.delete(normalizedKey);
     notifyOverlayListeners();
   }
+}
+
+export function isAdSuppressingOverlayActive(key: string): boolean {
+  const normalizedKey = String(key || '').trim();
+  if (!normalizedKey) return false;
+  return activeAdSuppressingOverlays.has(normalizedKey);
 }
 
 export function getActiveAdSuppressingOverlaysCount(): number {

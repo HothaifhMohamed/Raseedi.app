@@ -98,6 +98,7 @@ import {
   calculateNextDueDate,
   doesTransactionAffectAccounting,
   formatLocalDate,
+  formatLocalMonth,
   generateNextVoucherNumber,
   getTransactionWalletDeltas,
   isDateInLockedPeriod,
@@ -746,7 +747,12 @@ interface AppContextType {
   markMoneyCirclePayoutReceived: (circleId: string, logWalletTx?: boolean) => void;
 
   updateSettings: (partial: Partial<AppSettings>) => void;
-  completeOnboarding: (mainCurrency: string, firstWalletName: string, initialBalance: number) => void;
+  completeOnboarding: (
+    mainCurrency: string,
+    firstWalletName: string,
+    initialBalance: number,
+    hiddenCategoryIds?: string[]
+  ) => void;
   loadDemoData: () => void;
   resetAllData: () => void;
 
@@ -2028,7 +2034,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (!auth.currentUser) {
       if (activeLocalTier !== 'free') {
         setScanQuota((prev) => ({
-          month: prev?.month || new Date().toISOString().slice(0, 7),
+          month: prev?.month || formatLocalMonth(),
           used: prev?.used || 0,
           limit: localLimit,
           remaining: Math.max(0, localLimit - (prev?.used || 0)),
@@ -9813,7 +9819,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   );
 
   const completeOnboarding = useCallback(
-    (mainCurrency: string, firstWalletName: string, initialBalance: number) => {
+    (
+      mainCurrency: string,
+      firstWalletName: string,
+      initialBalance: number,
+      hiddenCategoryIds?: string[]
+    ) => {
       const cleanBalance = Number.isFinite(initialBalance) ? initialBalance : 0;
       const firstWallet: Wallet = {
         id: 'w-primary',
@@ -9831,11 +9842,24 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         order: 1,
       };
 
+      const hiddenSet = new Set(
+        (hiddenCategoryIds || []).filter((id) => id && id !== 'cat-other')
+      );
+      const nextCategories =
+        hiddenSet.size > 0
+          ? latestPersonalRef.current.categories.map((c) =>
+              hiddenSet.has(c.id) ? { ...c, isHidden: true } : c
+            )
+          : undefined;
+
       const updatedSettings: AppSettings = {
         ...latestPersonalRef.current.settings,
         mainCurrency,
       };
       setPersonalWallets([firstWallet]);
+      if (nextCategories) {
+        setPersonalCategories(nextCategories);
+      }
       setSettings((prev) => ({ ...prev, mainCurrency }));
       setHasCompletedOnboarding(true);
       setActiveWorkspace('personal');
@@ -9846,6 +9870,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       savePersonalState(
         {
           wallets: [firstWallet],
+          ...(nextCategories ? { categories: nextCategories } : {}),
           settings: updatedSettings,
           hasCompletedOnboarding: true,
         },

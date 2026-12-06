@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildCspDirectives,
+  getServerLocalMonthKey,
   isOrgReceiptScannerRole,
   isPreviewIframeRuntime,
   isProductionRuntime,
   isSafeWebhookId,
   isSensitiveRevocationPath,
   resolveAdminSessionSecret,
+  resolveClientLocalMonthKey,
   resolveTrustProxySetting,
   validateClientLocalDate,
   validateScanReceiptPayload,
@@ -15,6 +17,8 @@ import {
 import { escapeCsvCell } from './csvEscape';
 import { parseJsonNonBlocking } from './importProgress';
 import {
+  decryptBackupJson,
+  encryptBackupJson,
   hashPin,
   MIN_PIN_PBKDF2_ITERATIONS,
   stripSensitivePinFromSettings,
@@ -328,4 +332,53 @@ test('parseJsonNonBlocking and escapeCsvCell: parse small and large JSON payload
   assert.equal(escapeCsvCell('+123'), `"'+123"`);
   assert.equal(escapeCsvCell('hello "world"'), `"hello ""world"""`);
 });
+
+test('decryptBackupJson: decrypts valid payloads and rejects downgraded, excessive, or non-integer PBKDF2 iterations', async () => {
+  const payload = JSON.stringify({ hello: 'raseedi', version: 2 });
+  const encrypted = await encryptBackupJson(payload, 'StrongPass!123');
+  const decrypted = await decryptBackupJson(encrypted, 'StrongPass!123');
+  assert.equal(decrypted, payload);
+
+  const envelope = JSON.parse(encrypted) as Record<string, unknown>;
+
+  await assert.rejects(
+    () => decryptBackupJson(JSON.stringify({ ...envelope, iterations: 1000 }), 'StrongPass!123'),
+    /Invalid PBKDF2 iteration count/
+  );
+  await assert.rejects(
+    () => decryptBackupJson(JSON.stringify({ ...envelope, iterations: 5_000_000 }), 'StrongPass!123'),
+    /Invalid PBKDF2 iteration count/
+  );
+  await assert.rejects(
+    () => decryptBackupJson(JSON.stringify({ ...envelope, iterations: 150000.5 }), 'StrongPass!123'),
+    /Invalid PBKDF2 iteration count/
+  );
+});
+
+test('getServerLocalMonthKey and resolveClientLocalMonthKey: resolve user local month across UTC boundaries and reject out-of-window spoofing', () => {
+  const localNovEnd = new Date(2026, 10, 30, 23, 45, 0);
+  assert.equal(getServerLocalMonthKey(localNovEnd), '2026-11');
+
+  // Late UTC Nov 30 (22:30Z): Cairo/Tokyo users are already on 2026-12-01
+  const utcNovBoundary = new Date(Date.UTC(2026, 10, 30, 22, 30, 0));
+  assert.equal(resolveClientLocalMonthKey('2026-12', utcNovBoundary), '2026-12');
+  assert.equal(resolveClientLocalMonthKey('2026-12-01', utcNovBoundary), '2026-12');
+  assert.equal(resolveClientLocalMonthKey('2026-11', utcNovBoundary), '2026-11');
+
+  // Early UTC Dec 01 (02:00Z): Americas users are still on 2026-11-30
+  const utcDecBoundary = new Date(Date.UTC(2026, 11, 1, 2, 0, 0));
+  assert.equal(resolveClientLocalMonthKey('2026-11', utcDecBoundary), '2026-11');
+  assert.equal(resolveClientLocalMonthKey('2026-11-30', utcDecBoundary), '2026-11');
+  assert.equal(resolveClientLocalMonthKey('2026-12', utcDecBoundary), '2026-12');
+
+  // Mid-month: out-of-window spoofed or malformed months must fall back to server local month
+  const midDec = new Date(Date.UTC(2026, 11, 15, 12, 0, 0));
+  const expectedMidDec = getServerLocalMonthKey(midDec);
+  assert.equal(resolveClientLocalMonthKey('2027-01', midDec), expectedMidDec);
+  assert.equal(resolveClientLocalMonthKey('2026-11', midDec), expectedMidDec);
+  assert.equal(resolveClientLocalMonthKey('2026-13', midDec), expectedMidDec);
+  assert.equal(resolveClientLocalMonthKey('invalid', midDec), expectedMidDec);
+  assert.equal(resolveClientLocalMonthKey(undefined, midDec), expectedMidDec);
+});
+
 

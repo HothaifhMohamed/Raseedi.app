@@ -125,8 +125,8 @@ export function formatCachedDayHeader(
   const dayNum = dt.getDate();
   const formattedDay = digitFormat === 'arabic' ? toArabicNumeralsFn(dayNum) : dayNum;
   const locale = language === 'ar' ? 'ar-EG' : 'en-US';
-  const weekday = dt.toLocaleDateString(locale, { weekday: 'long' });
-  const month = dt.toLocaleDateString(locale, { month: 'long' });
+  const weekday = dt.toLocaleDateString(locale, { weekday: 'long', calendar: 'gregory' });
+  const month = dt.toLocaleDateString(locale, { month: 'long', calendar: 'gregory' });
   const formatted = `${weekday}، ${formattedDay} ${month}`;
 
   if (dayHeaderCache.size >= DAY_HEADER_CACHE_MAX) {

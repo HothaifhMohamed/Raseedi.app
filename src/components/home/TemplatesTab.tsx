@@ -16,6 +16,7 @@ import { formatCurrencyAmount } from '../../services/calculations';
 import { normalizeArabicPersianNumerals, parseLocalizedNumber } from '../../services/numbers';
 import { ConfirmationModal } from '../common/ConfirmationModal';
 import { MoneyText } from '../common/MoneyText';
+import { EmptyStateGuide } from '../common/EmptyStateGuide';
 import { useAdSuppressingOverlay } from '../../hooks/useAdSuppressingOverlay';
 
 export const TemplatesTab: React.FC = () => {
@@ -164,22 +165,40 @@ export const TemplatesTab: React.FC = () => {
 
       {/* Templates List */}
       {templates.length === 0 ? (
-        <div className="p-8 my-4 text-center bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl flex flex-col items-center">
-          <div className="w-10 h-10 rounded-xl bg-[var(--color-warning)]/10 text-[var(--color-warning-text)] flex items-center justify-center mb-2">
-            <Zap className="w-5 h-5" />
+        <div className="p-6 my-4 text-center bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl flex flex-col items-center space-y-4">
+          <div className="flex flex-col items-center">
+            <div className="w-10 h-10 rounded-xl bg-[var(--color-warning)]/10 text-[var(--color-warning-text)] flex items-center justify-center mb-2">
+              <Zap className="w-5 h-5" />
+            </div>
+            <p className="text-xs text-[var(--color-muted)] max-w-xs leading-relaxed mb-4">
+              {isRTL
+                ? 'القوالب هي معاملات جاهزة لإدخال مصروفاتك اليومية المتكررة بضغطة واحدة.'
+                : 'Templates are ready-made transactions for one-tap entry of daily recurring items.'}
+            </p>
+            <button
+              onClick={() => openCreateModal()}
+              className="flex items-center gap-1.5 px-4 py-2 bg-[var(--color-accent)] text-[var(--color-on-accent)] font-medium rounded-xl text-xs hover:opacity-95 min-h-[44px]"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{t('addTemplate')}</span>
+            </button>
           </div>
-          <p className="text-xs text-[var(--color-muted)] max-w-xs leading-relaxed mb-4">
-            {isRTL
-              ? 'القوالب هي معاملات جاهزة لإدخال أسرع'
-              : 'Templates are ready-made transactions for faster entry'}
-          </p>
-          <button
-            onClick={() => openCreateModal()}
-            className="flex items-center gap-1.5 px-4 py-2 bg-[var(--color-accent)] text-[var(--color-on-accent)] font-medium rounded-xl text-xs hover:opacity-95 min-h-[44px]"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('addTemplate')}</span>
-          </button>
+          <EmptyStateGuide
+            className="w-full"
+            isRTL={isRTL}
+            tipTitleAr="أمثلة عملية لقوالب توفر وقتك"
+            tipTitleEn="Time-saving template examples"
+            tipsAr={[
+              'أنشئ قالباً للمواصلات اليومية أو القهوة الصباحية لتسجيلها في ثانية واحدة.',
+              'احفظ قالب الراتب أو الإيجار الشهري بثبات التصنيف والمحفظة دون إعادة الكتابة.',
+              'اضغط على أي قالب جاهز ليُضاف فوراً كمعاملة جديدة في رصيدك.',
+            ]}
+            tipsEn={[
+              'Create a template for daily commute or coffee to log routine expenses in one tap.',
+              'Save fixed monthly entries like rent or salary with preset wallet and category.',
+              'Tap any saved template anytime to record the transaction immediately.',
+            ]}
+          />
         </div>
       ) : (
         <div className="bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl overflow-hidden divide-y divide-[var(--color-line)]">

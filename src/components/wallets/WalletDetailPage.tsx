@@ -19,6 +19,7 @@ import { useApp } from '../../context/AppContext';
 import { MoneyText } from '../common/MoneyText';
 import { useModalBackHandler } from '../../hooks/useModalBackHandler';
 import { HairlineEmptyState } from '../common/HairlineVisuals';
+import { EmptyStateGuide } from '../common/EmptyStateGuide';
 import { resetScrollToTop, useScrollToTop } from '../../hooks/useScrollToTop';
 import {
   doesTransactionAffectAccounting,
@@ -465,7 +466,7 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
 
         {/* Transactions Ledger List */}
         {filteredTransactions.length === 0 ? (
-          <div className="bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl">
+          <div className="bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl p-3 space-y-3">
             <HairlineEmptyState
               figure="drawer"
               surface="surface"
@@ -479,6 +480,21 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
                   ? 'أضف أول معاملة لهذه المحفظة لتبدأ في متابعة حركاتها.'
                   : 'Add your first transaction to track activity in this wallet.'
               }
+            />
+            <EmptyStateGuide
+              isRTL={isRTL}
+              tipTitleAr="نصائح لإدارة هذه المحفظة"
+              tipTitleEn="Tips for tracking this wallet"
+              tipsAr={[
+                'استخدم زر «+» أعلى الصفحة لتسجيل إيداع أو مصروف مرتبط مباشرة بهذه المحفظة.',
+                'عند تحويل أموال من أو إلى هذه المحفظة تظهر الحركة في سجل المحفظتين تلقائياً.',
+                'يمكنك الضغط على «الإحصائيات» بالأعلى لمراجعة أعلى تصنيفات الصرف الخاصة بهذه المحفظة.',
+              ]}
+              tipsEn={[
+                'Tap the "+" button above to log income or expenses directly on this wallet.',
+                'Transfers into or out of this wallet appear automatically across both wallet ledgers.',
+                'Toggle "Stats" above anytime to inspect top expense categories for this wallet.',
+              ]}
             />
           </div>
         ) : (

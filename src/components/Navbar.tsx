@@ -149,6 +149,7 @@ export const Navbar: React.FC = () => {
     'navbar-popovers-or-org-modals',
     Boolean(isOverflowOpen || isNotifOpen || showCreateOrg || showJoinOrg || deleteTargetOrg)
   );
+  useAdSuppressingOverlay('navbar-notifications', Boolean(isNotifOpen));
 
   useEffect(() => {
     if (pendingJoinCode && !showJoinOrg) {
@@ -535,8 +536,40 @@ export const Navbar: React.FC = () => {
 
                   <div className="max-h-72 overflow-y-auto divide-y divide-[var(--color-line)]">
                     {notifications.length === 0 ? (
-                      <div className="p-6 text-center text-xs text-[var(--color-muted)]">
-                        {t('noNotifications')}
+                      <div className="p-4 text-start space-y-2.5" data-testid="navbar-notifications-empty-guide">
+                        <div className="flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-lg bg-[var(--color-accent)]/12 text-[var(--color-accent)] flex items-center justify-center shrink-0">
+                            <Bell className="w-3.5 h-3.5" />
+                          </div>
+                          <div>
+                            <div className="text-xs font-bold text-[var(--color-ink)]">
+                              {t('noNotifications')}
+                            </div>
+                            <div className="text-[11px] text-[var(--color-muted)]">
+                              {isRTL ? 'كيف يعمل مركز التنبيهات؟' : 'How alerts work'}
+                            </div>
+                          </div>
+                        </div>
+                        <ul className="space-y-1 text-[11px] text-[var(--color-muted)] leading-relaxed">
+                          <li>
+                            •{' '}
+                            {isRTL
+                              ? 'تنبيهات الميزانيات عند الوصول إلى 80% و100% من الحد الشهري.'
+                              : 'Budget alerts when reaching 80% and 100% of your monthly cap.'}
+                          </li>
+                          <li>
+                            •{' '}
+                            {isRTL
+                              ? 'تذكير تلقائي بمواعيد الأقساط والديون المستحقة.'
+                              : 'Automatic reminders for upcoming debt and installment due dates.'}
+                          </li>
+                          <li>
+                            •{' '}
+                            {isRTL
+                              ? 'إشعارات المزامنة والنسخ الاحتياطي لحماية بياناتك.'
+                              : 'Sync & backup notifications to keep your financial ledger safe.'}
+                          </li>
+                        </ul>
                       </div>
                     ) : (
                       notifications.map((item) => (

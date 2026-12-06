@@ -518,6 +518,23 @@ export function getTransactionsInDateRange(
 }
 
 /**
+ * Convert a single TransactionStatEntry's amount to `mainCurrency`, honoring
+ * `useTransactionRate` (`entry.exchangeRate`) consistently with income/expense totals.
+ */
+export function convertStatEntryAmountToMain(
+  entry: Pick<TransactionStatEntry, 'amount' | 'currency' | 'exchangeRate'>,
+  mainCurrency: string,
+  customRates?: Record<string, number>,
+  useTransactionRate = false
+): number {
+  const rateOverride =
+    useTransactionRate && entry.exchangeRate
+      ? { ...(customRates || {}), [entry.currency]: entry.exchangeRate }
+      : customRates;
+  return convertCurrency(entry.amount, entry.currency, mainCurrency, rateOverride);
+}
+
+/**
  * Calculate Income, Expense, and Net from expanded statistical entries.
  */
 export function calculateIncomeExpenseNetFromEntries(
@@ -530,11 +547,12 @@ export function calculateIncomeExpenseNetFromEntries(
   let expense = 0;
 
   for (const entry of entries) {
-    const rateOverride =
-      useTransactionRate && entry.exchangeRate
-        ? { ...(customRates || {}), [entry.currency]: entry.exchangeRate }
-        : customRates;
-    const amountInMain = convertCurrency(entry.amount, entry.currency, mainCurrency, rateOverride);
+    const amountInMain = convertStatEntryAmountToMain(
+      entry,
+      mainCurrency,
+      customRates,
+      useTransactionRate
+    );
 
     if (entry.type === 'income') {
       income += amountInMain;
@@ -648,6 +666,14 @@ export function groupTransactionsByDay(
 export function formatLocalDate(date: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/**
+ * Format a Date object into local YYYY-MM (avoids UTC month shifts from toISOString)
+ */
+export function formatLocalMonth(date: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
 }
 
 /**

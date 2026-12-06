@@ -40,6 +40,49 @@ export function getLocalTodayDateString(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+export function getServerLocalMonthKey(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+}
+
+export function resolveClientLocalMonthKey(
+  rawMonthOrDate: unknown,
+  serverNow: Date = new Date()
+): string {
+  const fallback = getServerLocalMonthKey(serverNow);
+  if (typeof rawMonthOrDate !== 'string') return fallback;
+  const trimmed = rawMonthOrDate.trim();
+  const match = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(trimmed);
+  if (!match) return fallback;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+    return fallback;
+  }
+
+  if (trimmed.length === 10) {
+    const validatedDate = validateClientLocalDate(trimmed, serverNow);
+    return validatedDate ? validatedDate.slice(0, 7) : fallback;
+  }
+
+  const candidate = `${match[1]}-${match[2]}`;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const utcMonthAt = (ms: number) => {
+    const d = new Date(ms);
+    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
+  };
+  const nowMs = serverNow.getTime();
+  const allowedMonths = new Set<string>([
+    fallback,
+    utcMonthAt(nowMs - DAY_MS),
+    utcMonthAt(nowMs),
+    utcMonthAt(nowMs + DAY_MS),
+  ]);
+
+  return allowedMonths.has(candidate) ? candidate : fallback;
+}
+
 export function sanitizeScanCategories(raw: unknown): CategorySummary[] {
   if (!Array.isArray(raw)) return [];
   const out: CategorySummary[] = [];
@@ -649,6 +692,8 @@ export function buildCspDirectives(options: {
     'https://*.adtrafficquality.google',
     ...ADSTERRA_CSP_HOSTS,
     ...MONETAG_CSP_HOSTS,
+    'https://my.rtmark.net',
+    'https://jhnwr.com',
     'wss:',
   ];
 

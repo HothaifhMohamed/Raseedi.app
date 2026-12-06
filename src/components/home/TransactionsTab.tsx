@@ -27,6 +27,7 @@ import { ConfirmationModal } from '../common/ConfirmationModal';
 import { AdBanner } from '../common/AdBanner';
 import { MoneyText } from '../common/MoneyText';
 import { HairlineEmptyState } from '../common/HairlineVisuals';
+import { EmptyStateGuide } from '../common/EmptyStateGuide';
 import { resetScrollToTop } from '../../hooks/useScrollToTop';
 import { useScrollRestoration } from '../../hooks/useScrollRestoration';
 import {
@@ -504,7 +505,7 @@ export const TransactionsTab: React.FC = () => {
       {/* Transactions List Grouped by Day (Ledger Style) */}
       {dayGroups.length === 0 ? (
         <div className="px-4 pt-2">
-          <div className="bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl">
+          <div className="bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl p-3 space-y-3">
             <HairlineEmptyState
               figure="drawer"
               surface="surface"
@@ -525,6 +526,21 @@ export const TransactionsTab: React.FC = () => {
                   {isRTL ? '+ إضافة معاملة' : '+ Add Transaction'}
                 </button>
               }
+            />
+            <EmptyStateGuide
+              isRTL={isRTL}
+              tipTitleAr="نصائح لتنظيم سجل معاملاتك"
+              tipTitleEn="Tips for an organized ledger"
+              tipsAr={[
+                'أضف ملاحظة واضحة أو وسماً (مثل #سفر أو #مشروع) لتسهيل البحث والتصفية لاحقاً.',
+                'استخدم نوع «تحويل» عند نقل الأموال بين محافظك حتى لا يُحسب كمصروف أو دخل مزدوج.',
+                'يمكنك تعديل أي معاملة مسجلة في أي وقت مع بقاء الأرصدة والتقارير متطابقة بدقة.',
+              ]}
+              tipsEn={[
+                'Include a clear note or group tag (like #trip) to filter expenses effortlessly later.',
+                'Use Transfers when moving funds between wallets so totals never double-count.',
+                'Edit any recorded entry anytime while keeping wallet balances and reports synchronized.',
+              ]}
             />
           </div>
         </div>

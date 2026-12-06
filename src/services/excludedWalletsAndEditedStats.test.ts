@@ -11,9 +11,12 @@ import {
   calculateMonthlySummary,
   calculateSafeToSpend,
   calculateWeeklyInsight,
+  convertStatEntryAmountToMain,
   filterTransactionsExcludingExcludedWallets,
   filterWalletsIncludedInTotal,
+  formatLocalMonth,
   getActiveBudgetAlerts,
+  getTransactionStatEntriesInRange,
   getTransactionStatisticsDate,
   groupTransactionsByDay,
 } from './calculations.js';
@@ -331,4 +334,27 @@ describe('delta-based edit statistics while preserving original date & ledger va
     assert.equal(calculateIncomeExpenseNet(included, 'EGP').expense, 0);
     assert.equal(calculateIncomeExpenseNetInRange(included, '2026-11-01', '2026-11-30', 'EGP').expense, 0);
   });
+
+  it('convertStatEntryAmountToMain honors useRateAtTransactionTime and formatLocalMonth preserves local calendar month', () => {
+    const eurTx = makeTx({
+      id: 'tx-eur-rate',
+      type: 'expense',
+      amount: 10,
+      currency: 'EUR',
+      exchangeRate: 0.8, // rateToUSD at transaction time => (10 / 0.8) * 45 = 562.5 EGP
+      date: '2026-11-10',
+      walletId: 'w-main',
+    });
+    const [entry] = getTransactionStatEntriesInRange([eurTx], '2026-11-01', '2026-11-30');
+    assert.ok(entry);
+
+    const customRates = { EUR: 0.9, EGP: 45 }; // current rateToUSD => (10 / 0.9) * 45 = 500 EGP
+    assert.equal(convertStatEntryAmountToMain(entry, 'EGP', customRates, true), 562.5);
+    assert.equal(convertStatEntryAmountToMain(entry, 'EGP', customRates, false), 500);
+
+    // Local Dec 1st at 00:30 local time must always report YYYY-12 regardless of timezone
+    const decLocal = new Date(2026, 11, 1, 0, 30, 0);
+    assert.equal(formatLocalMonth(decLocal), '2026-12');
+  });
 });
+

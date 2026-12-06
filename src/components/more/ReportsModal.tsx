@@ -12,6 +12,7 @@ import { HairlineFigure } from '../common/HairlineVisuals';
 import { BrandLogo } from '../common/BrandLogo';
 import { indexById, paginateList } from '../../services/lookupCache';
 import { CreditsContextualPrompt } from '../rewards/CreditsContextualPrompt';
+import { EmptyStateGuide } from '../common/EmptyStateGuide';
 
 interface ReportsModalProps {
   isOpen: boolean;
@@ -47,7 +48,8 @@ export const ReportsModal: React.FC<ReportsModalProps> = ({ isOpen, onClose }) =
 
     if (period === 'weekly') {
       const diff = now.getDate() - now.getDay();
-      const weekStart = new Date(now.setDate(diff));
+      const weekStart = new Date(now);
+      weekStart.setDate(diff);
       const s = `${weekStart.getFullYear()}-${pad(weekStart.getMonth() + 1)}-${pad(weekStart.getDate())}`;
       const e = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
       return { startDate: s, endDate: e, periodLabel: isRTL ? 'التقرير المالي الأسبوعي' : 'Weekly Financial Report' };
@@ -117,6 +119,7 @@ export const ReportsModal: React.FC<ReportsModalProps> = ({ isOpen, onClose }) =
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const runExportAction = (action: 'csv' | 'pdf') => {
@@ -361,11 +364,35 @@ export const ReportsModal: React.FC<ReportsModalProps> = ({ isOpen, onClose }) =
               </div>
             </div>
 
-            {/* Transactions Table */}
-            <div className="space-y-1.5 pt-2">
+            {/* Transactions Table or Helpful Empty State */}
+            <div className="space-y-2.5 pt-2">
               <h4 className="text-xs font-bold text-[var(--color-ink)] print:text-black">
                 {isRTL ? 'تفاصيل المعاملات:' : 'Transaction Details:'}
               </h4>
+              {paginatedReportRows.visibleItems.length === 0 ? (
+                <div className="space-y-3 py-2">
+                  <p className="text-xs text-[var(--color-muted)] text-center py-2">
+                    {isRTL
+                      ? 'لا توجد معاملات مسجلة خلال هذه الفترة الزمنية حتى الآن.'
+                      : 'No transactions recorded in this date range yet.'}
+                  </p>
+                  <EmptyStateGuide
+                    isRTL={isRTL}
+                    tipTitleAr="كيف تستفيد من التقارير المالية؟"
+                    tipTitleEn="How to make the most of Financial Reports?"
+                    tipsAr={[
+                      'سجّل مصروفاتك ودخلك اليومي ليتم تجميعها تلقائياً في تقرير أسبوعي أو شهري منسق.',
+                      'يمكنك تصدير البيانات كملف CSV لفتحها في Excel أو طباعتها بصيغة PDF للمراجعة الدورية.',
+                      'المعاملات التابعة للمحافظ المستثناة لا تؤثر على إحصائيات التقرير لضمان دقة الصافي الفعلي.',
+                    ]}
+                    tipsEn={[
+                      'Log daily expenses and income to auto-generate structured weekly or monthly summaries.',
+                      'Export to CSV for spreadsheet analysis or print clean PDF copies anytime.',
+                      'Transactions in excluded wallets are automatically omitted so net cashflow stays accurate.',
+                    ]}
+                  />
+                </div>
+              ) : (
               <div className="max-h-60 overflow-y-auto print:max-h-none divide-y divide-[var(--color-line)] print:divide-gray-300 text-xs">
                 {paginatedReportRows.visibleItems.map((entry, idx) => {
                   const tx = entry.tx;
@@ -407,6 +434,7 @@ export const ReportsModal: React.FC<ReportsModalProps> = ({ isOpen, onClose }) =
                   );
                 })}
               </div>
+              )}
               {paginatedReportRows.hasMore && (
                 <button
                   type="button"
