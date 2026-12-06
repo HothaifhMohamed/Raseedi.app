@@ -729,6 +729,7 @@ export function buildCspDirectives(options: {
       'https://adservice.google.com',
       ...ADSTERRA_CSP_HOSTS,
       ...MONETAG_CSP_HOSTS,
+      'https://jhnwr.com',
     ],
     styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
