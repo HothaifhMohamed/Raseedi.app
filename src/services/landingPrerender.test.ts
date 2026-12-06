@@ -49,3 +49,55 @@ test('injectPrerenderedLandingHtml rejects missing #root or empty landing HTML',
     /empty/i
   );
 });
+
+test('index.html and prerendered output include FAQPage JSON-LD matching AuthGateScreen QUICK_FAQS verbatim', () => {
+  const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+  const authGateSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/auth/AuthGateScreen.tsx'),
+    'utf8'
+  );
+
+  const ldJsonMatches = Array.from(
+    indexHtml.matchAll(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/gi)
+  );
+  assert.equal(ldJsonMatches.length, 2, 'index.html must contain Organization/WebSite and FAQPage JSON-LD blocks');
+
+  const parsedBlocks = ldJsonMatches.map((m) => JSON.parse(m[1]) as Record<string, unknown>);
+  const orgGraph = parsedBlocks.find((b) => Array.isArray(b['@graph']));
+  assert.ok(orgGraph, 'Existing Organization + WebSite @graph JSON-LD must remain intact');
+
+  const faqSchema = parsedBlocks.find((b) => b['@type'] === 'FAQPage') as
+    | {
+        '@context': string;
+        '@type': string;
+        inLanguage: string;
+        mainEntity: Array<{
+          '@type': string;
+          name: string;
+          acceptedAnswer: { '@type': string; text: string };
+        }>;
+      }
+    | undefined;
+  assert.ok(faqSchema, 'FAQPage JSON-LD block must exist in index.html');
+  assert.equal(faqSchema['@context'], 'https://schema.org');
+  assert.equal(faqSchema.inLanguage, 'ar');
+  assert.equal(faqSchema.mainEntity.length, 4);
+
+  for (const item of faqSchema.mainEntity) {
+    assert.equal(item['@type'], 'Question');
+    assert.equal(item.acceptedAnswer['@type'], 'Answer');
+    assert.ok(authGateSrc.includes(item.name), `FAQ question must match QUICK_FAQS verbatim: ${item.name}`);
+    assert.ok(
+      authGateSrc.includes(item.acceptedAnswer.text),
+      `FAQ answer must match QUICK_FAQS verbatim: ${item.acceptedAnswer.text}`
+    );
+  }
+
+  // Ensure injectPrerenderedLandingHtml preserves the FAQPage JSON-LD block into built HTML
+  const builtSample = injectPrerenderedLandingHtml(
+    indexHtml,
+    '<div data-testid="auth-gate-screen"><h1>رَصِيدِي</h1></div>'
+  );
+  assert.ok(builtSample.includes('"@type":"FAQPage"'));
+});
+
