@@ -6,6 +6,9 @@ import {
   MONETAG_META_VERIFICATION,
   MONETAG_SCRIPT_ID,
   MONETAG_SCRIPT_SRC,
+  MONETAG_VIGNETTE_SCRIPT_ID,
+  MONETAG_VIGNETTE_SCRIPT_SRC,
+  MONETAG_VIGNETTE_ZONE_ID,
   MONETAG_ZONE_ID,
   shouldLoadMonetagZone,
   syncMonetagZoneScript,
@@ -94,8 +97,10 @@ function createFakeDom(): {
       if (idMatch) {
         return el.tagName === 'script' && el.id === idMatch[1];
       }
-      if (part === 'script[src*="nap5k.com/tag.min.js"]') {
-        return el.tagName === 'script' && (el.getAttribute('src') || '').includes('nap5k.com/tag.min.js');
+      const srcContainsMatch = part.match(/^([a-z]+)\[src\*="(.+)"\]$/);
+      if (srcContainsMatch) {
+        const [, tag, needle] = srcContainsMatch;
+        return el.tagName === tag && (el.getAttribute('src') || '').includes(needle);
       }
       const scriptZoneMatch = part.match(/^script\[data-zone="(.+)"\]$/);
       if (scriptZoneMatch) {
@@ -104,9 +109,6 @@ function createFakeDom(): {
       const artifactZoneMatch = part.match(/^\[data-monetag-zone="(.+)"\]$/);
       if (artifactZoneMatch) {
         return el.getAttribute('data-monetag-zone') === artifactZoneMatch[1];
-      }
-      if (part === 'iframe[src*="nap5k.com"]') {
-        return el.tagName === 'iframe' && (el.getAttribute('src') || '').includes('nap5k.com');
       }
       return false;
     });
@@ -196,10 +198,13 @@ test('shouldLoadMonetagZone allows Free users only and strictly blocks PRO, Busi
   assert.equal(shouldLoadMonetagZone({ ...eligibleFreeBase, isEntitlementResolved: false }), false);
 });
 
-test('syncMonetagZoneScript injects In-Page Push zone 12339417 once, replaces legacy zone 12336201, and tears down cleanly when disabled', () => {
+test('syncMonetagZoneScript injects both zones (12339417 & 12336201) once for Free users, cleans bare legacy jhnwr.com scripts, and removes all tags when disabled', () => {
   assert.equal(MONETAG_ZONE_ID, '12339417');
   assert.equal(MONETAG_SCRIPT_SRC, 'https://nap5k.com/tag.min.js');
   assert.equal(MONETAG_SCRIPT_ID, 'raseedi-monetag-zone-12339417');
+  assert.equal(MONETAG_VIGNETTE_ZONE_ID, '12336201');
+  assert.equal(MONETAG_VIGNETTE_SCRIPT_SRC, 'https://jhnwr.com/400/12336201');
+  assert.equal(MONETAG_VIGNETTE_SCRIPT_ID, 'raseedi-monetag-zone-12336201');
 
   const { doc, head, body, metaTag } = createFakeDom();
 
@@ -207,41 +212,134 @@ test('syncMonetagZoneScript injects In-Page Push zone 12339417 once, replaces le
   assert.equal(syncMonetagZoneScript(false, doc), 'idle');
   assert.equal(body.children.length, 0);
 
-  // If a legacy zone 12336201 script existed, enabling replaces it with 12339417 cleanly
-  const legacyScript = doc.createElement('script') as FakeElement;
-  legacyScript.setAttribute('id', 'raseedi-monetag-zone-12336201');
-  legacyScript.setAttribute('src', 'https://nap5k.com/tag.min.js');
-  legacyScript.setAttribute('data-zone', '12336201');
-  body.appendChild(legacyScript);
+  // If a bare legacy jhnwr.com script exists without id/data-zone, syncMonetagZoneScript(false) removes it
+  const bareLegacyScript = doc.createElement('script') as FakeElement;
+  bareLegacyScript.setAttribute('src', 'https://jhnwr.com/400/12336201');
+  head.appendChild(bareLegacyScript);
+  assert.equal(syncMonetagZoneScript(false, doc), 'removed');
+  assert.equal(head.children.filter((el) => el.tagName === 'script').length, 0);
+  assert.equal(head.children.includes(metaTag), true);
 
-  // Enable for eligible free user -> replaces legacy with single 12339417 script
+  // Re-add bare legacy script, then enable for eligible Free user -> replaces with both managed zone tags
+  const bareLegacyScript2 = doc.createElement('script') as FakeElement;
+  bareLegacyScript2.setAttribute('src', 'https://jhnwr.com/400/12336201');
+  body.appendChild(bareLegacyScript2);
+
   assert.equal(syncMonetagZoneScript(true, doc), 'injected');
-  assert.equal(body.children.length, 1);
-  const injected = body.children[0];
-  assert.equal(injected.id, 'raseedi-monetag-zone-12339417');
-  assert.equal(injected.getAttribute('src'), 'https://nap5k.com/tag.min.js');
-  assert.equal(injected.getAttribute('data-zone'), '12339417');
-  assert.equal(injected.getAttribute('data-cfasync'), 'false');
-  assert.equal(injected.async, true);
+  assert.equal(body.children.length, 2);
+
+  const inPagePush = body.children.find((el) => el.id === 'raseedi-monetag-zone-12339417');
+  const vignette = body.children.find((el) => el.id === 'raseedi-monetag-zone-12336201');
+  assert.ok(inPagePush, 'Zone 12339417 script must be injected for Free users');
+  assert.ok(vignette, 'Zone 12336201 script must be injected for Free users');
+  assert.equal(inPagePush.getAttribute('src'), 'https://nap5k.com/tag.min.js');
+  assert.equal(inPagePush.getAttribute('data-zone'), '12339417');
+  assert.equal(inPagePush.getAttribute('data-cfasync'), 'false');
+  assert.equal(inPagePush.async, true);
+  assert.equal(vignette.getAttribute('src'), 'https://jhnwr.com/400/12336201');
+  assert.equal(vignette.getAttribute('data-zone'), '12336201');
+  assert.equal(vignette.getAttribute('data-cfasync'), 'false');
+  assert.equal(vignette.async, true);
 
   // Calling again does NOT duplicate
   assert.equal(syncMonetagZoneScript(true, doc), 'already-loaded');
-  assert.equal(body.children.length, 1);
-
-  // Simulate an injected Monetag iframe/container artifact
-  const iframe = doc.createElement('iframe');
-  iframe.setAttribute?.('src', 'https://nap5k.com/frame?zone=12339417');
-  body.appendChild(iframe as FakeElement);
   assert.equal(body.children.length, 2);
 
-  // Disable (e.g. user upgrades to PRO or disables ads) -> removes script & artifacts, keeps meta verification
+  // Simulate injected Monetag iframes from nap5k.com / jhnwr.com / rtmark.net
+  const iframe1 = doc.createElement('iframe');
+  iframe1.setAttribute?.('src', 'https://nap5k.com/frame?zone=12339417');
+  const iframe2 = doc.createElement('iframe');
+  iframe2.setAttribute?.('src', 'https://jhnwr.com/frame?zone=12336201');
+  const iframe3 = doc.createElement('iframe');
+  iframe3.setAttribute?.('src', 'https://my.rtmark.net/p');
+  body.appendChild(iframe1 as FakeElement);
+  body.appendChild(iframe2 as FakeElement);
+  body.appendChild(iframe3 as FakeElement);
+  assert.equal(body.children.length, 5);
+
+  // Disable (e.g. user upgrades to PRO or disables ads) -> removes ALL scripts & artifacts, keeps meta verification
   assert.equal(teardownMonetagZoneScript(doc), 'removed');
   assert.equal(body.children.length, 0);
   assert.equal(head.children.includes(metaTag), true);
   assert.equal(metaTag.getAttribute('content'), MONETAG_META_VERIFICATION);
 });
 
-test('CSP in serverSecurity.ts, server.ts, vercel.json, index.html, AdBanner.tsx, and App.tsx allow nap5k.com + uplcm.com and prevent banner stacking', () => {
+test('PRO entitlement states never inject any Monetag script element while Free entitlement loads both zones', () => {
+  const proStates = [
+    {
+      label: 'personal_pro',
+      params: {
+        subscriptionSummary: computeUserSubscriptionSummary({
+          verifiedPro: { isPro: true, planTier: 'personal_pro', billingCycle: 'monthly', expiresAt: Date.now() + 86400000 },
+        }),
+      },
+    },
+    {
+      label: 'business_pro',
+      params: {
+        subscriptionSummary: computeUserSubscriptionSummary({
+          verifiedPro: { isPro: true, planTier: 'business_pro', billingCycle: 'yearly', expiresAt: Date.now() + 86400000 },
+        }),
+      },
+    },
+    {
+      label: 'adminOverride',
+      params: {
+        subscriptionSummary: computeUserSubscriptionSummary({ verifiedPro: null, isAdminUser: true }),
+      },
+    },
+    {
+      label: 'creditsAdFreeActive',
+      params: {
+        subscriptionSummary: computeUserSubscriptionSummary({ verifiedPro: null, isAdminUser: false }),
+        creditsAdFreeActive: true,
+      },
+    },
+    {
+      label: 'activeOrgSubscription',
+      params: {
+        subscriptionSummary: computeUserSubscriptionSummary({ verifiedPro: null, isAdminUser: false }),
+        activeOrgSubscriptionState: { planTier: 'business_pro' as const, status: 'active', isReadOnly: false },
+      },
+    },
+    {
+      label: 'unresolvedEntitlement',
+      params: {
+        subscriptionSummary: computeUserSubscriptionSummary({ verifiedPro: null, isAdminUser: false }),
+        isEntitlementResolved: false,
+      },
+    },
+  ];
+
+  for (const scenario of proStates) {
+    const { doc, body } = createFakeDom();
+    const allow = shouldLoadMonetagZone({
+      hasConsent: true,
+      isOnline: true,
+      isMainShellReady: true,
+      isEntitlementResolved: true,
+      ...scenario.params,
+    });
+    assert.equal(allow, false, `${scenario.label} must not allow Monetag loading`);
+    syncMonetagZoneScript(allow, doc);
+    assert.equal(body.children.length, 0, `${scenario.label} must inject zero Monetag scripts`);
+  }
+
+  // Free user loads both tags cleanly
+  const { doc: freeDoc, body: freeBody } = createFakeDom();
+  const freeAllow = shouldLoadMonetagZone({
+    subscriptionSummary: computeUserSubscriptionSummary({ verifiedPro: null, isAdminUser: false }),
+    hasConsent: true,
+    isOnline: true,
+    isMainShellReady: true,
+    isEntitlementResolved: true,
+  });
+  assert.equal(freeAllow, true);
+  assert.equal(syncMonetagZoneScript(freeAllow, freeDoc), 'injected');
+  assert.equal(freeBody.children.length, 2);
+});
+
+test('CSP in serverSecurity.ts, server.ts, vercel.json, index.html, AdBanner.tsx, and App.tsx allow nap5k.com + uplcm.com + jhnwr.com and keep index.html free of unconditional ad tags', () => {
   const prod = buildCspDirectives({ isProduction: true, allowPreviewFraming: false });
   for (const host of [
     'https://nap5k.com',
@@ -253,6 +351,8 @@ test('CSP in serverSecurity.ts, server.ts, vercel.json, index.html, AdBanner.tsx
     assert.ok(prod.connectSrc.includes(host), `connectSrc must include ${host}`);
     assert.ok(prod.frameSrc.includes(host), `frameSrc must include ${host}`);
   }
+  assert.ok(prod.scriptSrc.includes('https://jhnwr.com'));
+  assert.ok(prod.connectSrc.includes('https://jhnwr.com'));
   assert.ok(prod.imgSrc.includes('https://nap5k.com'));
   assert.ok(prod.imgSrc.includes('https://uplcm.com'));
   assert.deepEqual(prod.frameAncestors, ["'self'"]);
@@ -272,6 +372,7 @@ test('CSP in serverSecurity.ts, server.ts, vercel.json, index.html, AdBanner.tsx
   assert.ok(cspHeader.value.includes('https://*.nap5k.com'));
   assert.ok(cspHeader.value.includes('https://uplcm.com'));
   assert.ok(cspHeader.value.includes('https://*.uplcm.com'));
+  assert.ok(cspHeader.value.includes('https://jhnwr.com'));
   assert.ok(cspHeader.value.includes("frame-ancestors 'self'"));
   assert.ok(cspHeader.value.includes('https://pagead2.googlesyndication.com'));
   assert.ok(cspHeader.value.includes('https://bauval.org'));
@@ -280,13 +381,14 @@ test('CSP in serverSecurity.ts, server.ts, vercel.json, index.html, AdBanner.tsx
   const serverSrc = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
   assert.ok(serverSrc.includes('buildCspDirectives('));
 
-  // index.html keeps single <meta name="monetag"> verification and does NOT statically hardcode nap5k.com script
+  // index.html keeps single <meta name="monetag"> verification and does NOT statically hardcode nap5k.com or jhnwr.com scripts
   const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
   const metaMatches =
     indexHtml.match(/<meta\s+name="monetag"\s+content="28dce08c56e1ff333a8ef6b51ff91fe0"\s*\/?>/g) ||
     [];
   assert.equal(metaMatches.length, 1);
   assert.equal(indexHtml.includes('nap5k.com/tag.min.js'), false);
+  assert.equal(indexHtml.includes('jhnwr.com/400/12336201'), false);
 
   // AdBanner.tsx disables the legacy embedded 320x50 banner so external ads never stack over the UI
   const adBannerSrc = fs.readFileSync(

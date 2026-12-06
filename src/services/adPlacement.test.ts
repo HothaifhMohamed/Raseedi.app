@@ -442,3 +442,50 @@ test('App.tsx, AdBanner.tsx, TimedPeriodicAd.tsx, and interactive views wire con
     assert.ok(src.includes(key), `${rel} must register ${key} overlay suppression`);
   }
 });
+
+test('AdBanner is placed strictly below main content on all 6 hosting screens without flex reversal', () => {
+  const read = (rel: string) => fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+
+  const expectations: Array<{ file: string; afterMarker: string }> = [
+    {
+      file: 'src/components/home/HomeDashboard.tsx',
+      afterMarker: 'sectionOrder.map((sectionId) => renderSection(sectionId))',
+    },
+    {
+      file: 'src/components/home/TransactionsTab.tsx',
+      afterMarker: 'Load older transactions from Cloud',
+    },
+    {
+      file: 'src/components/home/StatisticsTab.tsx',
+      afterMarker: 'Wallets Comparison',
+    },
+    {
+      file: 'src/components/budget/BudgetPage.tsx',
+      afterMarker: 'budgetStatuses.map(',
+    },
+    {
+      file: 'src/components/wallets/WalletsPage.tsx',
+      afterMarker: 'displayedWallets.map(',
+    },
+    {
+      file: 'src/components/more/MoreMenu.tsx',
+      afterMarker: 'Quick Footer & About App Card',
+    },
+  ];
+
+  for (const { file, afterMarker } of expectations) {
+    const src = read(file);
+    const markerIdx = src.indexOf(afterMarker);
+    const bannerIdx = src.indexOf('<AdBanner');
+    assert.ok(markerIdx >= 0, `${file} missing expected content marker: ${afterMarker}`);
+    assert.ok(bannerIdx > markerIdx, `${file} must render <AdBanner> strictly below main content (${afterMarker})`);
+    assert.equal(src.includes('flex-col-reverse'), false, `${file} must not reverse flex column order`);
+  }
+
+  // On MoreMenu, AdBanner must also come after the Privacy Policy link inside the footer card
+  const moreSrc = read('src/components/more/MoreMenu.tsx');
+  assert.ok(
+    moreSrc.indexOf('<AdBanner') > moreSrc.indexOf('Privacy Policy & Terms of Use'),
+    'MoreMenu.tsx must place <AdBanner> after Quick Footer & About App Card'
+  );
+});

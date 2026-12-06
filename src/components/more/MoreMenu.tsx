@@ -1064,9 +1064,6 @@ export const MoreMenu: React.FC = () => {
         </div>
       </div>
 
-      {/* Navigation menu screen — never display banner ads on navigation hubs */}
-      <AdBanner variant="banner" hasContent={false} />
-
       {/* Quick Footer & About App Card */}
       <div className="pt-1 pb-2 flex flex-col items-center gap-2 text-center">
         <button
@@ -1103,6 +1100,9 @@ export const MoreMenu: React.FC = () => {
           )}
         </button>
       </div>
+
+      {/* Navigation menu screen — never display banner ads on navigation hubs */}
+      <AdBanner variant="banner" hasContent={false} />
 
       {/* Modals (lazy-loaded on demand) */}
       {reportsOpen && (
