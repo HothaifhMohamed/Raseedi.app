@@ -8,7 +8,6 @@ import {
   X,
   Zap,
   Crown,
-  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Template, TransactionType, PriorityLevel } from '../../types';
@@ -122,7 +121,7 @@ export const TemplatesTab: React.FC = () => {
     <div className="flex flex-col flex-1 min-h-0 overflow-y-auto px-4 py-3 pb-24 space-y-3" dir={isRTL ? 'rtl' : 'ltr'}>
       {/* 1-Tap Success Alert */}
       {appliedNotification && (
-        <div className="p-3 bg-[var(--color-income)]/10 border border-[var(--color-income)]/30 text-[var(--color-income)] rounded-xl flex items-center gap-2 text-xs font-semibold animate-in fade-in duration-150">
+        <div className="p-3 bg-[var(--color-income)]/10 border border-[var(--color-income)]/30 text-[var(--color-income)] rounded-xl flex items-center gap-2 text-xs font-semibold">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{appliedNotification}</span>
         </div>
@@ -157,7 +156,7 @@ export const TemplatesTab: React.FC = () => {
             onClick={() => setIsUpgradeModalOpen(true)}
             className="text-[var(--color-accent)] font-semibold hover:underline flex items-center gap-1"
           >
-            <Sparkles className="w-3 h-3" />
+            <Crown className="w-3.5 h-3.5" />
             <span>{isRTL ? <>ترقية لـ <bdi dir="ltr">PRO</bdi></> : 'Upgrade PRO'}</span>
           </button>
         </div>
@@ -225,11 +224,11 @@ export const TemplatesTab: React.FC = () => {
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-[var(--color-ink)] flex items-center gap-2">
                       <span className="truncate">{tmpl.name}</span>
-                      <span className="text-[10px] text-[var(--color-accent)] font-semibold px-1.5 py-0.2 bg-[var(--color-accent)]/10 rounded shrink-0">
-                        {isRTL ? 'نقرة للإضافة ⚡' : 'Tap to add ⚡'}
+                      <span className="text-xs text-[var(--color-accent)] font-semibold px-1.5 py-0.5 bg-[var(--color-accent)]/10 rounded shrink-0">
+                        {isRTL ? 'نقرة للإضافة' : 'Tap to add'}
                       </span>
                     </div>
-                    <div className="text-[11px] text-[var(--color-muted)] mt-0.5 truncate">
+                    <div className="text-xs text-[var(--color-muted)] mt-0.5 truncate">
                       {wallet?.name} • {isRTL ? cat?.nameAr : cat?.nameEn}
                     </div>
                   </div>

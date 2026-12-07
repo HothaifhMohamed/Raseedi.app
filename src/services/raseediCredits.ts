@@ -109,7 +109,7 @@ export const CREDIT_REDEMPTION_CATALOG: readonly CreditRedemptionOption[] = [
     titleEn: '+2 AI Receipt Scans',
     descriptionAr: 'تُضاف فوراً إلى رصيدك المتاح لتحليل الفواتير بالذكاء الاصطناعي.',
     descriptionEn: 'Added instantly to your available AI receipt scanning balance.',
-    badgeAr: '+2 مسح ذكي',
+    badgeAr: '+2 مسح إيصالات',
     badgeEn: '+2 AI Scans',
   },
   {

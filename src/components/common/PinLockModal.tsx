@@ -148,7 +148,7 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({
             return (
               <div
                 key={idx}
-                className={`w-4 h-4 rounded-full transition-all duration-150 ${
+                className={`w-4 h-4 rounded-full transition-[transform,background-color] duration-150 ${
                   error || lockout.isLocked
                     ? 'bg-[var(--color-expense)] scale-110'
                     : isFilled
@@ -191,7 +191,7 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({
               key={digit}
               onClick={() => void handleDigit(digit)}
               disabled={isKeypadDisabled}
-              className="h-14 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-xl font-bold text-[var(--color-ink)] hover:bg-[var(--color-bg)] active:scale-95 transition disabled:opacity-45 disabled:cursor-not-allowed"
+              className="h-14 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-xl font-bold text-[var(--color-ink)] hover:bg-[var(--color-bg)] transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
             >
               {digit}
             </button>
@@ -209,14 +209,14 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({
           <button
             onClick={() => void handleDigit('0')}
             disabled={isKeypadDisabled}
-            className="h-14 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-xl font-bold text-[var(--color-ink)] hover:bg-[var(--color-bg)] active:scale-95 transition disabled:opacity-45 disabled:cursor-not-allowed"
+            className="h-14 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-xl font-bold text-[var(--color-ink)] hover:bg-[var(--color-bg)] transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
           >
             0
           </button>
           <button
             onClick={handleBackspace}
             disabled={isKeypadDisabled}
-            className="h-14 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-bg)] active:scale-95 transition flex items-center justify-center min-h-[44px] disabled:opacity-45 disabled:cursor-not-allowed"
+            className="h-14 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-bg)] transition-colors flex items-center justify-center min-h-[44px] disabled:opacity-45 disabled:cursor-not-allowed"
             aria-label="Backspace"
           >
             <Delete className="w-6 h-6" />

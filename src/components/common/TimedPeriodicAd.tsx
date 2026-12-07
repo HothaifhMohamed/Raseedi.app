@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, Crown, Coins, ExternalLink, Sparkles } from 'lucide-react';
+import { X, Crown, Coins, ExternalLink, Tag } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useOrg } from '../../context/OrgContext';
 import { MONETAG_ZONE_ID, syncMonetagZoneScript } from '../../services/monetag';
@@ -177,13 +177,13 @@ export const TimedPeriodicAd: React.FC<TimedPeriodicAdProps> = ({
         role="complementary"
         aria-label={isRTL ? 'إعلان مجاني برعاية' : 'Sponsored Free-tier Ad'}
         data-testid="timed-periodic-ad"
-        className="pointer-events-auto w-full max-w-md rounded-2xl bg-[var(--color-surface)]/96 backdrop-blur-xl border border-[var(--color-gold)]/45 shadow-[0_14px_34px_-8px_rgba(14,94,88,0.24)] dark:shadow-[0_16px_38px_-8px_rgba(4,16,15,0.85)] overflow-hidden text-[var(--color-ink)] transition-all duration-300"
+        className="pointer-events-auto w-full max-w-md rounded-2xl bg-[var(--color-surface)]/96 backdrop-blur-xl border border-[var(--color-gold)]/45 shadow-[0_14px_34px_-8px_rgba(14,94,88,0.24)] dark:shadow-[0_16px_38px_-8px_rgba(4,16,15,0.85)] overflow-hidden text-[var(--color-ink)] transition-colors duration-200"
       >
         {/* Top bar: subtle sponsored label + prominent fast Close button */}
         <div className="px-3.5 py-2 bg-[var(--color-bg)]/90 border-b border-[var(--color-line)] flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/35 text-[10px] font-bold text-[var(--color-gold-text)] shrink-0">
-              <Sparkles className="w-3 h-3 shrink-0" />
+              <Tag className="w-3 h-3 shrink-0" />
               <span>{isRTL ? 'إعلان' : 'Sponsored'}</span>
             </span>
             <span className="text-[11px] text-[var(--color-muted)] truncate">

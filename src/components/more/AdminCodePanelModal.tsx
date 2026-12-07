@@ -1042,7 +1042,7 @@ export const AdminCodePanelModal: React.FC = () => {
       data-testid="admin-code-panel-modal"
     >
       <div
-        className="w-full max-w-2xl max-h-[92vh] flex flex-col bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl text-[var(--color-ink)] shadow-2xl overflow-hidden animate-in fade-in duration-150"
+        className="w-full max-w-2xl max-h-[92vh] flex flex-col bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl text-[var(--color-ink)] shadow-2xl overflow-hidden raseedi-modal-enter"
         dir={isRTL ? 'rtl' : 'ltr'}
       >
         {/* Header */}

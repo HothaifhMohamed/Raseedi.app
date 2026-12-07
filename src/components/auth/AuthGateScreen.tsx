@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Cloud,
   ShieldCheck,
-  Sparkles,
   UserRound,
   Loader2,
   AlertCircle,
@@ -267,7 +266,7 @@ export const AuthGateScreen: React.FC = () => {
               e.preventDefault();
               navigatePublicSection('overview');
             }}
-            className="flex items-center gap-2.5 min-w-0"
+            className="flex items-center gap-3 min-w-0"
           >
             <BrandLogo
               className="w-10 h-10 rounded-xl object-cover shadow-xs shrink-0"
@@ -277,15 +276,15 @@ export const AuthGateScreen: React.FC = () => {
               <div className="font-title text-base sm:text-lg font-bold text-[var(--color-ink)] truncate">
                 {isRTL ? 'رَصِيدِي' : 'Raseedi'}
               </div>
-              <div className="text-[11px] text-[var(--color-muted)] truncate">
+              <div className="text-xs text-[var(--color-muted)] truncate">
                 {isRTL ? 'منصة الإدارة المالية للأفراد والشركات' : 'Personal & Business Finance Platform'}
               </div>
             </div>
           </a>
 
           <nav
-            aria-label={isRTL ? 'روابط المعلومات والخصوصية' : 'Public info and legal navigation'}
-            className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold"
+            aria-label={isRTL ? 'روابط التنقل الرئيسية' : 'Primary public navigation'}
+            className="flex items-center gap-2 text-xs font-semibold"
           >
             <a
               href="/about"
@@ -294,7 +293,7 @@ export const AuthGateScreen: React.FC = () => {
                 e.preventDefault();
                 navigatePublicSection('about');
               }}
-              className={`px-2.5 py-1.5 rounded-lg border transition-colors min-h-[34px] inline-flex items-center ${
+              className={`px-3 py-1.5 rounded-lg border transition-colors min-h-[36px] inline-flex items-center ${
                 publicSection === 'about' || publicSection === 'overview'
                   ? 'bg-[var(--color-accent)]/10 border-[var(--color-accent)]/40 text-[var(--color-accent)]'
                   : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -309,43 +308,13 @@ export const AuthGateScreen: React.FC = () => {
                 e.preventDefault();
                 navigatePublicSection('guide');
               }}
-              className={`px-2.5 py-1.5 rounded-lg border transition-colors min-h-[34px] inline-flex items-center ${
+              className={`px-3 py-1.5 rounded-lg border transition-colors min-h-[36px] inline-flex items-center ${
                 publicSection === 'guide'
                   ? 'bg-[var(--color-accent)]/10 border-[var(--color-accent)]/40 text-[var(--color-accent)]'
                   : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
               }`}
             >
-              {isRTL ? 'نصائح التخطيط المالي' : 'Planning Guide'}
-            </a>
-            <a
-              href="/privacy"
-              data-testid="auth-nav-privacy-link"
-              onClick={(e) => {
-                e.preventDefault();
-                navigatePublicSection('privacy');
-              }}
-              className={`px-2.5 py-1.5 rounded-lg border transition-colors min-h-[34px] inline-flex items-center ${
-                publicSection === 'privacy'
-                  ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-[var(--color-accent)]'
-                  : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
-              }`}
-            >
-              {isRTL ? 'سياسة الخصوصية' : 'Privacy Policy'}
-            </a>
-            <a
-              href="/terms"
-              data-testid="auth-nav-terms-link"
-              onClick={(e) => {
-                e.preventDefault();
-                navigatePublicSection('terms');
-              }}
-              className={`px-2.5 py-1.5 rounded-lg border transition-colors min-h-[34px] inline-flex items-center ${
-                publicSection === 'terms'
-                  ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-[var(--color-accent)]'
-                  : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
-              }`}
-            >
-              {isRTL ? 'شروط الاستخدام' : 'Terms'}
+              {isRTL ? 'الدليل' : 'Guide'}
             </a>
             <a
               href="/support"
@@ -354,7 +323,7 @@ export const AuthGateScreen: React.FC = () => {
                 e.preventDefault();
                 navigatePublicSection('support');
               }}
-              className={`px-2.5 py-1.5 rounded-lg border transition-colors min-h-[34px] inline-flex items-center ${
+              className={`px-3 py-1.5 rounded-lg border transition-colors min-h-[36px] inline-flex items-center ${
                 publicSection === 'support'
                   ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-[var(--color-accent)]'
                   : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -389,7 +358,7 @@ export const AuthGateScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => updateSettings({ language: isRTL ? 'en' : 'ar' })}
-              className="px-2.5 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[11px] font-semibold text-[var(--color-muted)] hover:text-[var(--color-ink)] flex items-center gap-1.5 min-h-[36px]"
+              className="px-3 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-muted)] hover:text-[var(--color-ink)] flex items-center gap-1.5 min-h-[36px]"
             >
               <Globe className="w-3.5 h-3.5" />
               <span>{settings.language === 'ar' ? 'English' : 'عربي'}</span>
@@ -398,7 +367,7 @@ export const AuthGateScreen: React.FC = () => {
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-6">
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-8">
         {isStandaloneLegalOrSupportPage ? (
           /* Full Public URL View for /privacy, /terms, /support (No Login Required) */
           <article
@@ -442,7 +411,7 @@ export const AuthGateScreen: React.FC = () => {
                 type="button"
                 data-testid="public-page-back-btn"
                 onClick={() => navigatePublicSection('overview')}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold hover:opacity-95 min-h-[40px]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold hover:opacity-95 min-h-[40px]"
               >
                 <BackArrow className="w-4 h-4 shrink-0" />
                 <span>{isRTL ? 'العودة للرئيسية وتسجيل الدخول' : 'Back to Home & Sign In'}</span>
@@ -611,62 +580,71 @@ export const AuthGateScreen: React.FC = () => {
           <>
             {/* HERO SPLIT: Editorial Platform Intro + Sign-In / Guest Card */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              {/* Primary Auth Card (Appears first cleanly on mobile, balanced column on desktop) */}
-              <section className="lg:col-span-5 lg:order-2 w-full rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] shadow-md p-5 sm:p-6 space-y-5">
+              {/* Primary Auth Card (Start column on desktop, first on mobile) */}
+              <section className="lg:col-span-5 w-full rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] shadow-md p-5 sm:p-6 space-y-5">
                 <div className="space-y-2">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/35 text-[11px] font-bold text-[var(--color-gold-text)]">
-                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                    <span>{isRTL ? 'متاح للأفراد والشركات' : 'Personal & Business Ready'}</span>
+                  <div className="text-xs font-semibold text-[var(--color-accent)]">
+                    {isRTL ? 'متاح للأفراد والشركات' : 'Personal & Business Ready'}
                   </div>
-                  <h1 className="font-title text-xl font-bold text-[var(--color-ink)] leading-snug">
-                    {isRTL ? 'ابدأ إدارة رصيدك بوضوح تام' : 'Manage Your Money with Complete Clarity'}
+                  <h1 className="font-title text-3xl sm:text-4xl font-bold text-[var(--color-ink)] leading-[1.3]">
+                    {isRTL ? 'مصاريفك وميزانيتك ومحافظك في مكان واحد' : 'Your Expenses, Budgets & Wallets in One Place'}
                   </h1>
                   <p className="text-sm text-[var(--color-muted)] leading-relaxed">
                     {isRTL
                       ? 'رصيدي هو تطبيق لتتبع المصاريف وإدارة الميزانية، صُمم للأفراد والعائلات في مصر والعالم العربي الذين يريدون معرفة أين يذهب دخلهم كل شهر. سجّل دخلك ومصروفاتك، وزّع ميزانيتك على فئات واضحة، وتابع رصيدك ومحافظك وديونك وأهدافك في مكان واحد، مع إحصائيات وتقارير شهرية تساعدك على الالتزام بخطتك. يمكنك البدء مجانًا كضيف دون تسجيل، والترقية إلى رصيدي PRO بسعر 2.99 دولار شهريًا (99 جنيهًا مصريًا) للحصول على ميزات إضافية مثل المسح الذكي للإيصالات. سجّل دخولك بحساب جوجل لاستعادة محافظك واشتراكك من السحابة، أو ادخل كزائر لتجربة التطبيق فوراً.'
                       : 'Raseedi is an expense-tracking and budgeting app for individuals and families in Egypt and the Arab world who want to know where their income goes each month. Record your income and spending, split your budget into clear categories, and follow your balance, wallets, debts and goals in one place, with monthly statistics and reports that help you stick to your plan. You can start for free as a guest without signing up, and upgrade to Raseedi PRO for $2.99 a month (EGP 99) for extra features such as smart receipt scanning. Sign in with Google to sync your wallets and subscription from the cloud, or continue as Guest to start offline immediately.'}
                   </p>
+                  <p className="text-xs font-semibold text-[var(--color-accent)]">
+                    {isRTL ? (
+                      <>
+                        ابدأ مجاناً كضيف — رصيدي <bdi dir="ltr">PRO</bdi> بسعر{' '}
+                        <bdi dir="ltr">2.99</bdi> دولار شهريًا (<bdi dir="ltr">99</bdi> جنيهًا مصريًا)
+                      </>
+                    ) : (
+                      'Start free as Guest — Raseedi PRO at $2.99/month (99 EGP)'
+                    )}
+                  </p>
                 </div>
 
                 {/* Concise Trust Highlights */}
-                <div className="space-y-2.5 p-3.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs">
-                  <div className="flex items-start gap-2.5">
+                <div className="space-y-2 p-4 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs">
+                  <div className="flex items-start gap-3">
                     <Cloud className="w-4 h-4 text-[var(--color-accent)] shrink-0 mt-0.5" />
                     <div>
                       <div className="font-semibold text-[var(--color-ink)]">
-                        {isRTL ? 'استرجاع سحابي تلقائي فوري' : 'Instant Cloud Sync & Restore'}
+                        {isRTL ? 'استرجاع سحابي تلقائي' : 'Automatic Cloud Restore'}
                       </div>
-                      <div className="text-[11px] text-[var(--color-muted)] mt-0.5">
+                      <div className="text-xs text-[var(--color-muted)] mt-0.5">
                         {isRTL
-                          ? 'فحص السحابة فور تسجيل الدخول واستعادة كافة محافظك ومعاملاتك.'
-                          : 'Automatically restores wallets, ledger entries, and PRO entitlement on login.'}
+                          ? 'فحص السحابة عند تسجيل الدخول واستعادة محافظك ومعاملاتك.'
+                          : 'Restores wallets, ledger entries, and PRO entitlement on login.'}
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-2.5 pt-2 border-t border-[var(--color-line)]">
-                    <ShieldCheck className="w-4 h-4 text-[var(--color-income)] shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-3 pt-2 border-t border-[var(--color-line)]">
+                    <ShieldCheck className="w-4 h-4 text-[var(--color-accent)] shrink-0 mt-0.5" />
                     <div>
                       <div className="font-semibold text-[var(--color-ink)]">
-                        {isRTL ? 'عزل تام وخصوصية لكل حساب' : 'Strict Device Privacy & Isolation'}
+                        {isRTL ? 'فصل البيانات عند تسجيل الخروج' : 'Local Data Isolation on Sign Out'}
                       </div>
-                      <div className="text-[11px] text-[var(--color-muted)] mt-0.5">
+                      <div className="text-xs text-[var(--color-muted)] mt-0.5">
                         {isRTL
                           ? 'تصفير البيانات المحلية عند تسجيل الخروج لمنع تداخل الحسابات على نفس الجهاز.'
-                          : 'Signing out clears local caches cleanly so shared devices stay strictly isolated.'}
+                          : 'Signing out clears local caches so shared devices stay isolated.'}
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-2.5 pt-2 border-t border-[var(--color-line)]">
-                    <Building2 className="w-4 h-4 text-[var(--color-gold-text)] shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-3 pt-2 border-t border-[var(--color-line)]">
+                    <Building2 className="w-4 h-4 text-[var(--color-accent)] shrink-0 mt-0.5" />
                     <div>
                       <div className="font-semibold text-[var(--color-ink)]">
-                        {isRTL ? 'فصل مساحات العمل الشخصية والشركات' : 'Isolated Personal & Team Workspaces'}
+                        {isRTL ? 'فصل مساحات العمل الشخصية والشركات' : 'Separate Personal & Team Workspaces'}
                       </div>
-                      <div className="text-[11px] text-[var(--color-muted)] mt-0.5">
+                      <div className="text-xs text-[var(--color-muted)] mt-0.5">
                         {isRTL
-                          ? 'تحكّم بميزانيتك الشخصية بمعزل عن دفاتر المؤسسة والاعتمادات.'
+                          ? 'فصل ميزانيتك الشخصية عن دفاتر المؤسسة والاعتمادات.'
                           : 'Keep personal cashflow cleanly separated from organization ledgers.'}
                       </div>
                     </div>
@@ -678,7 +656,7 @@ export const AuthGateScreen: React.FC = () => {
                   <div
                     role="alert"
                     data-testid="auth-gate-error-banner"
-                    className="p-3 rounded-xl bg-[var(--color-expense)]/10 border border-[var(--color-expense)]/30 text-[11px] text-[var(--color-expense)] flex items-start gap-2"
+                    className="p-3 rounded-xl bg-[var(--color-expense)]/10 border border-[var(--color-expense)]/30 text-xs text-[var(--color-expense)] flex items-start gap-2"
                   >
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{displayedAuthError}</span>
@@ -686,13 +664,13 @@ export const AuthGateScreen: React.FC = () => {
                 )}
 
                 {/* Primary & Secondary Entry Actions */}
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   <button
                     type="button"
                     data-testid="auth-gate-google-btn"
                     disabled={isSigningIn}
                     onClick={() => void handleGoogleSignIn()}
-                    className="w-full py-3 px-4 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] font-bold text-sm hover:opacity-95 transition-opacity flex items-center justify-center gap-2.5 shadow-sm min-h-[48px] disabled:opacity-60"
+                    className="w-full py-3 px-4 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] font-bold text-sm hover:opacity-95 transition-opacity flex items-center justify-center gap-2 shadow-sm min-h-[48px] disabled:opacity-60"
                   >
                     {isSigningIn ? (
                       <Loader2 className="w-4 h-4 animate-spin shrink-0" />
@@ -732,60 +710,141 @@ export const AuthGateScreen: React.FC = () => {
                     data-testid="auth-gate-guest-btn"
                     disabled={isSigningIn}
                     onClick={enterGuestMode}
-                    className="w-full py-3 px-4 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-[var(--color-ink)] font-semibold text-xs flex items-center justify-center gap-2 transition-colors min-h-[46px] disabled:opacity-50"
+                    className="w-full py-3 px-4 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-[var(--color-ink)] font-semibold text-xs flex items-center justify-center gap-2 transition-colors min-h-[48px] disabled:opacity-50"
                   >
                     <UserRound className="w-4 h-4 text-[var(--color-muted)] shrink-0" />
                     <span>
-                      {isRTL ? 'الدخول كزائر (تجربة بدون تسجيل)' : 'Continue as Guest (Try without signing in)'}
+                      {isRTL ? 'الدخول كزائر' : 'Continue as Guest'}
                     </span>
                   </button>
-
-                  <DirectPWAInstallButton variant="auth" />
                 </div>
 
-                <p className="text-[11px] text-center text-[var(--color-muted)] leading-relaxed">
+                <p className="text-xs text-center text-[var(--color-muted)] leading-relaxed">
                   {isRTL
                     ? 'في وضع الزائر تُحفظ بياناتك محلياً فقط على هذا المتصفح، ويمكنك ربط حساب جوجل لاحقاً في أي وقت.'
                     : 'In Guest Mode, data stays locally on this browser. You can link a Google account anytime later.'}
                 </p>
+
+                <DirectPWAInstallButton variant="auth" />
               </section>
 
-              {/* About Raseedi & Core Financial Pillars */}
+              {/* Code-Built Product Preview (Pass 6 & 8) */}
               <section
-                aria-labelledby="auth-about-heading"
-                data-testid="auth-gate-overview-section"
-                className="lg:col-span-7 lg:order-1 w-full rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] p-5 sm:p-6 space-y-5"
+                aria-label={isRTL ? 'معاينة تفاعلية لتطبيق رصيدي' : 'Raseedi App Preview'}
+                className="lg:col-span-7 w-full rounded-2xl bg-[var(--color-hero-bg)] border border-[var(--color-gold)]/30 p-5 sm:p-6 space-y-4 shadow-md text-[#FFFDF8] relative overflow-hidden"
               >
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-accent)]">
-                    <BookOpen className="w-4 h-4 shrink-0" />
-                    <span>{isRTL ? 'الدليل التعريفي للمنصة' : 'Platform Editorial Overview'}</span>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-xl bg-[var(--color-gold)]/20 text-[var(--color-gold)] flex items-center justify-center font-bold">
+                      ر
+                    </span>
+                    <div>
+                      <div className="text-sm font-bold">{isRTL ? 'رَصِيدِي — نظرة عامة' : 'Raseedi — Live Overview'}</div>
+                      <div className="text-xs opacity-80">{isRTL ? 'إدارة الميزانية والمحافظ والسيولة' : 'Budget, Wallets & Liquidity'}</div>
+                    </div>
                   </div>
+                  <span className="text-xs px-2.5 py-1 rounded bg-[var(--color-gold)]/15 text-[var(--color-gold)] font-bold">
+                    PRO
+                  </span>
+                </div>
+
+                {/* Hero Balance Card Preview */}
+                <div className="p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] space-y-2">
+                  <div className="flex items-center justify-between text-xs font-semibold text-[var(--color-muted)]">
+                    <span>{isRTL ? 'إجمالي الرصيد والسيولة' : 'Total Balance & Liquidity'}</span>
+                    <bdi dir="ltr" className="num-tabular font-bold text-[var(--color-accent)]">24,850 EGP</bdi>
+                  </div>
+                  <div className="text-xl sm:text-2xl font-bold num-tabular">
+                    <bdi dir="ltr">24,850.00 EGP</bdi>
+                  </div>
+                  <div className="h-px w-8 bg-[var(--color-gold)]/60 mt-1" aria-hidden="true" />
+                  <div className="flex items-center gap-4 text-xs pt-1">
+                    <span className="text-[var(--color-income)] font-semibold num-tabular">+12,400</span>
+                    <span className="text-[var(--color-expense)] font-semibold num-tabular">-4,200</span>
+                  </div>
+                </div>
+
+                {/* WalletCard styled preview with gold chip & NFC */}
+                <div className="p-4 rounded-xl bg-gradient-to-br from-[#0F2625] to-[#0E5E58] text-white space-y-3 relative shadow-inner">
+                  <div className="flex items-center justify-between">
+                    <div className="w-9 h-7 rounded bg-[var(--color-gold)]/40 border border-[var(--color-gold)]/60 flex items-center justify-center">
+                      <div className="w-5 h-3.5 border border-[var(--color-gold)]/80 rounded-xs grid grid-cols-2 gap-0.5 p-0.5">
+                        <div className="bg-[var(--color-gold)]/40 rounded-2xs" />
+                        <div className="bg-[var(--color-gold)]/40 rounded-2xs" />
+                      </div>
+                    </div>
+                    <svg className="w-5 h-5 text-[var(--color-gold)] opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+                      <path d="M8.5 16a6 6 0 0 1 7 0" />
+                      <circle cx="12" cy="19" r="1" fill="currentColor" />
+                    </svg>
+                  </div>
+                  <div className="flex items-center justify-between pt-1">
+                    <div>
+                      <div className="text-xs opacity-75">{isRTL ? 'محفظة البنك الرئيسي' : 'Primary Bank Wallet'}</div>
+                      <div className="text-sm font-bold font-mono">•••• 8421</div>
+                    </div>
+                    <div className="text-end">
+                      <div className="text-xs opacity-75">{isRTL ? 'المتبقي' : 'Available'}</div>
+                      <div className="text-sm font-bold num-tabular" dir="ltr">18,500.00 EGP</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Two transaction rows with plausible data */}
+                <div className="space-y-2 pt-1">
+                  <div className="p-2.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-2 h-2 rounded-full bg-[var(--color-income)] shrink-0" />
+                      <span className="font-semibold truncate">{isRTL ? 'راتب شهر ديسمبر' : 'Monthly Salary'}</span>
+                    </div>
+                    <span className="font-bold text-[var(--color-income)] num-tabular shrink-0" dir="ltr">+8,000.00 EGP</span>
+                  </div>
+
+                  <div className="p-2.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-2 h-2 rounded-full bg-[var(--color-expense)] shrink-0" />
+                      <span className="font-semibold truncate">{isRTL ? 'بنزين وقود السيارة' : 'Car Fuel / Petrol'}</span>
+                    </div>
+                    <span className="font-bold text-[var(--color-expense)] num-tabular shrink-0" dir="ltr">−200.00 EGP</span>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            {/* About Raseedi & Core Financial Pillars */}
+            <section
+              aria-labelledby="auth-about-heading"
+              data-testid="auth-gate-overview-section"
+              className="w-full rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] p-5 sm:p-6 space-y-5"
+            >
+                <div className="space-y-2">
                   <h2
                     id="auth-about-heading"
-                    className="font-title text-lg sm:text-xl font-bold text-[var(--color-ink)]"
+                    className="font-title text-lg sm:text-xl font-bold text-[var(--color-ink)] flex items-center gap-2"
                   >
-                    {isRTL ? 'عن تطبيق رَصِيدِي للإدارة المالية' : 'About Raseedi Financial Management'}
+                    <BookOpen className="w-4 h-4 text-[var(--color-accent)] shrink-0" />
+                    <span>{isRTL ? 'عن رَصِيدِي' : 'About Raseedi'}</span>
                   </h2>
                   <p className="text-xs sm:text-sm text-[var(--color-muted)] leading-relaxed">
                     {isRTL
-                      ? '«رَصِيدِي» هو منصة مالية عربية متكاملة تساعد الأفراد ورواد الأعمال على تتبع المصروفات والدخل بدقة، فصل السيولة النقدية عن الأصول والمحافظ المستثناة، ضبط الميزانيات الشهرية حسب يوم الراتب، تنظيم الجمعيات المالية والديون، وإدارة حسابات المؤسسات بخصوصية كاملة والقدرة على العمل دون اتصال بالإنترنت.'
-                      : 'Raseedi is a comprehensive personal and business finance platform built to track income and expenses accurately, separate spendable liquidity from owned assets and excluded custody accounts, align monthly budgets with your payday cycle, organize rotating money circles and debts, and run offline-first team workspaces with strict isolation.'}
+                      ? '«رَصِيدِي» منصة مالية عربية تساعد الأفراد ورواد الأعمال على تتبع المصروفات والدخل، وفصل السيولة النقدية عن الأصول والمحافظ المستثناة، وضبط الميزانيات الشهرية حسب يوم الراتب، وتنظيم الجمعيات والديون، وإدارة حسابات المؤسسات بخصوصية وحفظ محلي أو سحابي والعمل دون اتصال بالإنترنت.'
+                      : 'Raseedi is a personal and business finance platform built to track income and expenses accurately, separate spendable liquidity from owned assets and excluded custody accounts, align monthly budgets with your payday cycle, organize rotating money circles and debts, and run offline-first team workspaces with clear data isolation.'}
                   </p>
                 </div>
 
                 {/* 6 Core Capabilities Grid */}
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   <h3 className="text-xs font-bold text-[var(--color-ink)]">
                     {isRTL ? 'ركائز النظام وأدواته الأساسية' : 'Core Capabilities & Tools'}
                   </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {KEY_FEATURES.map((feat) => {
                       const Icon = feat.icon;
                       return (
                         <div
                           key={feat.titleEn}
-                          className="p-3 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] flex items-start gap-2.5 min-w-0"
+                          className="p-3 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] flex items-start gap-3 min-w-0"
                         >
                           <div className="w-8 h-8 rounded-lg bg-[var(--color-accent)]/10 text-[var(--color-accent)] flex items-center justify-center shrink-0">
                             <Icon className="w-4 h-4" />
@@ -794,7 +853,7 @@ export const AuthGateScreen: React.FC = () => {
                             <div className="text-xs font-bold text-[var(--color-ink)] leading-snug">
                               {isRTL ? feat.titleAr : feat.titleEn}
                             </div>
-                            <p className="text-[11px] text-[var(--color-muted)] leading-relaxed mt-0.5">
+                            <p className="text-xs text-[var(--color-muted)] leading-relaxed mt-0.5">
                               {isRTL ? feat.descAr : feat.descEn}
                             </p>
                           </div>
@@ -815,19 +874,19 @@ export const AuthGateScreen: React.FC = () => {
                     {PUBLISHER_CAPABILITY_GUIDES.map((guide) => (
                       <article
                         key={guide.id}
-                        className="p-3.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] space-y-2"
+                        className="p-4 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] space-y-2"
                       >
                         <h4 className="text-xs font-bold text-[var(--color-ink)] leading-snug">
                           {isRTL ? guide.titleAr : guide.titleEn}
                         </h4>
-                        <p className="text-[11px] text-[var(--color-muted)] leading-relaxed">
+                        <p className="text-xs text-[var(--color-muted)] leading-relaxed">
                           {isRTL ? guide.summaryAr : guide.summaryEn}
                         </p>
                         <ul className="space-y-1.5 pt-1 border-t border-[var(--color-line)]/70">
                           {(isRTL ? guide.detailsAr : guide.detailsEn).map((point) => (
                             <li
                               key={point}
-                              className="text-[11px] text-[var(--color-ink)]/90 leading-relaxed flex items-start gap-1.5"
+                              className="text-xs text-[var(--color-ink)]/90 leading-relaxed flex items-start gap-1.5"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-accent)] shrink-0 mt-0.5" />
                               <span>{point}</span>
@@ -839,7 +898,6 @@ export const AuthGateScreen: React.FC = () => {
                   </div>
                 </div>
               </section>
-            </div>
 
             {/* Financial Planning Guide & Practical Tips Section (Rich Publisher Content) */}
             <section
@@ -857,29 +915,29 @@ export const AuthGateScreen: React.FC = () => {
                     id="auth-tips-heading"
                     className="font-title text-base sm:text-lg font-bold text-[var(--color-ink)]"
                   >
-                    {isRTL ? 'دليل ونصائح التخطيط المالي الذكي' : 'Smart Financial Planning Tips & Methodology'}
+                    {isRTL ? 'دليل التخطيط المالي' : 'Financial Planning Guide'}
                   </h2>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {FINANCIAL_PLANNING_TIPS.map((tip) => (
                   <article
                     key={tip.id}
                     className="p-4 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] space-y-2 flex flex-col justify-between"
                   >
                     <div className="space-y-2">
-                      <div className="inline-block px-2 py-0.5 rounded-md bg-[var(--color-accent)]/10 text-[var(--color-accent)] text-[10px] font-bold">
+                      <div className="inline-block px-2 py-0.5 rounded-md bg-[var(--color-accent)]/10 text-[var(--color-accent)] text-xs font-semibold">
                         {isRTL ? tip.tagAr : tip.tagEn}
                       </div>
                       <h3 className="text-xs sm:text-sm font-bold text-[var(--color-ink)] leading-snug">
                         {isRTL ? tip.titleAr : tip.titleEn}
                       </h3>
-                      <p className="text-[11px] sm:text-xs text-[var(--color-muted)] leading-relaxed">
+                      <p className="text-xs text-[var(--color-muted)] leading-relaxed">
                         {isRTL ? tip.bodyAr : tip.bodyEn}
                       </p>
                     </div>
-                    <div className="pt-2.5 border-t border-[var(--color-line)]/80 text-[11px] font-semibold text-[var(--color-accent)]">
+                    <div className="pt-2 border-t border-[var(--color-line)]/80 text-xs font-semibold text-[var(--color-accent)]">
                       {isRTL ? tip.actionHintAr : tip.actionHintEn}
                     </div>
                   </article>
@@ -903,7 +961,7 @@ export const AuthGateScreen: React.FC = () => {
                 </h2>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {QUICK_FAQS.map((item) => {
                   const isExpanded = openFaqId === item.id;
                   return (
@@ -915,7 +973,7 @@ export const AuthGateScreen: React.FC = () => {
                         type="button"
                         aria-expanded={isExpanded}
                         onClick={() => setOpenFaqId(isExpanded ? null : item.id)}
-                        className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-start min-h-[42px] hover:bg-[var(--color-surface-subtle)]/40 transition-colors"
+                        className="w-full px-4 py-3 flex items-center justify-between gap-2 text-start min-h-[44px] hover:bg-[var(--color-surface-subtle)]/40 transition-colors"
                       >
                         <span className="text-xs font-semibold text-[var(--color-ink)] leading-snug">
                           {isRTL ? item.questionAr : item.questionEn}
@@ -931,7 +989,7 @@ export const AuthGateScreen: React.FC = () => {
                         data-testid={`auth-faq-answer-${item.id}`}
                         className={
                           isExpanded
-                            ? 'px-3.5 pb-3 pt-1 text-[11px] text-[var(--color-muted)] leading-relaxed border-t border-[var(--color-line)]/60'
+                            ? 'px-3.5 pb-3 pt-1 text-xs text-[var(--color-muted)] leading-relaxed border-t border-[var(--color-line)]/60'
                             : 'hidden'
                         }
                       >
@@ -950,12 +1008,12 @@ export const AuthGateScreen: React.FC = () => {
           data-testid="auth-gate-legal-footer"
           className="w-full rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] p-4 sm:p-5 space-y-3"
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
               data-testid="auth-gate-legal-btn"
               onClick={() => setLegalModalState({ isOpen: true, tab: 'legal' })}
-              className="w-full px-3 py-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-xs font-semibold text-[var(--color-ink)] flex items-center justify-center gap-2 transition-colors min-h-[42px]"
+              className="w-full px-3 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-xs font-semibold text-[var(--color-ink)] flex items-center justify-center gap-2 transition-colors min-h-[44px]"
             >
               <FileText className="w-3.5 h-3.5 text-[var(--color-accent)] shrink-0" />
               <span>
@@ -967,14 +1025,14 @@ export const AuthGateScreen: React.FC = () => {
               type="button"
               data-testid="auth-gate-support-btn"
               onClick={() => setLegalModalState({ isOpen: true, tab: 'support' })}
-              className="w-full px-3 py-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-xs font-semibold text-[var(--color-ink)] flex items-center justify-center gap-2 transition-colors min-h-[42px]"
+              className="w-full px-3 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-xs font-semibold text-[var(--color-ink)] flex items-center justify-center gap-2 transition-colors min-h-[44px]"
             >
               <Headphones className="w-3.5 h-3.5 text-[var(--color-accent)] shrink-0" />
               <span>{isRTL ? 'الدعم والتواصل' : 'Support & Contact'}</span>
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] text-[var(--color-muted)]">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-[var(--color-muted)]">
             <a
               href="/privacy"
               onClick={(e) => {
@@ -1006,6 +1064,28 @@ export const AuthGateScreen: React.FC = () => {
               className="hover:text-[var(--color-accent)] hover:underline"
             >
               {isRTL ? 'دليل التخطيط المالي' : 'Planning Guide'}
+            </a>
+            <span aria-hidden="true">•</span>
+            <a
+              href="/about"
+              onClick={(e) => {
+                e.preventDefault();
+                navigatePublicSection('about');
+              }}
+              className="hover:text-[var(--color-accent)] hover:underline"
+            >
+              {isRTL ? 'عن رصيدي' : 'About'}
+            </a>
+            <span aria-hidden="true">•</span>
+            <a
+              href="/support"
+              onClick={(e) => {
+                e.preventDefault();
+                navigatePublicSection('support');
+              }}
+              className="hover:text-[var(--color-accent)] hover:underline"
+            >
+              {isRTL ? 'الدعم' : 'Support'}
             </a>
             <span aria-hidden="true">•</span>
             <span>

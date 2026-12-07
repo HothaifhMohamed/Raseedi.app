@@ -48,7 +48,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           >
             <AlertTriangle className="w-5 h-5" />
           </div>
-          <h3 className="text-sm font-bold text-[var(--color-ink)] leading-tight">{title}</h3>
+          <h3 className="text-sm font-bold text-[var(--color-ink)] leading-snug">{title}</h3>
         </div>
 
         <p className="text-xs text-[var(--color-muted)] leading-relaxed whitespace-pre-line mb-5">

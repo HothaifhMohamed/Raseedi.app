@@ -564,7 +564,7 @@ const MainLayout: React.FC = () => {
                         setShowFullLedger(false);
                         setHomeTab('transactions');
                       }}
-                      className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-xs font-bold text-[var(--color-ink)] transition-all duration-300 min-h-[42px]"
+                      className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-xs font-bold text-[var(--color-ink)] transition-colors duration-200 min-h-[42px]"
                     >
                       <BackArrow className="w-4 h-4 text-[var(--color-accent)]" />
                       <span>{isRTL ? 'العودة للوحة الرئيسية' : 'Back to Dashboard'}</span>

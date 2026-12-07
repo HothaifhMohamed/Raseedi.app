@@ -18,7 +18,7 @@ export const UndoSnackbar: React.FC = () => {
   if (!undoAction) return null;
 
   return (
-    <div className="fixed bottom-20 inset-x-4 z-40 mx-auto max-w-sm flex items-center justify-between p-3.5 bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] rounded-xl shadow-lg animate-in slide-in-from-bottom-4 duration-150">
+    <div className="fixed bottom-20 inset-x-4 z-40 mx-auto max-w-sm flex items-center justify-between p-3.5 bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] rounded-xl shadow-lg raseedi-modal-enter">
       <span className="text-xs font-semibold text-[var(--color-ink)] truncate px-1">
         {undoAction.message}
       </span>

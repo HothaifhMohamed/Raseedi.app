@@ -84,8 +84,8 @@ export const HOME_SECTION_METADATA: Record<HomeSectionId, HomeSectionMeta> = {
   },
   alerts: {
     id: 'alerts',
-    labelAr: 'التنبيهات الذكية',
-    labelEn: 'Smart Alerts',
+    labelAr: 'تنبيهات الميزانية',
+    labelEn: 'Budget Alerts',
     descriptionAr: 'تنبيهات الميزانيات والديون والموافقات',
     descriptionEn: 'Budget warnings, debt reminders, and approvals',
   },

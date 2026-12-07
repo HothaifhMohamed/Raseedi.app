@@ -158,19 +158,19 @@ export const CurrencyPickerModal: React.FC<CurrencyPickerModalProps> = ({
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-2xl leading-none">{curr.flag}</span>
+                    <span
+                      dir="ltr"
+                      className={`w-10 h-10 rounded-lg flex items-center justify-center font-mono text-xs font-semibold shrink-0 border ${
+                        isSelected
+                          ? 'bg-[var(--color-on-accent)]/15 border-[var(--color-on-accent)]/30 text-[var(--color-on-accent)]'
+                          : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-accent)]'
+                      }`}
+                    >
+                      {curr.code}
+                    </span>
                     <div className="text-start">
                       <div className="text-xs font-semibold flex items-center gap-2">
                         <span>{isRTL ? curr.nameAr : curr.nameEn}</span>
-                        <span
-                          className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
-                            isSelected
-                              ? 'bg-[var(--color-on-accent)]/15 text-[var(--color-on-accent)]'
-                              : 'bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)]'
-                          }`}
-                        >
-                          {curr.code}
-                        </span>
                       </div>
                       <div
                         className={`text-[10px] mt-0.5 ${
@@ -184,7 +184,7 @@ export const CurrencyPickerModal: React.FC<CurrencyPickerModalProps> = ({
 
                   {isSelected && (
                     <div className="w-5 h-5 rounded-full bg-[var(--color-on-accent)] text-[var(--color-accent)] flex items-center justify-center shrink-0">
-                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      <Check className="w-3.5 h-3.5" />
                     </div>
                   )}
                 </button>

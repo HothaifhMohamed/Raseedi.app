@@ -49,7 +49,7 @@ export const LogoutConfirmationModal: React.FC = () => {
       data-testid="logout-confirmation-modal"
     >
       <div
-        className="w-full max-w-sm rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] p-5 text-[var(--color-ink)] shadow-2xl space-y-4 animate-in fade-in duration-150"
+        className="w-full max-w-sm rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] p-5 text-[var(--color-ink)] shadow-2xl space-y-4 raseedi-modal-enter"
         dir={isRTL ? 'rtl' : 'ltr'}
       >
         <div className="flex items-start justify-between gap-2">

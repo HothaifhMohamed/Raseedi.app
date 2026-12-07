@@ -8,7 +8,6 @@ import {
   X,
   Crown,
   Lock,
-  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Budget } from '../../types';
@@ -178,10 +177,11 @@ export const BudgetPage: React.FC = () => {
             className="w-12 sm:w-14 shrink-0"
           />
           <div className="min-w-0">
-            <h2 className="font-title text-base font-bold text-[var(--color-ink)] leading-tight">
+            <h2 className="font-title text-base font-bold text-[var(--color-ink)] leading-snug">
               {t('budgetTitle')}
             </h2>
-            <p className="text-xs text-[var(--color-muted)] mt-0.5">
+            <div className="h-px w-8 bg-[var(--color-gold)]/60 mt-1.5" aria-hidden="true" />
+            <p className="text-xs text-[var(--color-muted)] mt-1">
               {isRTL ? 'تتبع حدود الصرف وضبط الميزانيات' : 'Track spending limits & monthly budgets'}
             </p>
           </div>
@@ -213,7 +213,7 @@ export const BudgetPage: React.FC = () => {
             onClick={() => setIsUpgradeModalOpen(true)}
             className="text-[var(--color-accent)] font-semibold hover:underline flex items-center gap-1"
           >
-            <Sparkles className="w-3 h-3" />
+            <Crown className="w-3.5 h-3.5" />
             <span>{isRTL ? 'ترقية' : 'Upgrade'}</span>
           </button>
         </div>
@@ -239,8 +239,8 @@ export const BudgetPage: React.FC = () => {
           />
           <EmptyStateGuide
             isRTL={isRTL}
-            tipTitleAr="نصائح ذكية لضبط ميزانيتك الشهرية"
-            tipTitleEn="Smart monthly budgeting tips"
+            tipTitleAr="نصائح لضبط ميزانيتك الشهرية"
+            tipTitleEn="Monthly budgeting tips"
             tipsAr={[
               'جرّب قاعدة 50/30/20: 50% للضروريات، 30% للالتزامات والكماليات، و20% للادخار.',
               'يمكنك ضبط «بداية الشهر المالي» من الإعدادات ليوافق يوم نزول راتبك بدلاً من اليوم الأول.',
@@ -258,7 +258,7 @@ export const BudgetPage: React.FC = () => {
           {budgetStatuses.map((item) => (
             <div
               key={item.budget.id}
-              className={`p-4 rounded-xl border transition-all ${
+              className={`p-4 rounded-xl border transition-colors ${
                 item.isExceeded
                   ? 'bg-[var(--color-expense)]/10 border-[var(--color-expense)]/30'
                   : item.isWarning
@@ -287,7 +287,7 @@ export const BudgetPage: React.FC = () => {
 
                   <div>
                     <h3 className="text-xs font-bold text-[var(--color-ink)]">{item.budget.name}</h3>
-                    <div className="flex items-center flex-wrap gap-1.5 text-[10px] text-[var(--color-muted)] mt-0.5">
+                    <div className="flex items-center flex-wrap gap-1.5 text-xs text-[var(--color-muted)] mt-0.5">
                       <span>
                         {(() => {
                           const mMatch = /^(\d{4})-(\d{2})$/.exec((item.budget.month || '').trim());
@@ -301,7 +301,10 @@ export const BudgetPage: React.FC = () => {
                         })()}
                       </span>
                       {(settings.firstDayOfMonth || 1) > 1 && (
-                        <span>({item.dateRange.startDate} → {item.dateRange.endDate})</span>
+                        <span>
+                          (<bdi dir="ltr">{item.dateRange.startDate}</bdi> {isRTL ? '←' : '→'}{' '}
+                          <bdi dir="ltr">{item.dateRange.endDate}</bdi>)
+                        </span>
                       )}
                       {item.category && (
                         <>
@@ -319,9 +322,23 @@ export const BudgetPage: React.FC = () => {
                         <>
                           <span>•</span>
                           <span className="text-[var(--color-accent)]">
-                            {item.effectiveRolloverAmount !== 0
-                              ? `${isRTL ? 'مرحل:' : 'Rollover:'} ${item.effectiveRolloverAmount > 0 ? '+' : ''}${formatCurrencyAmount(item.effectiveRolloverAmount, settings.mainCurrency, { decimalPlaces: settings.decimalPlaces, digitFormat: settings.digitFormat, language: settings.language })}`
-                              : isRTL ? 'ترحيل نشط' : 'Rollover'}
+                            {item.effectiveRolloverAmount !== 0 ? (
+                              <>
+                                {isRTL ? 'مرحل:' : 'Rollover:'}{' '}
+                                <bdi dir="ltr" className="num-tabular">
+                                  {item.effectiveRolloverAmount > 0 ? '+' : ''}
+                                  {formatCurrencyAmount(item.effectiveRolloverAmount, settings.mainCurrency, {
+                                    decimalPlaces: settings.decimalPlaces,
+                                    digitFormat: settings.digitFormat,
+                                    language: settings.language,
+                                  })}
+                                </bdi>
+                              </>
+                            ) : isRTL ? (
+                              'ترحيل نشط'
+                            ) : (
+                              'Rollover'
+                            )}
                           </span>
                         </>
                       )}
@@ -351,7 +368,7 @@ export const BudgetPage: React.FC = () => {
               <div className="space-y-1.5">
                 <div className="w-full h-2 rounded-full bg-[var(--color-line)]/60 overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all duration-300 ${
+                    className={`h-full rounded-full transition-[width] duration-300 ${
                       item.isExceeded
                         ? 'bg-[var(--color-expense)]'
                         : item.isWarning
@@ -379,7 +396,8 @@ export const BudgetPage: React.FC = () => {
                     />
                   </div>
 
-                  <span
+                  <bdi
+                    dir="ltr"
                     className={`font-bold ${
                       item.isExceeded
                         ? 'text-[var(--color-expense)]'
@@ -389,7 +407,7 @@ export const BudgetPage: React.FC = () => {
                     }`}
                   >
                     {item.percentage}%
-                  </span>
+                  </bdi>
                 </div>
               </div>
             </div>
@@ -469,7 +487,7 @@ export const BudgetPage: React.FC = () => {
                     {t('category')} ({isRTL ? 'اختياري' : 'Optional'})
                   </label>
                   {!isPro && (
-                    <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-[var(--color-accent)]/15 text-[var(--color-accent)] flex items-center gap-0.5">
+                    <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-[var(--color-accent)]/15 text-[var(--color-accent)] flex items-center gap-0.5">
                       <Crown className="w-2.5 h-2.5" />
                       <bdi dir="ltr">PRO</bdi>
                     </span>
@@ -489,7 +507,7 @@ export const BudgetPage: React.FC = () => {
                   <option value="">{isRTL ? 'عام (كل التصنيفات)' : 'Overall (All categories)'}</option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {isRTL ? c.nameAr : c.nameEn} {!isPro ? '🔒 PRO' : ''}
+                      {isRTL ? c.nameAr : c.nameEn} {!isPro ? ' (PRO)' : ''}
                     </option>
                   ))}
                 </select>
@@ -501,7 +519,7 @@ export const BudgetPage: React.FC = () => {
                   <span className="block text-xs font-semibold text-[var(--color-ink)]">
                     {t('rolloverRemaining')}
                   </span>
-                  <span className="text-[10px] text-[var(--color-muted)]">
+                  <span className="text-xs text-[var(--color-muted)]">
                     {isRTL ? 'ترحيل الفائض أو العجز للشهر التالي' : 'Roll surplus/deficit to next month'}
                   </span>
                 </div>

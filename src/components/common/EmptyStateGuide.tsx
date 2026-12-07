@@ -67,7 +67,7 @@ export const EmptyStateGuide: React.FC<EmptyStateGuideProps> = ({
 
         {resolvedTips.length > 0 && (
           <div className="w-full rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] p-3.5 text-start space-y-2">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--color-ink)]">
+            <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-ink)]">
               <span className="w-6 h-6 rounded-lg bg-[var(--color-gold-soft)] text-[var(--color-gold-text)] flex items-center justify-center shrink-0">
                 <Lightbulb className="w-3.5 h-3.5" />
               </span>
@@ -79,7 +79,7 @@ export const EmptyStateGuide: React.FC<EmptyStateGuideProps> = ({
               {resolvedTips.map((tip, idx) => (
                 <li
                   key={idx}
-                  className="flex items-start gap-2 text-[11px] leading-relaxed text-[var(--color-muted)]"
+                  className="flex items-start gap-2 text-xs leading-relaxed text-[var(--color-muted)]"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-accent)] shrink-0 mt-0.5" />
                   <span>{tip}</span>
@@ -95,7 +95,7 @@ export const EmptyStateGuide: React.FC<EmptyStateGuideProps> = ({
             onClick={onAction}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[var(--color-accent)] hover:opacity-90 text-[var(--color-on-accent)] font-semibold rounded-xl text-xs transition min-h-[44px]"
           >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
+            <Plus className="w-4 h-4" />
             <span>{actionLabel}</span>
           </button>
         )}
@@ -110,7 +110,7 @@ export const EmptyStateGuide: React.FC<EmptyStateGuideProps> = ({
       dir={isRTL ? 'rtl' : 'ltr'}
       className={`rounded-2xl bg-[var(--color-bg)] border border-[var(--color-line)] p-3.5 text-start space-y-2.5 ${className}`}
     >
-      <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--color-ink)]">
+      <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-ink)]">
         <span className="w-6 h-6 rounded-lg bg-[var(--color-gold-soft)] text-[var(--color-gold-text)] flex items-center justify-center shrink-0">
           <Lightbulb className="w-3.5 h-3.5" />
         </span>
@@ -121,7 +121,7 @@ export const EmptyStateGuide: React.FC<EmptyStateGuideProps> = ({
         {resolvedTips.map((tip, idx) => (
           <li
             key={idx}
-            className="flex items-start gap-2 text-[11px] leading-relaxed text-[var(--color-muted)]"
+            className="flex items-start gap-2 text-xs leading-relaxed text-[var(--color-muted)]"
           >
             <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-accent)] shrink-0 mt-0.5" />
             <span>{tip}</span>

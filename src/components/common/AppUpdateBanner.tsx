@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { RefreshCw, Sparkles, X } from 'lucide-react';
+import { RefreshCw, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
   AppUpdateState,
@@ -29,7 +29,7 @@ export const AppUpdateBanner: React.FC = () => {
       className="sticky top-0 z-50 w-full bg-[var(--color-accent)] text-[var(--color-on-accent)] px-3 py-2 border-b border-black/10 shadow-sm flex items-center justify-between gap-2"
     >
       <div className="flex items-center gap-2 min-w-0">
-        <Sparkles className="w-4 h-4 shrink-0" />
+        <RefreshCw className="w-4 h-4 shrink-0" />
         <span className="text-xs font-semibold truncate">
           {updateState.isUpdating
             ? isRTL

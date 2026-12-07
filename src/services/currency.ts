@@ -70,7 +70,7 @@ export const CURRENCIES: Currency[] = [
   { code: 'XOF', nameAr: 'فرنك غرب أفريقي', nameEn: 'West African CFA Franc', symbol: 'CFA', flag: '🇸🇳', rateToUSD: 615.0 },
   { code: 'XAF', nameAr: 'فرنك وسط أفريقي', nameEn: 'Central African CFA Franc', symbol: 'FCFA', flag: '🇨🇲', rateToUSD: 615.0 },
 
-  // Additional 100+ global currencies to reach 150+ full coverage
+  // Additional global currencies to reach full coverage
   { code: 'AFN', nameAr: 'أفغاني أفغانستان', nameEn: 'Afghan Afghani', symbol: '؋', flag: '🇦🇫', rateToUSD: 67.5 },
   { code: 'ALL', nameAr: 'ليك ألباني', nameEn: 'Albanian Lek', symbol: 'L', flag: '🇦🇱', rateToUSD: 93.0 },
   { code: 'AMD', nameAr: 'درام أرميني', nameEn: 'Armenian Dram', symbol: '֏', flag: '🇦🇲', rateToUSD: 387.0 },

@@ -219,7 +219,7 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
             <BackIcon className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="font-title text-base font-bold text-[var(--color-ink)] leading-tight">
+            <h1 className="font-title text-base font-bold text-[var(--color-ink)] leading-snug">
               {wallet.name}
             </h1>
             <span className="text-xs text-[var(--color-muted)] font-mono">{wallet.currency}</span>
@@ -253,7 +253,7 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
       <div className="p-4 space-y-4">
         {/* Wallet Hero Balance Card (Credit Card Style) */}
         <div
-          className="rounded-2xl p-5 border border-white/15 text-white shadow-[0_12px_28px_-10px_rgba(8,22,21,0.42)] relative overflow-hidden"
+          className="rounded-2xl p-5 border border-white/15 text-white shadow-md relative overflow-hidden"
           style={{
             background: `linear-gradient(135deg, ${
               wallet.color?.startsWith('#') ? wallet.color : '#0E5E58'
@@ -266,11 +266,11 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
             <span className="text-xs opacity-80 block mb-1">
               {isRTL ? 'رصيد المحفظة الحالي' : 'Current Wallet Balance'}
             </span>
-            <div className="text-3xl font-bold tracking-tight mb-4">
+            <div className="text-3xl font-bold mb-4">
               <MoneyText
                 amount={wallet.balance}
                 currency={wallet.currency}
-                className="text-3xl font-bold text-white tracking-tight"
+                className="text-3xl font-bold text-white"
               />
             </div>
 
@@ -280,7 +280,7 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
                   <TrendingUp className="w-3.5 h-3.5 text-white" />
                 </div>
                 <div>
-                  <span className="block opacity-75 text-[11px]">{isRTL ? 'الدخل' : 'Income'}</span>
+                  <span className="block opacity-75 text-xs">{isRTL ? 'الدخل' : 'Income'}</span>
                   <MoneyText
                     amount={stats.income}
                     currency={wallet.currency}
@@ -294,7 +294,7 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
                   <TrendingDown className="w-3.5 h-3.5 text-white" />
                 </div>
                 <div>
-                  <span className="block opacity-75 text-[11px]">{isRTL ? 'المصروفات' : 'Expenses'}</span>
+                  <span className="block opacity-75 text-xs">{isRTL ? 'المصروفات' : 'Expenses'}</span>
                   <MoneyText
                     amount={stats.expense}
                     currency={wallet.currency}
@@ -336,14 +336,14 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
                             currency={wallet.currency}
                             className="text-xs text-[var(--color-muted)]"
                           />
-                          <span className="text-[10px] text-[var(--color-muted)] font-mono">
+                          <span className="text-[11px] text-[var(--color-muted)] font-mono">
                             ({pct.toFixed(0)}%)
                           </span>
                         </div>
                       </div>
                       <div className="w-full h-1.5 bg-[var(--color-bg)] border border-[var(--color-line)] rounded-full overflow-hidden">
                         <div
-                          className="h-full rounded-full transition-all duration-300"
+                          className="h-full rounded-full transition-[width] duration-300"
                           style={{ width: `${pct}%`, backgroundColor: item.color }}
                         />
                       </div>
@@ -546,14 +546,14 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
                           {catName}
                         </span>
                         {tx.contact && (
-                          <span className="text-[10px] text-[var(--color-muted)] bg-[var(--color-bg)] px-1.5 py-0.5 rounded border border-[var(--color-line)] truncate">
+                          <span className="text-xs text-[var(--color-muted)] bg-[var(--color-bg)] px-1.5 py-0.5 rounded border border-[var(--color-line)] truncate">
                             {tx.contact}
                           </span>
                         )}
                       </div>
 
                       {/* Notes / Date */}
-                      <div className="flex items-center gap-2 text-[11px] text-[var(--color-muted)]">
+                      <div className="flex items-center gap-2 text-xs text-[var(--color-muted)]">
                         <span>{tx.date}</span>
                         {tx.notes && <span className="truncate max-w-[150px]">• {tx.notes}</span>}
                       </div>
@@ -572,7 +572,7 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
                         className="text-sm font-bold block"
                       />
                       {tx.type === 'transfer' && tx.transferFee && tx.transferFee > 0 && (
-                        <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-[var(--color-bg)] border border-[var(--color-line)] text-[10px] text-[var(--color-muted)] num-tabular">
+                        <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-[var(--color-bg)] border border-[var(--color-line)] text-xs text-[var(--color-muted)] num-tabular">
                           {isRTL ? `+ ${tx.transferFee} ${tx.currency} رسوم` : `+ ${tx.transferFee} ${tx.currency} fee`}
                         </span>
                       )}
@@ -592,9 +592,7 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
                       {isMenuOpen && (
                         <div
                           onClick={(e) => e.stopPropagation()}
-                          className={`absolute end-0 top-full mt-1 z-50 w-36 py-1 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl shadow-lg text-xs animate-in fade-in zoom-in-95 duration-200 ${
-                            isRTL ? 'text-right' : 'text-left'
-                          }`}
+                          className="absolute end-0 top-full mt-1 z-50 w-36 py-1 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl shadow-lg text-xs raseedi-modal-enter text-start"
                         >
                           <button
                             onClick={() => {
@@ -669,7 +667,7 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
                   className="w-full p-2.5 rounded-lg border border-[var(--color-line)] hover:bg-[var(--color-bg)] text-xs text-start flex items-center justify-between min-h-[44px]"
                 >
                   <span className="font-medium text-[var(--color-ink)]">{w.name}</span>
-                  <span className="text-[11px] text-[var(--color-muted)]">{w.currency}</span>
+                  <span className="text-[11px] text-[var(--color-muted)] font-mono">{w.currency}</span>
                 </button>
               ))}
             </div>

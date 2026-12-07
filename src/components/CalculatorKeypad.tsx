@@ -54,7 +54,7 @@ export const CalculatorKeypad: React.FC<CalculatorKeypadProps> = ({
         </button>
 
         <div className="text-right">
-          <div className="text-xl font-bold text-[var(--color-ink)] font-mono tracking-tight">
+          <div className="text-xl font-bold text-[var(--color-ink)] font-mono">
             {formattedDisplay}
           </div>
           {expression && (expression.includes('+') || expression.includes('−') || expression.includes('×') || expression.includes('÷')) && (
@@ -71,28 +71,28 @@ export const CalculatorKeypad: React.FC<CalculatorKeypadProps> = ({
         <button
           type="button"
           onClick={() => handleKeyPress('(')}
-          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] font-bold active:scale-95 transition"
+          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] font-bold transition-colors"
         >
           (
         </button>
         <button
           type="button"
           onClick={() => handleKeyPress(')')}
-          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] font-bold active:scale-95 transition"
+          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] font-bold transition-colors"
         >
           )
         </button>
         <button
           type="button"
           onClick={() => handleKeyPress('C')}
-          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-expense)] font-bold active:scale-95 transition"
+          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-expense)] font-bold transition-colors"
         >
           C
         </button>
         <button
           type="button"
           onClick={() => handleKeyPress('÷')}
-          className="h-11 rounded-lg bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/30 text-[var(--color-accent)] font-bold hover:bg-[var(--color-accent)]/20 active:scale-95 transition text-lg"
+          className="h-11 rounded-lg bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/30 text-[var(--color-accent)] font-bold hover:bg-[var(--color-accent)]/20 transition-colors text-lg"
         >
           ÷
         </button>
@@ -101,28 +101,28 @@ export const CalculatorKeypad: React.FC<CalculatorKeypadProps> = ({
         <button
           type="button"
           onClick={() => handleKeyPress('7')}
-          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] active:scale-95 transition"
+          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] transition-colors"
         >
           7
         </button>
         <button
           type="button"
           onClick={() => handleKeyPress('8')}
-          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] active:scale-95 transition"
+          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] transition-colors"
         >
           8
         </button>
         <button
           type="button"
           onClick={() => handleKeyPress('9')}
-          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] active:scale-95 transition"
+          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] transition-colors"
         >
           9
         </button>
         <button
           type="button"
           onClick={() => handleKeyPress('×')}
-          className="h-11 rounded-lg bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/30 text-[var(--color-accent)] font-bold hover:bg-[var(--color-accent)]/20 active:scale-95 transition text-lg"
+          className="h-11 rounded-lg bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/30 text-[var(--color-accent)] font-bold hover:bg-[var(--color-accent)]/20 transition-colors text-lg"
         >
           ×
         </button>
@@ -131,28 +131,28 @@ export const CalculatorKeypad: React.FC<CalculatorKeypadProps> = ({
         <button
           type="button"
           onClick={() => handleKeyPress('4')}
-          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] active:scale-95 transition"
+          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] transition-colors"
         >
           4
         </button>
         <button
           type="button"
           onClick={() => handleKeyPress('5')}
-          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] active:scale-95 transition"
+          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] transition-colors"
         >
           5
         </button>
         <button
           type="button"
           onClick={() => handleKeyPress('6')}
-          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] active:scale-95 transition"
+          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] transition-colors"
         >
           6
         </button>
         <button
           type="button"
           onClick={() => handleKeyPress('−')}
-          className="h-11 rounded-lg bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/30 text-[var(--color-accent)] font-bold hover:bg-[var(--color-accent)]/20 active:scale-95 transition text-lg"
+          className="h-11 rounded-lg bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/30 text-[var(--color-accent)] font-bold hover:bg-[var(--color-accent)]/20 transition-colors text-lg"
         >
           −
         </button>
@@ -161,28 +161,28 @@ export const CalculatorKeypad: React.FC<CalculatorKeypadProps> = ({
         <button
           type="button"
           onClick={() => handleKeyPress('1')}
-          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] active:scale-95 transition"
+          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] transition-colors"
         >
           1
         </button>
         <button
           type="button"
           onClick={() => handleKeyPress('2')}
-          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] active:scale-95 transition"
+          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] transition-colors"
         >
           2
         </button>
         <button
           type="button"
           onClick={() => handleKeyPress('3')}
-          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] active:scale-95 transition"
+          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] transition-colors"
         >
           3
         </button>
         <button
           type="button"
           onClick={() => handleKeyPress('+')}
-          className="h-11 rounded-lg bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/30 text-[var(--color-accent)] font-bold hover:bg-[var(--color-accent)]/20 active:scale-95 transition text-lg"
+          className="h-11 rounded-lg bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/30 text-[var(--color-accent)] font-bold hover:bg-[var(--color-accent)]/20 transition-colors text-lg"
         >
           +
         </button>
@@ -191,21 +191,21 @@ export const CalculatorKeypad: React.FC<CalculatorKeypadProps> = ({
         <button
           type="button"
           onClick={() => handleKeyPress('.')}
-          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] active:scale-95 transition"
+          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] transition-colors"
         >
           .
         </button>
         <button
           type="button"
           onClick={() => handleKeyPress('0')}
-          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] active:scale-95 transition"
+          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] font-bold text-lg hover:bg-[var(--color-surface)] transition-colors"
         >
           0
         </button>
         <button
           type="button"
           onClick={() => handleKeyPress('⌫')}
-          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] active:scale-95 transition flex items-center justify-center"
+          className="h-11 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] transition-colors flex items-center justify-center"
           aria-label="Backspace"
         >
           <Delete className="w-5 h-5" />
@@ -216,10 +216,10 @@ export const CalculatorKeypad: React.FC<CalculatorKeypadProps> = ({
             handleKeyPress('=');
             if (onDone) onDone();
           }}
-          className="h-11 rounded-lg bg-[var(--color-accent)] hover:opacity-90 text-[var(--color-on-accent)] font-bold active:scale-95 transition flex items-center justify-center shadow-xs"
+          className="h-11 rounded-lg bg-[var(--color-accent)] hover:opacity-90 text-[var(--color-on-accent)] font-bold transition-colors flex items-center justify-center shadow-xs"
           aria-label="Calculate / Done"
         >
-          <Check className="w-5 h-5 stroke-[3]" />
+          <Check className="w-5 h-5" />
         </button>
       </div>
     </div>

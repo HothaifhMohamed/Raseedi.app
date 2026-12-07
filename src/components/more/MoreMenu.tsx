@@ -12,7 +12,7 @@ import {
   Target,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
+  Bell,
   Crown,
   X,
   ShieldCheck,
@@ -246,14 +246,14 @@ export const MoreMenu: React.FC = () => {
           data-testid="more-workspace-switcher-btn"
           aria-expanded={isWorkspaceModalOpen}
           onClick={() => setIsWorkspaceModalOpen(true)}
-          className="w-full p-3.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-accent)]/60 shadow-xs transition-all duration-200 flex items-center justify-between gap-3 text-start min-h-[54px]"
+          className="w-full p-3.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-accent)]/60 shadow-xs transition-colors duration-200 flex items-center justify-between gap-3 text-start min-h-[54px]"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-[var(--color-accent)]/12 text-[var(--color-accent)] flex items-center justify-center shrink-0">
               {isOrgWorkspace ? <Building2 className="w-4 h-4" /> : <User className="w-4 h-4" />}
             </div>
             <div className="min-w-0">
-              <div className="text-[10px] font-semibold text-[var(--color-muted)] uppercase tracking-wider">
+              <div className="text-xs font-medium text-[var(--color-muted)]">
                 {t('switchWorkspace')}
               </div>
               <div className="text-xs font-bold text-[var(--color-ink)] truncate mt-0.5">
@@ -273,7 +273,7 @@ export const MoreMenu: React.FC = () => {
         <div
           onClick={() => openAdminPanel()}
           data-testid="more-admin-hero-card"
-          className="cursor-pointer p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-accent)]/40 shadow-sm hover:border-[var(--color-accent)] transition-all flex items-center justify-between gap-3"
+          className="cursor-pointer p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-accent)]/40 shadow-sm hover:border-[var(--color-accent)] transition-colors flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-3 min-w-0">
             <KeyRound className="w-5 h-5 text-[var(--color-accent)] shrink-0" />
@@ -282,7 +282,7 @@ export const MoreMenu: React.FC = () => {
                 <h2 className="font-title text-sm font-bold text-[var(--color-ink)]">
                   {isRTL ? 'لوحة إدارة الاشتراكات' : 'Admin Subscriptions Panel'}
                 </h2>
-                <span className="text-[10px] px-1.5 py-0.2 rounded font-semibold bg-[var(--color-income)]/15 text-[var(--color-income)]">
+                <span className="text-xs px-1.5 py-0.5 rounded font-semibold bg-[var(--color-income)]/15 text-[var(--color-income)]">
                   {isRTL ? 'إدارة' : 'Admin'}
                 </span>
               </div>
@@ -305,13 +305,13 @@ export const MoreMenu: React.FC = () => {
         <div
           onClick={() => setIsUpgradeModalOpen(true)}
           data-testid="more-subscription-hero-card"
-          className="cursor-pointer p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] shadow-sm hover:border-[var(--color-accent)] transition-all flex items-center justify-between gap-3"
+          className="cursor-pointer p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] shadow-sm hover:border-[var(--color-accent)] transition-colors flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-3 min-w-0">
             {isPro ? (
               <Crown className="w-5 h-5 text-[var(--color-accent)] shrink-0" />
             ) : (
-              <Sparkles className="w-5 h-5 text-[var(--color-accent)] shrink-0" />
+              <Crown className="w-5 h-5 text-[var(--color-accent)] shrink-0" />
             )}
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -341,12 +341,12 @@ export const MoreMenu: React.FC = () => {
                   )}
                 </h2>
                 {!isPro && (
-                  <span className="text-[10px] px-1.5 py-0.2 rounded font-semibold bg-[var(--color-accent)]/15 text-[var(--color-accent)]">
+                  <span className="text-xs px-1.5 py-0.5 rounded font-semibold bg-[var(--color-accent)]/15 text-[var(--color-accent)]">
                     {isRTL ? 'مميز' : 'PRO'}
                   </span>
                 )}
                 {subscriptionSummary.isExpiringSoon && subscriptionSummary.daysRemaining !== null && (
-                  <span className="text-[10px] px-1.5 py-0.2 rounded font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                  <span className="text-xs px-1.5 py-0.5 rounded font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300">
                     {isRTL
                       ? `متبقي ${subscriptionSummary.daysRemaining} أيام`
                       : `${subscriptionSummary.daysRemaining}d left`}
@@ -449,7 +449,7 @@ export const MoreMenu: React.FC = () => {
                   <div className="font-semibold text-[var(--color-ink)] flex items-center gap-2">
                     <span>{t('approvalsQueue')}</span>
                     {pendingApprovalsCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-[var(--color-warning)]/20 text-[var(--color-warning-text)] text-[10px] font-bold num-tabular">
+                      <span className="px-1.5 py-0.5 rounded bg-[var(--color-warning)]/20 text-[var(--color-warning-text)] text-[10px] font-bold num-tabular">
                         {pendingApprovalsCount}
                       </span>
                     )}
@@ -559,10 +559,10 @@ export const MoreMenu: React.FC = () => {
                 <div className="text-[11px] text-[var(--color-muted)]">
                   {isRTL ? (
                     <>
-                      150+ عملة وأسعار حية (الرئيسية: <bdi dir="ltr">{settings.mainCurrency}</bdi>)
+                      146 عملة وأسعار حية (الرئيسية: <bdi dir="ltr">{settings.mainCurrency}</bdi>)
                     </>
                   ) : (
-                    `150+ currencies & live rates (${settings.mainCurrency})`
+                    `146 currencies & live rates (${settings.mainCurrency})`
                   )}
                 </div>
               </div>
@@ -822,7 +822,7 @@ export const MoreMenu: React.FC = () => {
             className="w-full p-3.5 flex items-center justify-between text-xs hover:bg-[var(--color-bg)] transition-colors text-start min-h-[44px]"
           >
             <div className="flex items-center gap-3">
-              <Sparkles className="w-5 h-5 text-[var(--color-gold-text)] shrink-0" />
+              <Bell className="w-5 h-5 text-[var(--color-gold-text)] shrink-0" />
               <div>
                 <div className="font-semibold text-[var(--color-ink)]">
                   {isRTL ? 'ما الجديد في رَصِيدِي' : "What's New"}
@@ -1220,7 +1220,7 @@ export const MoreMenu: React.FC = () => {
                   >
                     <div>
                       <span className="font-bold text-[var(--color-ink)]">#{g.name}</span>
-                      <span className="text-[10px] text-[var(--color-muted)] block">
+                      <span className="text-xs text-[var(--color-muted)] block">
                         {g.count} {isRTL ? 'معاملة مسجلة' : 'transactions'}
                       </span>
                     </div>
@@ -1279,7 +1279,7 @@ export const MoreMenu: React.FC = () => {
                   >
                     <div>
                       <span className="font-bold text-[var(--color-ink)]">{c.name}</span>
-                      <span className="text-[10px] text-[var(--color-muted)] block">
+                      <span className="text-xs text-[var(--color-muted)] block">
                         {c.count} {isRTL ? 'معاملة مرتبطة' : 'transactions linked'}
                       </span>
                     </div>
@@ -1342,7 +1342,7 @@ export const MoreMenu: React.FC = () => {
                         {tx.amount} {tx.currency}
                       </span>
                     </div>
-                    <div className="text-[10px] text-[var(--color-muted)]">
+                    <div className="text-xs text-[var(--color-muted)]">
                       {isRTL ? 'تتكرر:' : 'Repeats:'} {tx.recurrenceRule?.frequency} • {isRTL ? 'الموعد القادم:' : 'Next due:'} {tx.recurrenceRule?.nextDueDate}
                     </div>
                   </div>

@@ -7,7 +7,6 @@ import {
   Trash2,
   Edit2,
   Coins,
-  Sparkles,
   Wallet as WalletIcon,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -418,7 +417,7 @@ export const MoneyCirclesModal: React.FC<MoneyCirclesModalProps> = ({ isOpen, on
                     </div>
                     <div className="w-full h-2 rounded-full bg-[var(--color-line)]/60 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[var(--color-accent)] transition-all"
+                        className="h-full rounded-full bg-[var(--color-accent)] transition-[width] duration-300"
                         style={{ width: `${summary.progressPct}%` }}
                       />
                     </div>
@@ -444,7 +443,7 @@ export const MoneyCirclesModal: React.FC<MoneyCirclesModalProps> = ({ isOpen, on
                           title={isMyTurn ? (isRTL ? 'شهر دورك للقبض' : 'Your payout month') : undefined}
                         >
                           <span>{isRTL ? `ش${m}` : `M${m}`}</span>
-                          {isMyTurn && !isPaid && <Sparkles className="w-3 h-3" />}
+                          {isMyTurn && !isPaid && <Coins className="w-3 h-3" />}
                         </button>
                       );
                     })}

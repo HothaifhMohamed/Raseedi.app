@@ -42,7 +42,7 @@ export const ToastNotification: React.FC = () => {
       role="alert"
       aria-live="assertive"
       dir={isRTL ? 'rtl' : 'ltr'}
-      className={`fixed top-16 inset-x-4 z-[80] mx-auto max-w-md flex items-start gap-2.5 p-3.5 border rounded-xl shadow-xl animate-in fade-in duration-150 ${styles}`}
+      className={`fixed top-16 inset-x-4 z-[80] mx-auto max-w-md flex items-start gap-2.5 p-3.5 border rounded-xl shadow-xl raseedi-modal-enter ${styles}`}
     >
       <Icon className={`w-4.5 h-4.5 shrink-0 mt-0.5 ${iconColor}`} />
       <p className="flex-1 text-xs font-medium leading-relaxed text-[var(--color-ink)]">

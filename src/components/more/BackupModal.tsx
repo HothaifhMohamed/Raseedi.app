@@ -1148,7 +1148,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
               className="w-full h-2.5 rounded-full bg-[var(--color-surface)] border border-[var(--color-line)] overflow-hidden"
             >
               <div
-                className={`h-full rounded-full transition-all duration-200 ${
+                className={`h-full rounded-full transition-[width] duration-200 ${
                   importProgress.active ? 'bg-[var(--color-accent)]' : 'bg-[var(--color-income)]'
                 }`}
                 style={{ width: `${importProgress.percent}%` }}
@@ -1242,13 +1242,13 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                       : `Background Cloud Sync: ${backgroundImportSync.processed.toLocaleString('en-US')} / ${backgroundImportSync.total.toLocaleString('en-US')}`
                     : backgroundImportSync.status === 'synced'
                     ? isRTL
-                      ? `اكتملت مزامنة ${backgroundImportSync.total.toLocaleString('en-US')} معاملة مع السحابة!`
-                      : `Synced ${backgroundImportSync.total.toLocaleString('en-US')} transactions to Cloud!`
+                      ? `اكتملت مزامنة ${backgroundImportSync.total.toLocaleString('en-US')} معاملة مع السحابة`
+                      : `Synced ${backgroundImportSync.total.toLocaleString('en-US')} transactions to Cloud`
                     : backgroundImportSync.error ||
                       (isRTL ? 'تعذرت المزامنة مع السحابة.' : 'Cloud sync failed.')}
                 </span>
               </div>
-              <span className="text-xs font-extrabold text-[var(--color-accent)] num-tabular shrink-0">
+              <span className="text-xs font-bold text-[var(--color-accent)] num-tabular shrink-0">
                 {backgroundImportSync.percent}%
               </span>
             </div>
@@ -1257,7 +1257,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
               <>
                 <div className="w-full h-2 rounded-full bg-[var(--color-surface)] border border-[var(--color-line)] overflow-hidden">
                   <div
-                    className="h-full bg-[var(--color-accent)] transition-all duration-300 ease-out rounded-full"
+                    className="h-full bg-[var(--color-accent)] transition-[width] duration-300 ease-out rounded-full"
                     style={{ width: `${Math.max(4, Math.min(100, backgroundImportSync.percent))}%` }}
                   />
                 </div>
@@ -2150,8 +2150,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                   {/* Smart Parsing Rules Notice */}
                   <div className="p-2.5 rounded-xl bg-[var(--color-accent)]/8 border border-[var(--color-accent)]/25 text-[11px] text-[var(--color-ink)] leading-relaxed">
                     {isRTL
-                      ? 'استيراد ذكي تلقائي: المبلغ الموجب يُسجل كـ «دخل»، والسالب كـ «مصروف»، ووجود «إلى المحفظة» يُسجل كـ «تحويل». تُنشأ المحافظ والتصنيفات غير الموجودة تلقائياً.'
-                      : 'Smart import: Positive amounts = Income, negative = Expense, populated "To Wallet" = Transfer. Missing wallets (starting at 0) & categories are created automatically.'}
+                      ? 'استيراد تلقائي: المبلغ الموجب يُسجل كـ «دخل»، والسالب كـ «مصروف»، ووجود «إلى المحفظة» يُسجل كـ «تحويل». تُنشأ المحافظ والتصنيفات غير الموجودة تلقائياً.'
+                      : 'Auto import: Positive amounts = Income, negative = Expense, populated "To Wallet" = Transfer. Missing wallets (starting at 0) & categories are created automatically.'}
                   </div>
 
                   {/* Column Mapping Selectors */}

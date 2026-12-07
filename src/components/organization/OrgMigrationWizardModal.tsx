@@ -402,7 +402,7 @@ export const OrgMigrationWizardModal: React.FC = () => {
             </div>
             <div className="w-full h-2 rounded-full bg-[var(--color-surface)] overflow-hidden">
               <div
-                className="h-full bg-[var(--color-accent)] transition-all duration-200"
+                className="h-full bg-[var(--color-accent)] transition-[width] duration-200"
                 style={{
                   width: `${
                     progress.total > 0 ? Math.min(100, Math.round((progress.done / progress.total) * 100)) : 15

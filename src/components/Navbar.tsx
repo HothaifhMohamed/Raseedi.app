@@ -8,7 +8,8 @@ import {
   Sun,
   Moon,
   ChevronDown,
-  Sparkles,
+  Crown,
+  Coins,
   Bell,
   Building2,
   User,
@@ -323,7 +324,7 @@ export const Navbar: React.FC = () => {
     <>
       <header
         ref={headerRef}
-        className="sticky top-0 z-30 w-full bg-[var(--color-bg)]/85 backdrop-blur-lg border-b border-[var(--color-line)]/80 px-3 sm:px-4 py-2 flex items-center justify-between gap-2 transition-all duration-300"
+        className="sticky top-0 z-30 w-full bg-[var(--color-bg)]/85 backdrop-blur-lg border-b border-[var(--color-line)]/80 px-3 sm:px-4 py-2 flex items-center justify-between gap-2 transition-colors duration-200"
         dir={isRTL ? 'rtl' : 'ltr'}
       >
         {/* Left / Start: Brand Logo + Desktop Title + Smart Truncated Workspace Badge */}
@@ -346,7 +347,7 @@ export const Navbar: React.FC = () => {
                 ? activeOrganization.name
                 : t('personalWorkspace')
             }
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all duration-300 min-h-[36px] max-w-[138px] sm:max-w-[175px] min-w-0 ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors duration-200 min-h-[36px] max-w-[138px] sm:max-w-[175px] min-w-0 ${
               isWorkspaceModalOpen
                 ? 'bg-[var(--color-accent)]/15 border-[var(--color-accent)] text-[var(--color-accent)] shadow-sm'
                 : 'bg-[var(--color-accent)]/10 hover:bg-[var(--color-accent)]/15 border-[var(--color-accent)]/25 text-[var(--color-ink)]'
@@ -403,7 +404,7 @@ export const Navbar: React.FC = () => {
           >
             <Bell className="w-4 h-4" />
             {unreadNotificationsCount > 0 && (
-              <span className="absolute -top-1 -end-1 min-w-[16px] h-4 px-1 rounded-full bg-[var(--color-expense)] text-white text-[10px] font-bold flex items-center justify-center leading-none">
+              <span className="absolute -top-1 -end-1 min-w-[16px] h-4 px-1 rounded-full bg-[var(--color-expense)] text-white text-[11px] font-bold flex items-center justify-center num-tabular">
                 {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
               </span>
             )}
@@ -434,7 +435,7 @@ export const Navbar: React.FC = () => {
             title={t('mainCurrency')}
             aria-label={t('mainCurrency')}
           >
-            <span className="text-sm leading-none">{currentCurrency.flag}</span>
+            <Coins className="w-3.5 h-3.5 text-[var(--color-muted)]" />
             <span className="font-mono text-[var(--color-accent)] font-bold">
               {currentCurrency.code}
             </span>
@@ -479,7 +480,7 @@ export const Navbar: React.FC = () => {
           <div
             data-testid="navbar-dropdown-backdrop"
             aria-hidden="true"
-            className="fixed inset-0 z-40 bg-black/25 backdrop-blur-[1px] transition-opacity duration-200 animate-in fade-in"
+            className="fixed inset-0 z-40 bg-black/25 backdrop-blur-[1px] transition-opacity duration-200"
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.preventDefault();
@@ -500,7 +501,7 @@ export const Navbar: React.FC = () => {
                 <div
                   data-testid="navbar-notifications-dropdown"
                   onClick={(e) => e.stopPropagation()}
-                  className="pointer-events-auto w-full max-w-sm sm:w-80 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl shadow-xl overflow-hidden transition-all duration-200 animate-in fade-in zoom-in-95"
+                  className="pointer-events-auto w-full max-w-sm sm:w-80 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl shadow-xl overflow-hidden transition-colors duration-200 raseedi-modal-enter"
                 >
                   <div className="px-3 py-2.5 border-b border-[var(--color-line)] flex items-center justify-between bg-[var(--color-surface-subtle)]">
                     <span className="text-xs font-bold text-[var(--color-ink)]">
@@ -605,7 +606,7 @@ export const Navbar: React.FC = () => {
                                 <span className="w-2 h-2 rounded-full bg-[var(--color-accent)] shrink-0" />
                               )}
                             </div>
-                            <p className="text-[11px] text-[var(--color-muted)] mt-0.5 leading-snug">
+                            <p className="text-xs text-[var(--color-muted)] mt-0.5 leading-snug">
                               {isRTL ? item.messageAr : item.messageEn}
                             </p>
                           </div>
@@ -621,7 +622,7 @@ export const Navbar: React.FC = () => {
                 <div
                   data-testid="navbar-overflow-dropdown"
                   onClick={(e) => e.stopPropagation()}
-                  className="pointer-events-auto w-64 sm:w-72 max-h-[calc(100vh-84px)] overflow-y-auto bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl shadow-xl py-1.5 divide-y divide-[var(--color-line)] transition-all duration-200 animate-in fade-in zoom-in-95"
+                  className="pointer-events-auto w-64 sm:w-72 max-h-[calc(100vh-84px)] overflow-y-auto bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl shadow-xl py-1.5 divide-y divide-[var(--color-line)] transition-colors duration-200 raseedi-modal-enter"
                 >
                   {/* Section 1: Filter & Quick Backup */}
                   <div className="py-1">
@@ -655,7 +656,7 @@ export const Navbar: React.FC = () => {
                         <span>{t('quickSave')}</span>
                       </div>
                       {hasSyncAlert && (
-                        <span className="text-[10px] font-semibold text-[var(--color-expense)]">
+                        <span className="text-xs font-semibold text-[var(--color-expense)]">
                           {isRTL ? 'خطأ' : 'Sync'}
                         </span>
                       )}
@@ -673,7 +674,7 @@ export const Navbar: React.FC = () => {
                         <Globe className="w-4 h-4 text-[var(--color-muted)]" />
                         <span>{isRTL ? 'اللغة' : 'Language'}</span>
                       </div>
-                      <span className="text-[11px] font-semibold text-[var(--color-muted)] font-mono">
+                      <span className="text-xs font-semibold text-[var(--color-muted)] font-mono">
                         {settings.language === 'ar' ? 'English' : 'عربي'}
                       </span>
                     </button>
@@ -692,7 +693,7 @@ export const Navbar: React.FC = () => {
                         )}
                         <span>{isRTL ? 'المظهر' : 'Theme'}</span>
                       </div>
-                      <span className="text-[11px] font-medium text-[var(--color-muted)]">
+                      <span className="text-xs font-medium text-[var(--color-muted)]">
                         {isEffectiveDarkTheme
                           ? isRTL
                             ? 'فاتح'
@@ -742,7 +743,7 @@ export const Navbar: React.FC = () => {
                         className="w-full px-3 py-2 text-xs flex items-center justify-between text-[var(--color-accent)] font-semibold hover:bg-[var(--color-bg)] transition-colors text-start min-h-[40px]"
                       >
                         <div className="flex items-center gap-2">
-                          <Sparkles className="w-4 h-4" />
+                          <Crown className="w-4 h-4" />
                           <span>
                             {isBusinessPro ? (
                               isRTL ? (
@@ -770,7 +771,7 @@ export const Navbar: React.FC = () => {
                           </span>
                         </div>
                         {!isPro && (
-                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-[var(--color-accent)]/15 text-[var(--color-accent)]">
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--color-accent)]/15 text-[var(--color-accent)]">
                             {isRTL ? 'مزايا' : 'New'}
                           </span>
                         )}
@@ -942,7 +943,7 @@ export const Navbar: React.FC = () => {
           data-testid="workspace-selector-backdrop"
           onClick={() => setIsWorkspaceModalOpen(false)}
           dir={isRTL ? 'rtl' : 'ltr'}
-          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div
             data-testid="workspace-selector-modal"
@@ -950,7 +951,7 @@ export const Navbar: React.FC = () => {
             aria-modal="true"
             aria-labelledby="workspace-selector-title"
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-[var(--color-surface)] border border-[var(--color-line)] rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            className="w-full sm:max-w-md bg-[var(--color-surface)] border border-[var(--color-line)] rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden raseedi-modal-enter"
           >
             {/* Mobile Bottom Sheet Handle */}
             <div className="sm:hidden flex justify-center pt-2.5 pb-1">
@@ -970,7 +971,7 @@ export const Navbar: React.FC = () => {
                   >
                     {isRTL ? 'اختر مساحة العمل' : 'Select Workspace'}
                   </h2>
-                  <p className="text-[11px] text-[var(--color-muted)] truncate">
+                  <p className="text-xs text-[var(--color-muted)] truncate">
                     {isRTL
                       ? 'بدّل بين حسابك الشخصي ومؤسساتك بضغطة واحدة'
                       : 'Switch seamlessly between personal ledger and organizations'}
@@ -998,7 +999,7 @@ export const Navbar: React.FC = () => {
                   switchWorkspace('personal');
                   setIsWorkspaceModalOpen(false);
                 }}
-                className={`w-full p-3 rounded-xl border text-start flex items-center justify-between gap-3 transition-all duration-200 min-h-[56px] ${
+                className={`w-full p-3 rounded-xl border text-start flex items-center justify-between gap-3 transition-colors duration-200 min-h-[56px] ${
                   activeWorkspace === 'personal'
                     ? 'bg-[var(--color-accent)]/10 border-[var(--color-accent)] text-[var(--color-accent)] shadow-xs'
                     : 'bg-[var(--color-surface)] border-[var(--color-line)] text-[var(--color-ink)] hover:border-[var(--color-accent)]/50'
@@ -1018,14 +1019,14 @@ export const Navbar: React.FC = () => {
                     <div className="text-xs font-bold text-[var(--color-ink)] truncate">
                       {t('personalWorkspace')}
                     </div>
-                    <div className="text-[11px] text-[var(--color-muted)] truncate mt-0.5">
+                    <div className="text-xs text-[var(--color-muted)] truncate mt-0.5">
                       {isRTL ? 'حساب شخصي مشفر ومعزول' : 'Personal encrypted ledger'}
                     </div>
                   </div>
                 </div>
                 {activeWorkspace === 'personal' && (
                   <div className="w-6 h-6 rounded-full bg-[var(--color-accent)] text-[var(--color-on-accent)] flex items-center justify-center shrink-0">
-                    <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    <Check className="w-3.5 h-3.5" />
                   </div>
                 )}
               </button>
@@ -1044,7 +1045,7 @@ export const Navbar: React.FC = () => {
                 return (
                   <div
                     key={org.id}
-                    className={`w-full rounded-xl border flex items-center justify-between gap-1 transition-all duration-200 min-h-[56px] ${
+                    className={`w-full rounded-xl border flex items-center justify-between gap-1 transition-colors duration-200 min-h-[56px] ${
                       active
                         ? 'bg-[var(--color-accent)]/10 border-[var(--color-accent)] text-[var(--color-accent)] shadow-xs'
                         : 'bg-[var(--color-surface)] border-[var(--color-line)] text-[var(--color-ink)] hover:border-[var(--color-accent)]/50'
@@ -1077,17 +1078,17 @@ export const Navbar: React.FC = () => {
                             {perm.role ? (
                               <span
                                 data-testid={active ? 'workspace-modal-role-badge' : undefined}
-                                className="px-1.5 py-0.5 rounded bg-[var(--color-accent)]/15 text-[var(--color-accent)] font-bold text-[9px] shrink-0"
+                                className="px-1.5 py-0.5 rounded bg-[var(--color-accent)]/15 text-[var(--color-accent)] font-bold text-xs shrink-0"
                               >
                                 {roleLabels[perm.role][isRTL ? 'ar' : 'en']}
                               </span>
                             ) : perm.isLocalOnly ? (
-                              <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-[9px] shrink-0">
+                              <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-xs shrink-0">
                                 {isRTL ? 'محلية' : 'Local'}
                               </span>
                             ) : null}
                           </div>
-                          <div className="text-[11px] text-[var(--color-muted)] truncate mt-0.5 flex items-center gap-1.5">
+                          <div className="text-xs text-[var(--color-muted)] truncate mt-0.5 flex items-center gap-1.5">
                             <span className="font-mono font-semibold">{org.currency}</span>
                             <span>•</span>
                             <span>{isRTL ? 'مساحة مؤسسة' : 'Enterprise'}</span>
@@ -1096,7 +1097,7 @@ export const Navbar: React.FC = () => {
                       </div>
                       {active && (
                         <div className="w-6 h-6 rounded-full bg-[var(--color-accent)] text-[var(--color-on-accent)] flex items-center justify-center shrink-0">
-                          <Check className="w-3.5 h-3.5 stroke-[3]" />
+                          <Check className="w-3.5 h-3.5" />
                         </div>
                       )}
                     </button>
@@ -1166,7 +1167,7 @@ export const Navbar: React.FC = () => {
             if (!isDeletingWorkspace) setDeleteTargetOrg(null);
           }}
           dir={isRTL ? 'rtl' : 'ltr'}
-          className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4 animate-in fade-in duration-150"
+          className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4"
         >
           <div
             data-testid="workspace-delete-confirm-modal"
@@ -1410,7 +1411,7 @@ export const Navbar: React.FC = () => {
                 </span>
               </label>
 
-              <div className="flex items-center gap-1.5 text-[10px] text-[var(--color-muted)]">
+              <div className="flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
                 <Cloud className="w-3.5 h-3.5 text-[var(--color-accent)] shrink-0" />
                 <span>
                   {isRTL
@@ -1421,7 +1422,7 @@ export const Navbar: React.FC = () => {
             </div>
 
             {createOrgError && (
-              <p className="text-[11px] text-[var(--color-expense)] font-medium">{createOrgError}</p>
+              <p className="text-xs text-[var(--color-expense)] font-medium">{createOrgError}</p>
             )}
 
             <div className="flex items-center gap-2 pt-2">
@@ -1515,7 +1516,7 @@ export const Navbar: React.FC = () => {
                 className="w-full px-3 py-2 bg-[var(--color-bg)] border border-[var(--color-line)] rounded-lg text-xs font-mono text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-accent)] min-h-[44px] disabled:opacity-60"
               />
               {joinError && (
-                <p className="text-[11px] text-[var(--color-expense)] mt-1.5">{joinError}</p>
+                <p className="text-xs text-[var(--color-expense)] mt-1.5">{joinError}</p>
               )}
             </div>
 

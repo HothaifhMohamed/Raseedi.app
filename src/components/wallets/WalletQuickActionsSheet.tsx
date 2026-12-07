@@ -83,7 +83,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
       <div
         data-testid="wallet-quick-actions-backdrop"
         aria-hidden="true"
-        className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-300"
+        className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px]"
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.preventDefault();
@@ -101,7 +101,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
           aria-labelledby="wallet-quick-actions-title"
           data-testid="wallet-quick-actions-sheet"
           onClick={(e) => e.stopPropagation()}
-          className="pointer-events-auto w-full sm:max-w-md max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[var(--color-surface)] border-t sm:border border-[var(--color-line)] shadow-2xl animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300 pb-[env(safe-area-inset-bottom)] sm:pb-0 transition-all"
+          className="pointer-events-auto w-full sm:max-w-md max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[var(--color-surface)] border-t sm:border border-[var(--color-line)] shadow-2xl raseedi-modal-enter pb-[env(safe-area-inset-bottom)] sm:pb-0"
         >
         {/* Mobile grab handle */}
         <div className="sm:hidden pt-2.5 pb-1 flex justify-center">
@@ -177,7 +177,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
             type="button"
             onClick={onClose}
             aria-label={isRTL ? 'إغلاق القائمة السريعة' : 'Close quick actions'}
-            className="min-h-[44px] min-w-[44px] rounded-xl border border-[var(--color-line)] bg-[var(--color-bg)] flex items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-ink)] transition-all duration-300 shrink-0"
+            className="min-h-[44px] min-w-[44px] rounded-xl border border-[var(--color-line)] bg-[var(--color-bg)] flex items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-ink)] transition-colors duration-200 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -190,7 +190,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
               type="button"
               data-testid="quick-action-deposit"
               onClick={() => onDeposit(wallet)}
-              className="flex items-center gap-2.5 p-3 rounded-2xl bg-[var(--color-income)]/10 hover:bg-[var(--color-income)]/16 active:scale-[0.98] border border-[var(--color-income)]/25 text-[var(--color-income)] transition-all duration-300 min-h-[60px] text-start"
+              className="flex items-center gap-2.5 p-3 rounded-2xl bg-[var(--color-income)]/10 hover:bg-[var(--color-income)]/16 active:opacity-90 border border-[var(--color-income)]/25 text-[var(--color-income)] transition-colors duration-200 min-h-[60px] text-start"
             >
               <span className="w-9 h-9 rounded-xl bg-[var(--color-income)]/15 flex items-center justify-center shrink-0">
                 <ArrowDownLeft className="w-4 h-4" />
@@ -209,7 +209,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
               type="button"
               data-testid="quick-action-withdraw"
               onClick={() => onWithdraw(wallet)}
-              className="flex items-center gap-2.5 p-3 rounded-2xl bg-[var(--color-expense)]/10 hover:bg-[var(--color-expense)]/16 active:scale-[0.98] border border-[var(--color-expense)]/25 text-[var(--color-expense)] transition-all duration-300 min-h-[60px] text-start"
+              className="flex items-center gap-2.5 p-3 rounded-2xl bg-[var(--color-expense)]/10 hover:bg-[var(--color-expense)]/16 active:opacity-90 border border-[var(--color-expense)]/25 text-[var(--color-expense)] transition-colors duration-200 min-h-[60px] text-start"
             >
               <span className="w-9 h-9 rounded-xl bg-[var(--color-expense)]/15 flex items-center justify-center shrink-0">
                 <ArrowUpRight className="w-4 h-4" />
@@ -232,7 +232,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
               data-testid="quick-action-transfer"
               disabled={!canTransfer}
               onClick={() => onTransfer(wallet)}
-              className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-start transition-all duration-300 hover:bg-[var(--color-surface)] disabled:opacity-45 disabled:cursor-not-allowed min-h-[54px]"
+              className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-start transition-colors duration-200 hover:bg-[var(--color-surface)] disabled:opacity-45 disabled:cursor-not-allowed min-h-[54px]"
             >
               <span className="flex items-center gap-3 min-w-0">
                 <span className="w-9 h-9 rounded-xl bg-[var(--color-accent)]/12 text-[var(--color-accent)] flex items-center justify-center shrink-0">
@@ -260,7 +260,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
               type="button"
               data-testid="quick-action-view-transactions"
               onClick={() => onViewTransactions(wallet)}
-              className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-start transition-all duration-300 hover:bg-[var(--color-surface)] min-h-[54px]"
+              className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-start transition-colors duration-200 hover:bg-[var(--color-surface)] min-h-[54px]"
             >
               <span className="flex items-center gap-3 min-w-0">
                 <span className="w-9 h-9 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] flex items-center justify-center shrink-0">
@@ -283,7 +283,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
                 type="button"
                 data-testid="quick-action-adjust-balance"
                 onClick={() => onAdjustBalance(wallet)}
-                className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-start transition-all duration-300 hover:bg-[var(--color-surface)] min-h-[54px]"
+                className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-start transition-colors duration-200 hover:bg-[var(--color-surface)] min-h-[54px]"
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <span className="w-9 h-9 rounded-xl bg-[var(--color-gold-soft)] text-[var(--color-gold-text)] flex items-center justify-center shrink-0">
@@ -308,7 +308,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
               type="button"
               data-testid="quick-action-edit"
               onClick={() => onEdit(wallet)}
-              className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-start transition-all duration-300 hover:bg-[var(--color-surface)] min-h-[54px]"
+              className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-start transition-colors duration-200 hover:bg-[var(--color-surface)] min-h-[54px]"
             >
               <span className="flex items-center gap-3 min-w-0">
                 <span className="w-9 h-9 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] flex items-center justify-center shrink-0">
@@ -333,7 +333,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
                 type="button"
                 data-testid="quick-action-add-wallet"
                 onClick={() => onAddWallet()}
-                className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-start transition-all duration-300 hover:bg-[var(--color-surface)] min-h-[54px]"
+                className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-start transition-colors duration-200 hover:bg-[var(--color-surface)] min-h-[54px]"
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <span className="w-9 h-9 rounded-xl bg-[var(--color-accent)]/12 text-[var(--color-accent)] flex items-center justify-center shrink-0">
@@ -361,7 +361,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
               type="button"
               data-testid="quick-action-hide-balance"
               onClick={() => onToggleHideBalance(wallet)}
-              className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl bg-[var(--color-bg)] hover:bg-[var(--color-surface-subtle)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-ink)] transition-all duration-300 min-h-[48px] active:scale-[0.98]"
+              className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl bg-[var(--color-bg)] hover:bg-[var(--color-surface-subtle)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-ink)] transition-colors duration-200 min-h-[48px] active:opacity-90"
             >
               {isBalanceHidden ? (
                 <>
@@ -380,7 +380,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
               type="button"
               data-testid="quick-action-lock"
               onClick={() => onToggleLock(wallet)}
-              className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl border text-xs font-semibold transition-all duration-300 min-h-[48px] active:scale-[0.98] ${
+              className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl border text-xs font-semibold transition-colors duration-200 min-h-[48px] active:opacity-90 ${
                 wallet.isLocked
                   ? 'bg-[var(--color-gold-soft)] border-[var(--color-gold)]/45 text-[var(--color-gold-text)]'
                   : 'bg-[var(--color-bg)] hover:bg-[var(--color-surface-subtle)] border-[var(--color-line)] text-[var(--color-ink)]'
@@ -414,7 +414,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
               type="button"
               data-testid="quick-action-toggle-archive"
               onClick={() => onToggleArchive(wallet)}
-              className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl bg-[var(--color-bg)] hover:bg-[var(--color-surface-subtle)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-ink)] transition-all duration-300 min-h-[46px]"
+              className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl bg-[var(--color-bg)] hover:bg-[var(--color-surface-subtle)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-ink)] transition-colors duration-200 min-h-[46px]"
             >
               {wallet.isArchived ? (
                 <>
@@ -433,7 +433,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
               type="button"
               data-testid="quick-action-delete"
               onClick={() => onDelete(wallet)}
-              className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl bg-[var(--color-expense)]/10 hover:bg-[var(--color-expense)]/16 border border-[var(--color-expense)]/25 text-xs font-semibold text-[var(--color-expense)] transition-all duration-300 min-h-[46px]"
+              className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl bg-[var(--color-expense)]/10 hover:bg-[var(--color-expense)]/16 border border-[var(--color-expense)]/25 text-xs font-semibold text-[var(--color-expense)] transition-colors duration-200 min-h-[46px]"
             >
               <Trash2 className="w-4 h-4 shrink-0" />
               <span className="truncate">{isRTL ? 'حذف المحفظة' : 'Delete Wallet'}</span>

@@ -13,15 +13,15 @@ test('renderLandingHtmlViaEsbuild renders full AuthGateScreen landing content as
 
   assert.ok(html.includes('data-testid="auth-gate-screen"'));
   assert.ok(html.includes('<h1'));
-  assert.ok(html.includes('ابدأ إدارة رصيدك بوضوح تام'));
+  assert.ok(html.includes('مصاريفك وميزانيتك ومحافظك في مكان واحد'));
   assert.ok(html.includes('رصيدي هو تطبيق لتتبع المصاريف وإدارة الميزانية'));
   assert.ok(html.includes('2.99 دولار شهريًا (99 جنيهًا مصريًا)'));
   assert.ok(html.includes('يمكنك البدء مجانًا كضيف دون تسجيل'));
   assert.ok(html.includes('data-testid="auth-gate-overview-section"'));
   assert.ok(html.includes('data-testid="auth-gate-tips-section"'));
   assert.ok(html.includes('data-testid="auth-gate-faq-section"'));
-  assert.ok(html.includes('href="/privacy"'));
-  assert.ok(html.includes('href="/terms"'));
+  assert.ok(html.includes('href="/guide"'));
+  assert.ok(html.includes('href="/about"'));
   assert.ok(html.includes('href="/support"'));
   assert.equal(html.includes('undefined'), false);
 });

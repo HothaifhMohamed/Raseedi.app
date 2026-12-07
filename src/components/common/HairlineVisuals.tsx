@@ -146,7 +146,7 @@ export const HairlineEmptyState: React.FC<HairlineEmptyStateProps> = ({
     <div
       className={`flex flex-col items-center justify-center text-center py-7 px-4 ${className}`}
     >
-      <div className={`${figureClassName} mb-3 transition-transform duration-300 hover:scale-105`}>
+      <div className={`${figureClassName} mb-3`}>
         <HairlineFigure
           figure={figure}
           surface={surface}

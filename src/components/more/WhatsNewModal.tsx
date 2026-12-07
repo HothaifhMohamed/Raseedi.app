@@ -3,7 +3,7 @@
  */
 import React from 'react';
 import {
-  Sparkles,
+  Bell,
   X,
   Landmark,
   Wand2,
@@ -37,7 +37,7 @@ const HIGHLIGHTS: ReleaseHighlight[] = [
     titleAr: 'صافي الثروة وفصل السيولة عن الأصول',
     titleEn: 'Net Worth & Spendable vs Owned Assets',
     bodyAr:
-      'صنّف محافظك بين أموال متاحة للصرف (كاش، بنك، بطاقة) وأصول وممتلكات (ذهب، شهادات، عقارات، استثمارات) مع حساب صافي الثروة ومخطط تطوّرها خلال شهر / ٣ شهور / سنة / الكل.',
+      'صنّف محافظك بين أموال متاحة للصرف (كاش، بنك، بطاقة) وأصول وممتلكات (ذهب، شهادات، عقارات، استثمارات) مع حساب صافي الثروة ومخطط تطوّرها خلال شهر / 3 شهور / سنة / الكل.',
     bodyEn:
       'Separate Spendable Cash from Owned Assets (gold, CDs, investments, real estate) with Net Worth tracking and 1M / 3M / 1Y / All trend charts.',
     scopeAr: 'حساب شخصي',
@@ -122,10 +122,10 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({ isOpen, onClose, i
         <div className="px-5 py-4 border-b border-[var(--color-line)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-[var(--color-gold-soft)] text-[var(--color-gold-text)] flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5" />
+              <Bell className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-extrabold text-[var(--color-ink)] truncate">
+              <h2 className="text-base font-bold text-[var(--color-ink)] truncate">
                 {isRTL ? 'ما الجديد في رَصِيدِي' : "What's New in Raseedi"}
               </h2>
               <p className="text-xs text-[var(--color-muted)]">
@@ -155,10 +155,10 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({ isOpen, onClose, i
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <h3 className="text-sm font-extrabold text-[var(--color-ink)]">
+                  <h3 className="text-sm font-bold text-[var(--color-ink)]">
                     {isRTL ? item.titleAr : item.titleEn}
                   </h3>
-                  <span className="text-[11px] font-bold text-[var(--color-muted)]">
+                  <span className="text-xs font-semibold text-[var(--color-muted)]">
                     · {isRTL ? item.scopeAr : item.scopeEn}
                   </span>
                 </div>
@@ -177,7 +177,7 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({ isOpen, onClose, i
             onClick={onClose}
             className="w-full min-h-[44px] rounded-xl bg-[var(--color-accent)] hover:bg-[var(--color-accent-strong)] text-[var(--color-on-accent)] text-sm font-bold transition-colors"
           >
-            {isRTL ? 'فهمت، رائع!' : 'Got it!'}
+            {isRTL ? 'فهمت' : 'Got it'}
           </button>
         </div>
       </div>

@@ -852,7 +852,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)]"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-sm shrink-0">{cur.flag}</span>
+                      <Coins className="w-4 h-4 text-[var(--color-muted)] shrink-0" />
                       <div className="min-w-0">
                         <div className="text-xs font-bold text-[var(--color-ink)] flex items-center gap-1">
                           <span className="font-mono">{code}</span>
@@ -918,7 +918,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </option>
                   {availableAddRateCurrencies.map((c) => (
                     <option key={c.code} value={c.code}>
-                      {c.flag} {c.code} — {isRTL ? c.nameAr : c.nameEn}
+                      {c.code} — {isRTL ? c.nameAr : c.nameEn}
                     </option>
                   ))}
                 </select>

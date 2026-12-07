@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   X,
   Check,
-  Sparkles,
+  SlidersHorizontal,
   Shield,
   RotateCcw,
   MessageCircle,
@@ -206,8 +206,8 @@ export const UpgradeModal: React.FC = () => {
         setTrialMessage({
           type: 'ok',
           text: isRTL
-            ? `تم تفعيل الفترة التجريبية المجانية لباقة Business PRO لمدة ${PRICING_CONFIG.trialDays} يوماً!`
-            : `${PRICING_CONFIG.trialDays}-day Business PRO free trial activated!`,
+            ? `تم تفعيل الفترة التجريبية المجانية لباقة Business PRO لمدة ${PRICING_CONFIG.trialDays} يوماً`
+            : `${PRICING_CONFIG.trialDays}-day Business PRO free trial activated`,
         });
       } else {
         setTrialMessage({
@@ -230,8 +230,8 @@ export const UpgradeModal: React.FC = () => {
         if (res?.isProRestored) {
           setRestoreStatus(
             isRTL
-              ? 'تمت استعادة اشتراك PRO وبياناتك من حساب جوجل بنجاح!'
-              : 'PRO subscription restored from your Google account!'
+              ? 'تمت استعادة اشتراك PRO وبياناتك من حساب جوجل بنجاح'
+              : 'PRO subscription restored from your Google account'
           );
           window.setTimeout(() => setRestoreStatus(null), 3500);
           return;
@@ -374,7 +374,7 @@ export const UpgradeModal: React.FC = () => {
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-4">
       <div
-        className="w-full max-w-lg bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl overflow-hidden shadow-2xl animate-in fade-in duration-150 flex flex-col max-h-[90vh]"
+        className="w-full max-w-lg bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl overflow-hidden shadow-2xl raseedi-modal-enter flex flex-col max-h-[90vh]"
         dir={isRTL ? 'rtl' : 'ltr'}
       >
         {/* Header */}
@@ -384,7 +384,7 @@ export const UpgradeModal: React.FC = () => {
               {tierTab === 'business_pro' ? (
                 <Building2 className="w-4 h-4" />
               ) : (
-                <Sparkles className="w-4 h-4" />
+                <Crown className="w-4 h-4" />
               )}
             </div>
             <div>
@@ -739,9 +739,9 @@ export const UpgradeModal: React.FC = () => {
             </div>
           )}
 
-          {/* PERSONAL PRICING CARDS */}
+          {/* PERSONAL PRICING CARDS (Different widths by importance: Monthly default wider) */}
           {showFullPricingCatalog && showPersonalCatalog && tierTab === 'personal_pro' && (
-            <div className="grid grid-cols-3 gap-2 pt-2">
+            <div className="grid grid-cols-[1.25fr_1.05fr_0.9fr] gap-2 pt-1">
               {(['monthly', 'yearly', 'lifetime'] as const).map((cycle) => {
                 const opt = PRICING_CONFIG.personalPro[cycle];
                 const isSelected = personalCycle === cycle;
@@ -751,17 +751,12 @@ export const UpgradeModal: React.FC = () => {
                     key={cycle}
                     type="button"
                     onClick={() => setPersonalCycle(cycle)}
-                    className={`p-3 rounded-xl border text-center relative transition-all min-h-[100px] flex flex-col justify-center ${
+                    className={`p-3 rounded-xl border text-center relative transition-colors min-h-[104px] flex flex-col justify-center ${
                       isSelected
                         ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/10 shadow-sm'
                         : 'border-[var(--color-line)] bg-[var(--color-bg)] hover:border-[var(--color-muted)]'
                     }`}
                   >
-                    {cycle === 'yearly' && (
-                      <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[9px] font-bold rounded-full whitespace-nowrap">
-                        {isRTL ? 'الأوفر' : 'Best Value'}
-                      </span>
-                    )}
                     <span className="text-[11px] font-semibold text-[var(--color-accent)] mb-1">
                       {cycle === 'monthly'
                         ? isRTL
@@ -791,16 +786,21 @@ export const UpgradeModal: React.FC = () => {
                         ? 'دفعة واحدة'
                         : 'One-time'}
                     </span>
+                    {cycle === 'yearly' && (
+                      <span className="text-[11px] font-semibold text-[var(--color-gold-text)] mt-1 whitespace-nowrap">
+                        {isRTL ? 'الأوفر قيمة' : 'Best Value'}
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </div>
           )}
 
-          {/* BUSINESS / ENTERPRISE PRICING CARDS (~2x Personal) */}
+          {/* BUSINESS / ENTERPRISE PRICING CARDS (~2x Personal, Monthly wider default) */}
           {showFullPricingCatalog && tierTab === 'business_pro' && (
             <div className="space-y-3 pt-1">
-              <div className="grid grid-cols-2 gap-3 pt-2">
+              <div className="grid grid-cols-[1.15fr_1fr] gap-3 pt-1">
                 {(['monthly', 'yearly'] as const).map((cycle) => {
                   const opt = PRICING_CONFIG.businessPro[cycle];
                   const isSelected = businessCycle === cycle;
@@ -810,17 +810,12 @@ export const UpgradeModal: React.FC = () => {
                       key={cycle}
                       type="button"
                       onClick={() => setBusinessCycle(cycle)}
-                      className={`p-3.5 rounded-xl border text-center relative transition-all min-h-[104px] flex flex-col justify-center ${
+                      className={`p-3.5 rounded-xl border text-center relative transition-colors min-h-[108px] flex flex-col justify-center ${
                         isSelected
                           ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/10 shadow-sm'
                           : 'border-[var(--color-line)] bg-[var(--color-bg)] hover:border-[var(--color-muted)]'
                       }`}
                     >
-                      {cycle === 'yearly' && (
-                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[9px] font-bold rounded-full whitespace-nowrap">
-                          {isRTL ? 'وفر 30%' : 'Save 30%'}
-                        </span>
-                      )}
                       <span className="text-xs font-semibold text-[var(--color-accent)] mb-1">
                         {cycle === 'monthly'
                           ? isRTL
@@ -850,6 +845,11 @@ export const UpgradeModal: React.FC = () => {
                               lang
                             )}/mo`}
                       </span>
+                      {cycle === 'yearly' && (
+                        <span className="text-[11px] font-semibold text-[var(--color-gold-text)] mt-1 whitespace-nowrap">
+                          {isRTL ? 'وفر 30%' : 'Save 30%'}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -1177,7 +1177,7 @@ export const UpgradeModal: React.FC = () => {
                   data-testid="upgrade-dev-preview-btn"
                   className="w-full py-1.5 px-3 bg-[var(--color-surface)] border border-dashed border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] font-medium text-[11px] rounded-lg transition-colors flex items-center justify-center gap-1.5 min-h-[34px]"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
                   <span>
                     {tierTab === 'business_pro'
                       ? isRTL

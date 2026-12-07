@@ -68,7 +68,7 @@ export const StatisticsTab: React.FC = () => {
       return {
         start: start ? formatLocalDate(start) : '1970-01-01',
         end: endStr,
-        label: isRTL ? '٣ شهور' : '3M',
+        label: isRTL ? '3 شهور' : '3M',
       };
     }
     if (dateRangeOption === '1Y') {
@@ -267,7 +267,7 @@ export const StatisticsTab: React.FC = () => {
       <div className="flex items-center justify-between p-1 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl">
         {[
           { id: '1M', label: isRTL ? 'شهر (1M)' : '1M' },
-          { id: '3M', label: isRTL ? '٣ شهور (3M)' : '3M' },
+          { id: '3M', label: isRTL ? '3 شهور (3M)' : '3M' },
           { id: '1Y', label: isRTL ? 'سنة (1Y)' : '1Y' },
           { id: 'ALL', label: isRTL ? 'الكل' : 'All' },
         ].map((opt) => (
@@ -275,10 +275,10 @@ export const StatisticsTab: React.FC = () => {
             key={opt.id}
             data-testid={`stats-tf-${opt.id}`}
             onClick={() => setDateRangeOption(opt.id as '1M' | '3M' | '1Y' | 'ALL')}
-            className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors min-h-[38px] ${
+            className={`flex-1 py-1.5 text-xs rounded-lg transition-colors min-h-[38px] ${
               dateRangeOption === opt.id
-                ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-xs'
-                : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                ? 'bg-[var(--color-accent)]/12 text-[var(--color-accent)] font-bold'
+                : 'text-[var(--color-muted)] font-semibold hover:text-[var(--color-ink)]'
             }`}
           >
             {opt.label}
@@ -358,13 +358,17 @@ export const StatisticsTab: React.FC = () => {
                       : 'text-[var(--color-expense)]'
                   }`}
                 >
-                  {cashflowMetrics.savingsRatePct === null
-                    ? '—'
-                    : `${cashflowMetrics.savingsRatePct > 0 ? '+' : ''}${formatDisplayNumber(
+                  {cashflowMetrics.savingsRatePct === null ? (
+                    '—'
+                  ) : (
+                    <bdi dir="ltr">
+                      {`${cashflowMetrics.savingsRatePct > 0 ? '+' : ''}${formatDisplayNumber(
                         cashflowMetrics.savingsRatePct,
                         1,
                         settings.digitFormat
                       )}%`}
+                    </bdi>
+                  )}
                 </span>
                 <span className="text-[11px] text-[var(--color-muted)]">
                   {cashflowMetrics.savingsRatePct === null
@@ -408,13 +412,13 @@ export const StatisticsTab: React.FC = () => {
                 style={{
                   width: `${(Math.max(0, totalIncome) / (Math.max(0, totalIncome) + Math.max(0, totalExpense))) * 100}%`,
                 }}
-                className="bg-[var(--color-income)] transition-all duration-300"
+                className="bg-[var(--color-income)] transition-[width] duration-300"
               />
               <div
                 style={{
                   width: `${(Math.max(0, totalExpense) / (Math.max(0, totalIncome) + Math.max(0, totalExpense))) * 100}%`,
                 }}
-                className="bg-[var(--color-expense)] transition-all duration-300"
+                className="bg-[var(--color-expense)] transition-[width] duration-300"
               />
             </>
           ) : (
@@ -466,15 +470,28 @@ export const StatisticsTab: React.FC = () => {
               <TrendingUp className="w-3.5 h-3.5 text-[var(--color-accent)] shrink-0" />
               <span>{isRTL ? 'توقع مصروف نهاية الشهر' : 'Month-End Spend Forecast'}</span>
             </div>
-            <div className="text-[11px] text-[var(--color-muted)] mt-1">
-              {isRTL
-                ? `المتوسط اليومي: ${monthEndForecast.dailyAverage} ${settings.mainCurrency} (${monthEndForecast.daysElapsed} / ${monthEndForecast.totalDaysInMonth} يوم)`
-                : `Daily avg: ${monthEndForecast.dailyAverage} ${settings.mainCurrency} (${monthEndForecast.daysElapsed}/${monthEndForecast.totalDaysInMonth} days)`}
+            <div className="text-xs text-[var(--color-muted)] mt-1">
+              {isRTL ? (
+                <>
+                  المتوسط اليومي:{' '}
+                  <bdi dir="ltr" className="num-tabular font-medium">
+                    {formatDisplayNumber(monthEndForecast.dailyAverage, settings.decimalPlaces, settings.digitFormat)}
+                  </bdi>{' '}
+                  {settings.mainCurrency} (
+                  <bdi dir="ltr" className="num-tabular">
+                    {formatDisplayNumber(monthEndForecast.daysElapsed, 0, settings.digitFormat)} /{' '}
+                    {formatDisplayNumber(monthEndForecast.totalDaysInMonth, 0, settings.digitFormat)}
+                  </bdi>{' '}
+                  يوم)
+                </>
+              ) : (
+                `Daily avg: ${formatDisplayNumber(monthEndForecast.dailyAverage, settings.decimalPlaces, settings.digitFormat)} ${settings.mainCurrency} (${monthEndForecast.daysElapsed}/${monthEndForecast.totalDaysInMonth} days)`
+              )}
             </div>
           </div>
         </div>
         <div className="text-end shrink-0">
-          <span className="text-[10px] text-[var(--color-muted)] block">
+          <span className="text-xs text-[var(--color-muted)] block">
             {isRTL ? 'الإجمالي المتوقع' : 'Projected'}
           </span>
           <MoneyText
@@ -504,10 +521,10 @@ export const StatisticsTab: React.FC = () => {
                 }
                 setActiveStatView(tab.id as any);
               }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-colors border ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs shrink-0 transition-colors border ${
                 isSelected
-                  ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-[var(--color-accent)] shadow-xs'
-                  : 'bg-[var(--color-surface)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                  ? 'bg-[var(--color-accent)]/12 text-[var(--color-accent)] border-[var(--color-accent)]/35 font-bold'
+                  : 'bg-[var(--color-surface)] border-[var(--color-line)] text-[var(--color-muted)] font-semibold hover:text-[var(--color-ink)]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -552,10 +569,10 @@ export const StatisticsTab: React.FC = () => {
               />
             </div>
           ) : (
-            <>
-              {/* Doughnut Chart Card */}
-              <div className="p-4 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl flex items-center justify-around">
-                <div className="relative w-32 h-32">
+            /* Unified Doughnut Chart + Ranked Top Categories Card (Pass 6) */
+            <div className="p-4 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl space-y-4">
+              <div className="flex items-center justify-around gap-4">
+                <div className="relative w-36 h-36 shrink-0">
                   <svg viewBox="0 0 42 42" className="w-full h-full -rotate-90">
                     <circle
                       cx="21"
@@ -580,7 +597,7 @@ export const StatisticsTab: React.FC = () => {
                     ))}
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="text-[10px] text-[var(--color-muted)]">
+                    <span className="text-xs text-[var(--color-muted)]">
                       {isRTL ? 'إجمالي الصرف' : 'Total Expense'}
                     </span>
                     <MoneyText
@@ -591,21 +608,22 @@ export const StatisticsTab: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="space-y-1.5 max-w-[150px]">
+                <div className="space-y-1.5 max-w-[160px] min-w-0">
                   {doughnutSegments.slice(0, 4).map((seg, idx) => (
                     <div key={idx} className="flex items-center gap-2 text-xs">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
-                      <span className="text-[var(--color-ink)] truncate text-[11px]">
+                      <span className="text-[var(--color-ink)] truncate text-xs">
                         {isRTL ? seg.cat?.nameAr : seg.cat?.nameEn}
                       </span>
-                      <span className="text-[10px] text-[var(--color-muted)] font-mono">{seg.percentage}%</span>
+                      <bdi dir="ltr" className="text-[11px] text-[var(--color-muted)] font-mono shrink-0">
+                        {seg.percentage}%
+                      </bdi>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Progress Breakdown List */}
-              <div className="p-4 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl space-y-3">
+              <div className="pt-3.5 border-t border-[var(--color-line)] space-y-3">
                 <h3 className="text-xs font-bold text-[var(--color-ink)]">
                   {isRTL ? 'أعلى التصنيفات إنفاقاً' : 'Top Spending Categories'}
                 </h3>
@@ -629,16 +647,16 @@ export const StatisticsTab: React.FC = () => {
                             sign={item.amount < 0 ? '+' : ''}
                             className="font-bold text-[var(--color-ink)] text-xs"
                           />
-                          <span className="text-[10px] text-[var(--color-muted)] font-mono w-7 text-left">
+                          <bdi dir="ltr" className="text-[11px] text-[var(--color-muted)] font-mono w-8 text-start">
                             {item.percentage}%
-                          </span>
+                          </bdi>
                         </div>
                       </div>
 
-                      {/* Bar */}
+                      {/* Slim Bar */}
                       <div className="w-full h-1.5 rounded-full bg-[var(--color-bg)] border border-[var(--color-line)] overflow-hidden">
                         <div
-                          className="h-full rounded-full transition-all duration-300"
+                          className="h-full rounded-full transition-[width] duration-300"
                           style={{
                             width: `${Math.max(0, Math.min(100, item.percentage))}%`,
                             backgroundColor: item.color,
@@ -649,7 +667,7 @@ export const StatisticsTab: React.FC = () => {
                   ))}
                 </div>
               </div>
-            </>
+            </div>
           )}
         </div>
       )}
@@ -671,9 +689,9 @@ export const StatisticsTab: React.FC = () => {
                     {t('priorityEssential')} {isRTL ? '(فواتير، تموين، مسكن)' : '(Bills, groceries, rent)'}
                   </span>
                 </div>
-                <span className="font-mono font-bold text-[var(--color-expense)]">
+                <bdi dir="ltr" className="font-mono font-bold text-[var(--color-expense)]">
                   {priorityStats.essential.pct}%
-                </span>
+                </bdi>
               </div>
               <div className="w-full h-1.5 rounded-full bg-[var(--color-surface)] border border-[var(--color-line)] overflow-hidden">
                 <div
@@ -699,9 +717,9 @@ export const StatisticsTab: React.FC = () => {
                     {t('priorityNormal')} {isRTL ? '(مشتريات دورية، التزامات)' : '(Regular purchases)'}
                   </span>
                 </div>
-                <span className="font-mono font-bold text-[var(--color-accent)]">
+                <bdi dir="ltr" className="font-mono font-bold text-[var(--color-accent)]">
                   {priorityStats.normal.pct}%
-                </span>
+                </bdi>
               </div>
               <div className="w-full h-1.5 rounded-full bg-[var(--color-surface)] border border-[var(--color-line)] overflow-hidden">
                 <div
@@ -727,9 +745,9 @@ export const StatisticsTab: React.FC = () => {
                     {t('priorityLeisure')} {isRTL ? '(مطاعم، ترفيه، كافيهات)' : '(Dining, leisure)'}
                   </span>
                 </div>
-                <span className="font-mono font-bold text-[var(--color-warning-text)]">
+                <bdi dir="ltr" className="font-mono font-bold text-[var(--color-warning-text)]">
                   {priorityStats.leisure.pct}%
-                </span>
+                </bdi>
               </div>
               <div className="w-full h-1.5 rounded-full bg-[var(--color-surface)] border border-[var(--color-line)] overflow-hidden">
                 <div
@@ -766,12 +784,12 @@ export const StatisticsTab: React.FC = () => {
                     <IconRenderer name={item.wallet.icon || 'Wallet'} className="w-3.5 h-3.5 text-[var(--color-accent)]" />
                     <span>{item.wallet.name}</span>
                   </div>
-                  <div className="text-[10px] text-[var(--color-muted)] mt-0.5">
+                  <div className="text-xs text-[var(--color-muted)] mt-0.5">
                     {isRTL ? `عملة المحفظة: ${item.wallet.currency}` : `Wallet Currency: ${item.wallet.currency}`}
                   </div>
                 </div>
 
-                <div className="text-right text-xs">
+                <div className="text-end text-xs">
                   <div className="font-medium">
                     <MoneyText
                       amount={item.income}

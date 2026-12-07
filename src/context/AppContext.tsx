@@ -1385,8 +1385,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const isArabic = settings.language === 'ar';
       showCreditsToast(
         isArabic
-          ? `🔥 مكافأة الدخول المتتالي (${evaluated.milestoneHit} أيام): +${evaluated.rewardAwarded} نقاط رصيدي 🪙`
-          : `🔥 ${evaluated.milestoneHit}-Day Login Streak Bonus: +${evaluated.rewardAwarded} Raseedi Credits 🪙`
+          ? `مكافأة الدخول المتتالي (${evaluated.milestoneHit} أيام): +${evaluated.rewardAwarded} نقاط رصيدي`
+          : `${evaluated.milestoneHit}-Day Login Streak Bonus: +${evaluated.rewardAwarded} Raseedi Credits`
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1433,8 +1433,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const isArabic = settings.language === 'ar';
         showCreditsToast(
           isArabic
-            ? `تمت إضافة +${result.awarded} نقاط رصيدي 🪙 — رصيدك الآن ${result.state.balance} نقطة`
-            : `+${result.awarded} Raseedi Credits added 🪙 — Balance: ${result.state.balance}`
+            ? `تمت إضافة +${result.awarded} نقاط رصيدي — رصيدك الآن ${result.state.balance} نقطة`
+            : `+${result.awarded} Raseedi Credits added — Balance: ${result.state.balance}`
         );
       }
       return result;

@@ -19,6 +19,9 @@
   --color-expense: #BA3F33;
   --color-warning: #C98E1F;
   --color-warning-text: #7E5308;
+  --color-hero-bg: #08423E;
+  --color-hero-income: #7CE0A9;
+  --color-hero-expense: #F5A89B;
   --color-hero-from: #0E5E58;
   --color-hero-via: #0A4B47;
   --color-hero-to: #063130;
@@ -45,6 +48,9 @@
   --color-expense: #F07668;
   --color-warning: #E8BE56;
   --color-warning-text: #F5D680;
+  --color-hero-bg: #0C3633;
+  --color-hero-income: #7CE0A9;
+  --color-hero-expense: #F5A89B;
   --color-hero-from: #124844;
   --color-hero-via: #0C3633;
   --color-hero-to: #072322;
@@ -57,17 +63,49 @@
     font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background-color: var(--color-bg);
     color: var(--color-ink);
+    line-height: 1.7;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 300ms ease, color 300ms ease;
+  }
+
+  h1,
+  h2,
+  h3 {
+    line-height: 1.35;
   }
 
   button,
   a,
   [role="button"] {
-    transition-property: color, background-color, border-color, opacity, box-shadow, transform;
-    transition-duration: 300ms;
-    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    transition-property: color, background-color, border-color, opacity;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
+}
+
+@keyframes raseedi-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.raseedi-modal-enter {
+  animation: raseedi-modal-enter 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes raseedi-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+.animate-shake {
+  animation: raseedi-shake 300ms ease-in-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

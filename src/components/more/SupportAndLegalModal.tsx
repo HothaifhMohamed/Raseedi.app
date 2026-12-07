@@ -59,7 +59,7 @@ export const SupportAndLegalModal: React.FC<SupportAndLegalModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] shadow-xl overflow-hidden animate-in fade-in duration-150"
+        className="w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] shadow-xl overflow-hidden raseedi-modal-enter"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

@@ -10,7 +10,6 @@ import {
   ChevronDown,
   ChevronUp,
   Calculator as CalcIcon,
-  Sparkles,
   Zap,
   ScanLine,
   Loader2,
@@ -57,7 +56,7 @@ import { CreditsContextualPrompt } from './rewards/CreditsContextualPrompt';
 import { TransactionDraftPreset } from '../services/walletQuickActions';
 
 const QUICK_CAT_COLORS = ['#1E6F73', '#B5523B', '#5E7F3A', '#C99A2E', '#6A5243', '#545E75'];
-const QUICK_CAT_ICONS = ['ShoppingBag', 'Utensils', 'Coffee', 'Car', 'Receipt', 'HeartPulse', 'Sparkles', 'Layers'];
+const QUICK_CAT_ICONS = ['ShoppingBag', 'Utensils', 'Coffee', 'Car', 'Receipt', 'HeartPulse', 'Star', 'Layers'];
 
 interface TransactionModalProps {
   isOpen: boolean;
@@ -1048,12 +1047,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4">
       <div
-        className="w-full sm:max-w-md max-h-[90vh] flex flex-col rounded-t-xl sm:rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] shadow-xl overflow-hidden animate-in fade-in duration-150"
+        className="w-full sm:max-w-md max-h-[90vh] flex flex-col rounded-t-xl sm:rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] shadow-xl overflow-hidden raseedi-modal-enter"
         dir={isRTL ? 'rtl' : 'ltr'}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[var(--color-line)]">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--color-line)]">
+          <div className="flex items-center gap-2 min-w-0">
             <HairlineFigure
               figure="stack"
               surface="surface"
@@ -1083,7 +1082,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           className="flex-1 overflow-y-auto p-4 space-y-4"
         >
           {isOrgWorkspace && isOrgReadOnly && (
-            <div className="p-2.5 rounded-lg bg-amber-500/12 border border-amber-500/35 text-amber-800 dark:text-amber-300 text-xs flex items-center justify-between gap-2">
+            <div className="p-3 rounded-lg bg-amber-500/12 border border-amber-500/35 text-amber-800 dark:text-amber-300 text-xs flex items-center justify-between gap-2">
               <span className="font-semibold">{t('orgReadOnlyBanner')}</span>
               <button
                 type="button"
@@ -1091,7 +1090,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   onClose();
                   setIsUpgradeModalOpen(true);
                 }}
-                className="px-2.5 py-1 rounded bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[10px] font-bold shrink-0"
+                className="px-3 py-1 rounded bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold shrink-0"
               >
                 {isRTL ? 'ترقية' : 'Upgrade'}
               </button>
@@ -1103,7 +1102,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               ref={topErrorRef}
               role="alert"
               data-testid="tx-top-error-alert"
-              className="p-2.5 rounded-lg bg-[var(--color-expense)]/10 border border-[var(--color-expense)]/35 text-[var(--color-expense)] text-xs font-semibold flex items-center gap-2"
+              className="p-3 rounded-lg bg-[var(--color-expense)]/10 border border-[var(--color-expense)]/35 text-[var(--color-expense)] text-xs font-semibold flex items-center gap-2"
             >
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
@@ -1111,7 +1110,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           )}
 
           {scanSuccessMsg && (
-            <div className="p-2.5 rounded-lg bg-[var(--color-income)]/10 border border-[var(--color-income)]/30 text-[var(--color-income)] text-xs flex items-center gap-2">
+            <div className="p-3 rounded-lg bg-[var(--color-income)]/10 border border-[var(--color-income)]/30 text-[var(--color-income)] text-xs flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{scanSuccessMsg}</span>
             </div>
@@ -1119,11 +1118,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
           {/* Dialect Quick Entry + AI Receipt Scan + Recent 5 Quick-Add Chips */}
           {!editTransaction && (
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {/* Dialect Quick Entry Input + PRO AI Receipt Scan Button */}
               <div className="space-y-2">
                 <div className="relative">
-                  <Sparkles className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 start-3 text-[var(--color-accent)]" />
+                  <Zap className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 start-3 text-[var(--color-accent)]" />
                   <input
                     type="text"
                     value={quickText}
@@ -1171,12 +1170,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                           ? 'جاري تحليل الفاتورة بالذكاء الاصطناعي...'
                           : 'Scanning receipt with AI...'
                         : isRTL
-                        ? 'مسح فاتورة بالذكاء الاصطناعي ✨'
-                        : 'Scan Receipt with AI ✨'}
+                        ? 'مسح فاتورة بالذكاء الاصطناعي'
+                        : 'Scan Receipt with AI'}
                     </span>
                   </span>
                   {!isPro && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-accent)]/12 text-[var(--color-accent)] text-[10px] font-bold shrink-0">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-accent)]/12 text-[var(--color-accent)] text-xs font-bold shrink-0">
                       {effectiveRemainingScans <= 0 ? (
                         <>
                           <Crown className="w-3 h-3" />
@@ -1184,7 +1183,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         </>
                       ) : bonusReceiptScans > 0 ? (
                         <bdi dir="ltr">
-                          {effectiveRemainingScans} (+{bonusReceiptScans} 🪙)
+                          {effectiveRemainingScans} (+{bonusReceiptScans})
                         </bdi>
                       ) : (
                         <bdi dir="ltr">
@@ -1242,7 +1241,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       <span className="font-bold text-[var(--color-accent)] num-tabular shrink-0">
                         {parsedQuickEntry.amount} {currency}
                       </span>
-                      <span className="text-[10px] text-[var(--color-muted)] shrink-0">
+                      <span className="text-xs text-[var(--color-muted)] shrink-0">
                         ({parsedQuickEntry.type === 'income' ? t('typeIncome') : t('typeExpense')})
                       </span>
                     </div>
@@ -1250,14 +1249,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       <button
                         type="button"
                         onClick={() => applyParsedQuickEntry(false)}
-                        className="px-2 py-1 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] text-[11px] font-semibold min-h-[30px]"
+                        className="px-2 py-1 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] text-xs font-semibold min-h-[30px]"
                       >
                         {isRTL ? 'تطبيق' : 'Fill'}
                       </button>
                       <button
                         type="button"
                         onClick={() => applyParsedQuickEntry(true)}
-                        className="px-2.5 py-1 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[11px] font-semibold min-h-[30px]"
+                        className="px-3 py-1 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-semibold min-h-[30px]"
                       >
                         {isRTL ? 'حفظ' : 'Save'}
                       </button>
@@ -1269,7 +1268,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               {/* Last 5 Category + Amount Combos */}
               {quickAddCombos.length > 0 && (
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                  <span className="text-[10px] text-[var(--color-muted)] flex items-center gap-0.5 shrink-0">
+                  <span className="text-xs text-[var(--color-muted)] flex items-center gap-0.5 shrink-0">
                     <Zap className="w-3 h-3 text-[var(--color-accent)]" />
                     <span>{isRTL ? 'سريع:' : 'Recent:'}</span>
                   </span>
@@ -1278,7 +1277,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       key={combo.key}
                       type="button"
                       onClick={() => applyQuickCombo(combo)}
-                      className="px-2.5 py-1 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-[11px] flex items-center gap-1.5 shrink-0 transition-colors min-h-[32px]"
+                      className="px-3 py-1 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-xs flex items-center gap-1.5 shrink-0 transition-colors min-h-[32px]"
                     >
                       <span
                         className="w-2 h-2 rounded-full shrink-0"
@@ -1367,7 +1366,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 title={isRTL ? 'لوحة الآلة الحاسبة' : 'Calculator Keypad'}
               >
                 <CalcIcon className="w-3.5 h-3.5" />
-                <span className="text-[11px]">{showKeypad ? (isRTL ? 'إخفاء' : 'Hide') : (isRTL ? 'حاسبة' : 'Calc')}</span>
+                <span className="text-xs">{showKeypad ? (isRTL ? 'إخفاء' : 'Hide') : (isRTL ? 'حاسبة' : 'Calc')}</span>
               </button>
             </div>
 
@@ -1386,13 +1385,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   value={amountExpr}
                   onChange={(e) => setAmountExpr(normalizeArabicPersianNumerals(e.target.value))}
                   placeholder="0.00"
-                  className="flex-1 px-3.5 py-2.5 bg-[var(--color-bg)] border border-[var(--color-line)] rounded-xl text-lg font-bold text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none focus:border-[var(--color-accent)] num-tabular min-h-[48px]"
+                  className="flex-1 px-3 py-2 bg-[var(--color-bg)] border border-[var(--color-line)] rounded-xl text-lg font-bold text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none focus:border-[var(--color-accent)] num-tabular min-h-[48px]"
                   dir="ltr"
                 />
                 <button
                   type="button"
                   onClick={() => setCurrencyModalOpen(true)}
-                  className="px-3.5 py-2.5 bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-accent)] font-bold rounded-xl text-xs hover:border-[var(--color-muted)] min-h-[48px] min-w-[56px]"
+                  className="px-3 py-2 bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-accent)] font-bold rounded-xl text-xs hover:border-[var(--color-muted)] min-h-[48px] min-w-[56px]"
                 >
                   {currency}
                 </button>
@@ -1443,7 +1442,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               <div className="col-span-2">
                 <label className="block text-xs font-semibold text-[var(--color-ink)] mb-1">
                   {isRTL ? `رسوم التحويل / السحب (${currency})` : `Transfer / ATM Fee (${currency})`}
-                  <span className="text-[11px] font-normal text-[var(--color-muted)] ms-1">
+                  <span className="text-xs font-normal text-[var(--color-muted)] ms-1">
                     {isRTL ? '(اختياري)' : '(optional)'}
                   </span>
                 </label>
@@ -1459,7 +1458,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               </div>
 
               {(destinationAmount > 0 || parsedTransferFee > 0) && (
-                <div className="col-span-2 text-xs text-[var(--color-muted)] bg-[var(--color-bg)] p-2.5 rounded-xl border border-[var(--color-line)] space-y-1.5">
+                <div className="col-span-2 text-xs text-[var(--color-muted)] bg-[var(--color-bg)] p-3 rounded-xl border border-[var(--color-line)] space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span>{isRTL ? 'المخصوم من المحفظة المرسلة:' : 'Deducted from source wallet:'}</span>
                     <span className="font-bold text-[var(--color-expense)] num-tabular">
@@ -1517,7 +1516,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowNewCatForm((v) => !v)}
-                    className="flex items-center gap-1 text-[11px] font-semibold text-[var(--color-accent)] hover:underline min-h-[32px] px-1"
+                    className="flex items-center gap-1 text-xs font-semibold text-[var(--color-accent)] hover:underline min-h-[32px] px-1"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{isRTL ? 'تصنيف جديد' : 'New Category'}</span>
@@ -1525,14 +1524,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </div>
 
                 {showNewCatForm && (
-                  <div className="mb-2.5 p-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-accent)]/40 space-y-2">
+                  <div className="mb-2 p-3 rounded-xl bg-[var(--color-bg)] border border-[var(--color-accent)]/40 space-y-2">
                     <div className="flex items-center gap-2">
                       <input
                         type="text"
                         value={newCatName}
                         onChange={(e) => setNewCatName(e.target.value)}
                         placeholder={isRTL ? 'اسم التصنيف الجديد...' : 'New category name...'}
-                        className="flex-1 px-2.5 py-1.5 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-accent)] min-h-[38px]"
+                        className="flex-1 px-3 py-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-accent)] min-h-[40px]"
                       />
                       <button
                         type="button"
@@ -1591,7 +1590,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                           setCategoryId(c.id);
                           setErrorMsg('');
                         }}
-                        className={`px-2 py-2 rounded-xl border text-[11px] font-medium flex items-center gap-1.5 transition-colors min-h-[44px] min-w-0 text-start ${
+                        className={`px-2 py-2 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-colors min-h-[44px] min-w-0 text-start ${
                           isSelected
                             ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-[var(--color-accent)] font-semibold'
                             : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-ink)] hover:border-[var(--color-muted)]'
@@ -1658,10 +1657,10 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             {matchedRuleKeyword && (
               <div
                 data-testid="tx-merchant-rule-applied"
-                className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-[var(--color-accent)]"
+                className="mt-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-[var(--color-accent)]"
               >
                 <span className="inline-flex items-center gap-1 truncate">
-                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <Tag className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">
                     {isRTL
                       ? `تم تطبيق قاعدة التصنيف التلقائي «${matchedRuleKeyword}» (يمكنك التعديل يدوياً)`
@@ -1681,14 +1680,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
           {/* Enterprise Accounting Controls (Organization Workspace only) */}
           {isOrgWorkspace && type !== 'transfer' && (
-            <div className="p-3 bg-[var(--color-bg)] border border-[var(--color-accent)]/30 rounded-xl space-y-2.5">
+            <div className="p-3 bg-[var(--color-bg)] border border-[var(--color-accent)]/30 rounded-xl space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-ink)]">
                   <Building2 className="w-3.5 h-3.5 text-[var(--color-accent)]" />
                   <span>{isRTL ? 'الضبط المحاسبي للمؤسسة' : 'Enterprise Accounting'}</span>
                 </div>
                 {isLockedDate && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--color-expense)]">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--color-expense)]">
                     <Lock className="w-3 h-3" />
                     <span>{isRTL ? 'تاريخ مقفل' : 'Locked Date'}</span>
                   </span>
@@ -1697,13 +1696,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[var(--color-muted)] mb-1">
+                  <label className="block text-xs font-semibold text-[var(--color-muted)] mb-1">
                     {t('costCenters')}
                   </label>
                   <select
                     value={costCenterId}
                     onChange={(e) => setCostCenterId(e.target.value)}
-                    className="w-full px-2.5 py-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs text-[var(--color-ink)] min-h-[40px]"
+                    className="w-full px-3 py-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs text-[var(--color-ink)] min-h-[40px]"
                   >
                     <option value="">{isRTL ? 'بدون مركز' : 'None'}</option>
                     {orgCostCenters.map((cc) => (
@@ -1715,13 +1714,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-[var(--color-muted)] mb-1">
+                  <label className="block text-xs font-semibold text-[var(--color-muted)] mb-1">
                     {isRTL ? 'المورد / العميل' : 'Vendor / Client'}
                   </label>
                   <select
                     value={partyId}
                     onChange={(e) => setPartyId(e.target.value)}
-                    className="w-full px-2.5 py-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs text-[var(--color-ink)] min-h-[40px]"
+                    className="w-full px-3 py-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs text-[var(--color-ink)] min-h-[40px]"
                   >
                     <option value="">{isRTL ? 'بدون طرف' : 'None'}</option>
                     {orgParties.map((p) => (
@@ -1735,7 +1734,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[var(--color-muted)] mb-1">
+                  <label className="block text-xs font-semibold text-[var(--color-muted)] mb-1">
                     {t('invoiceNumber')}
                   </label>
                   <input
@@ -1744,11 +1743,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     value={invoiceNumber}
                     onChange={(e) => setInvoiceNumber(e.target.value)}
                     placeholder="INV-2026-001"
-                    className="w-full px-2.5 py-1.5 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs text-[var(--color-ink)] min-h-[40px]"
+                    className="w-full px-3 py-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs text-[var(--color-ink)] min-h-[40px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[var(--color-muted)] mb-1">
+                  <label className="block text-xs font-semibold text-[var(--color-muted)] mb-1">
                     {t('voucherNumber')}
                   </label>
                   <input
@@ -1757,13 +1756,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     value={voucherNumber}
                     onChange={(e) => setVoucherNumber(e.target.value)}
                     placeholder={isRTL ? 'تلقائي (PV/RV)' : 'Auto (PV/RV)'}
-                    className="w-full px-2.5 py-1.5 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs text-[var(--color-ink)] min-h-[40px]"
+                    className="w-full px-3 py-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs text-[var(--color-ink)] min-h-[40px]"
                   />
                 </div>
               </div>
 
-              <label className="w-full px-2.5 py-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg flex items-center justify-between text-xs cursor-pointer min-h-[40px]">
-                <span className="text-[11px] font-medium text-[var(--color-ink)]">
+              <label className="w-full px-3 py-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg flex items-center justify-between text-xs cursor-pointer min-h-[40px]">
+                <span className="text-xs font-medium text-[var(--color-ink)]">
                   {isRTL ? 'عُهدة / استرداد مصروف موظف (تتطلب اعتماد)' : 'Employee Reimbursement / Custody Claim'}
                 </span>
                 <input
@@ -1775,7 +1774,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               </label>
 
               {/* VAT Breakdown Section */}
-              <div className="p-2.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] space-y-2">
+              <div className="p-3 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <label className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-ink)] cursor-pointer">
                     <Percent className="w-3.5 h-3.5 text-[var(--color-accent)]" />
@@ -1804,7 +1803,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setIsTaxInclusive(true)}
-                          className={`py-1 rounded text-[10px] font-semibold ${
+                          className={`py-1 rounded text-xs font-semibold ${
                             isTaxInclusive
                               ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)]'
                               : 'text-[var(--color-muted)]'
@@ -1815,7 +1814,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setIsTaxInclusive(false)}
-                          className={`py-1 rounded text-[10px] font-semibold ${
+                          className={`py-1 rounded text-xs font-semibold ${
                             !isTaxInclusive
                               ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)]'
                               : 'text-[var(--color-muted)]'
@@ -1827,7 +1826,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     </div>
 
                     {vatPreview && (
-                      <div className="grid grid-cols-3 gap-1.5 text-center text-[10px] bg-[var(--color-bg)] p-2 rounded-lg">
+                      <div className="grid grid-cols-3 gap-1.5 text-center text-xs bg-[var(--color-bg)] p-2 rounded-lg">
                         <div>
                           <div className="text-[var(--color-muted)]">{isRTL ? 'الصافي' : 'Net'}</div>
                           <div className="font-bold text-[var(--color-ink)] num-tabular">{vatPreview.netAmount}</div>
@@ -1845,7 +1844,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   </div>
                 )}
                 {orgCompliancePreview?.exceedsSpendingLimit && (
-                  <div className="p-2 rounded-lg bg-[var(--color-expense)]/10 border border-[var(--color-expense)]/30 text-[11px] text-[var(--color-expense)] font-semibold flex items-center gap-1.5">
+                  <div className="p-2 rounded-lg bg-[var(--color-expense)]/10 border border-[var(--color-expense)]/30 text-xs text-[var(--color-expense)] font-semibold flex items-center gap-1.5">
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       {isRTL
@@ -1858,7 +1857,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 {orgCompliancePreview &&
                   !orgCompliancePreview.exceedsSpendingLimit &&
                   orgCompliancePreview.willRequireApproval && (
-                    <div className="p-2 rounded-lg bg-[var(--color-warning)]/12 border border-[var(--color-warning)]/30 text-[11px] text-[var(--color-warning-text)] font-medium">
+                    <div className="p-2 rounded-lg bg-[var(--color-warning)]/12 border border-[var(--color-warning)]/30 text-xs text-[var(--color-warning-text)] font-medium">
                       {isRTL
                         ? 'سيتم إرسال هذه المعاملة إلى قائمة الاعتمادات للمراجعة قبل الخصم من الخزينة.'
                         : 'This transaction will be queued for approval before affecting treasury balances.'}
@@ -1873,11 +1872,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             <button
               type="button"
               onClick={() => setShowMoreDetails(!showMoreDetails)}
-              className="w-full py-2.5 px-3.5 bg-[var(--color-bg)] flex items-center justify-between text-xs text-[var(--color-ink)] font-semibold transition-colors min-h-[44px]"
+              className="w-full py-3 px-4 bg-[var(--color-bg)] flex items-center justify-between text-xs text-[var(--color-ink)] font-semibold transition-colors min-h-[44px]"
             >
               <span className="flex items-center gap-1.5">
                 <span>{isRTL ? 'خيارات إضافية' : 'More Options'}</span>
-                <span className="text-[10px] text-[var(--color-muted)] font-normal">
+                <span className="text-xs text-[var(--color-muted)] font-normal">
                   ({attachments.length + attachmentPaths.length > 0
                     ? isRTL
                       ? `${attachments.length + attachmentPaths.length} مرفق • `
@@ -1890,7 +1889,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             </button>
 
             {showMoreDetails && (
-              <div className="p-3.5 space-y-3.5 bg-[var(--color-surface)] border-t border-[var(--color-line)]">
+              <div className="p-4 space-y-3 bg-[var(--color-surface)] border-t border-[var(--color-line)]">
                 {/* Priority */}
                 <div>
                   <label className="block text-xs font-semibold text-[var(--color-ink)] mb-1">
@@ -1963,7 +1962,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     <button
                       type="button"
                       onClick={handlePickContact}
-                      className="text-[11px] text-[var(--color-accent)] hover:underline"
+                      className="text-xs text-[var(--color-accent)] hover:underline"
                     >
                       {t('pickContact')}
                     </button>
@@ -2003,12 +2002,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         }
                         fileInputRef.current?.click();
                       }}
-                      className="flex items-center gap-1 text-[11px] font-semibold text-[var(--color-accent)] hover:underline min-h-[32px] px-1"
+                      className="flex items-center gap-1 text-xs font-semibold text-[var(--color-accent)] hover:underline min-h-[32px] px-1"
                     >
                       <Camera className="w-3.5 h-3.5" />
                       <span>{t('addPhoto')}</span>
                       {!isPro && attachments.length >= maxFreeAttachments && (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--color-accent)]/12 text-[var(--color-accent)] text-[9px] font-bold">
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--color-accent)]/12 text-[var(--color-accent)] text-[11px] font-bold">
                           <Crown className="w-2.5 h-2.5" />
                           <bdi dir="ltr">PRO</bdi>
                         </span>
@@ -2053,7 +2052,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                                 </span>
                               </button>
                             ) : (
-                              <span className="text-[9px] text-[var(--color-muted)] text-center px-1">
+                              <span className="text-xs text-[var(--color-muted)] text-center px-1">
                                 {isPendingOffline
                                   ? isRTL
                                     ? 'بانتظار الرفع'
@@ -2118,7 +2117,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
                 {/* Split Bill / Record Friend's Share as Debt Owed to Me (Expenses only) */}
                 {type === 'expense' && (
-                  <div className="p-3 bg-[var(--color-bg)] rounded-xl border border-[var(--color-line)] space-y-2.5">
+                  <div className="p-3 bg-[var(--color-bg)] rounded-xl border border-[var(--color-line)] space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <Users className="w-4 h-4 text-[var(--color-accent)] shrink-0" />
@@ -2143,9 +2142,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     </div>
 
                     {enableSplitBill && (
-                      <div className="space-y-2.5 pt-2 border-t border-[var(--color-line)]">
+                      <div className="space-y-2 pt-2 border-t border-[var(--color-line)]">
                         <div>
-                          <label className="block text-[11px] text-[var(--color-muted)] mb-1">
+                          <label className="block text-xs text-[var(--color-muted)] mb-1">
                             {isRTL ? 'اسم الصديق / المشارك' : 'Friend Name'}
                           </label>
                           <input
@@ -2154,7 +2153,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                             onChange={(e) => setSplitFriendName(e.target.value)}
                             placeholder={isRTL ? 'مثال: أحمد، سارة...' : 'e.g. Alex, Omar...'}
                             list="contacts-list"
-                            className="w-full px-2.5 py-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-accent)] min-h-[40px]"
+                            className="w-full px-3 py-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-accent)] min-h-[40px]"
                           />
                         </div>
 
@@ -2168,7 +2167,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                               key={opt.id}
                               type="button"
                               onClick={() => setSplitMode(opt.id as 'half' | 'amount' | 'percent')}
-                              className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-colors min-h-[36px] ${
+                              className={`py-2 px-2 rounded-lg text-xs font-semibold border transition-colors min-h-[36px] ${
                                 splitMode === opt.id
                                   ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-[var(--color-accent)]'
                                   : 'bg-[var(--color-surface)] border-[var(--color-line)] text-[var(--color-muted)]'
@@ -2181,7 +2180,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
                         {splitMode !== 'half' && (
                           <div>
-                            <label className="block text-[11px] text-[var(--color-muted)] mb-1">
+                            <label className="block text-xs text-[var(--color-muted)] mb-1">
                               {splitMode === 'percent'
                                 ? isRTL
                                   ? 'نسبة حصة الصديق (%)'
@@ -2196,13 +2195,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                               value={splitValueInput}
                               onChange={(e) => setSplitValueInput(normalizeArabicPersianNumerals(e.target.value))}
                               placeholder={splitMode === 'percent' ? '30' : '100'}
-                              className="w-full px-2.5 py-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-accent)] num-tabular min-h-[40px]"
+                              className="w-full px-3 py-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-accent)] num-tabular min-h-[40px]"
                               dir="ltr"
                             />
                           </div>
                         )}
 
-                        <div className="p-2 rounded-lg bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/30 text-[11px] flex items-center justify-between gap-2">
+                        <div className="p-2 rounded-lg bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/30 text-xs flex items-center justify-between gap-2">
                           <span className="text-[var(--color-ink)]">
                             {isRTL ? 'سيُسجَّل دين «مستحقات لي»:' : 'Debt "Owed to Me":'}
                           </span>
@@ -2235,7 +2234,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   {isRecurring && (
                     <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--color-line)]">
                       <div>
-                        <label className="block text-[11px] text-[var(--color-muted)] mb-1">
+                        <label className="block text-xs text-[var(--color-muted)] mb-1">
                           {t('frequency')}
                         </label>
                         <select
@@ -2251,7 +2250,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       </div>
 
                       <div>
-                        <label className="block text-[11px] text-[var(--color-muted)] mb-1">
+                        <label className="block text-xs text-[var(--color-muted)] mb-1">
                           {isRTL ? 'كل كم فترة؟' : 'Every X intervals'}
                         </label>
                         <input
@@ -2317,7 +2316,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               <div
                 role="alert"
                 data-testid="tx-submit-error-alert"
-                className="p-2.5 rounded-xl bg-[var(--color-expense)]/10 border border-[var(--color-expense)]/35 text-[var(--color-expense)] text-xs font-semibold flex items-center gap-2"
+                className="p-3 rounded-xl bg-[var(--color-expense)]/10 border border-[var(--color-expense)]/35 text-[var(--color-expense)] text-xs font-semibold flex items-center gap-2"
               >
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errorMsg}</span>

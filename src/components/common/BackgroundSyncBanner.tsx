@@ -98,7 +98,7 @@ export const BackgroundSyncBanner: React.FC = () => {
         <div className="mt-1.5 space-y-1">
           <div className="w-full h-1.5 rounded-full bg-[var(--color-surface)] border border-[var(--color-line)] overflow-hidden">
             <div
-              className="h-full bg-[var(--color-accent)] transition-all duration-300 ease-out rounded-full"
+              className="h-full bg-[var(--color-accent)] transition-[width] duration-300 ease-out rounded-full"
               style={{ width: `${Math.max(3, Math.min(100, percent))}%` }}
             />
           </div>

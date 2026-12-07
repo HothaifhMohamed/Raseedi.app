@@ -140,7 +140,7 @@ export const OnboardingModal: React.FC = () => {
               <span className="font-bold text-sm text-[var(--color-ink)]">{t('appName')}</span>
             </div>
 
-            <span className="text-[11px] font-semibold text-[var(--color-accent)] bg-[var(--color-accent)]/10 px-2 py-0.5 rounded-md border border-[var(--color-accent)]/20">
+            <span className="text-xs font-semibold text-[var(--color-accent)] bg-[var(--color-accent)]/10 px-2 py-0.5 rounded-md border border-[var(--color-accent)]/20">
               {isRTL ? `خطوة ${step} من 3` : `Step ${step} of 3`}
             </span>
           </div>
@@ -150,12 +150,12 @@ export const OnboardingModal: React.FC = () => {
             {[1, 2, 3].map((s) => (
               <div
                 key={s}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
+                className={`h-1.5 w-6 rounded-full transition-colors duration-200 ${
                   s === step
-                    ? 'w-8 bg-[var(--color-accent)]'
+                    ? 'bg-[var(--color-accent)]'
                     : s < step
-                    ? 'w-4 bg-[var(--color-accent)]/50'
-                    : 'w-4 bg-[var(--color-line)]'
+                    ? 'bg-[var(--color-accent)]/50'
+                    : 'bg-[var(--color-line)]'
                 }`}
               />
             ))}
@@ -163,7 +163,7 @@ export const OnboardingModal: React.FC = () => {
 
           {/* STEP 1: Workspace Mode & Main Currency */}
           {step === 1 && (
-            <div className="space-y-4 animate-in fade-in">
+            <div className="space-y-4">
               <div>
                 <h2 className="text-base font-bold text-[var(--color-ink)] mb-1">
                   {isRTL ? 'اختر نوع الحساب والعملة' : 'Choose Mode & Currency'}
@@ -180,7 +180,7 @@ export const OnboardingModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setAccountMode('personal')}
-                  className={`p-3 rounded-xl border text-start transition-all min-h-[74px] flex flex-col justify-between ${
+                  className={`p-3 rounded-xl border text-start transition-colors min-h-[74px] flex flex-col justify-between ${
                     accountMode === 'personal'
                       ? 'bg-[var(--color-accent)]/10 border-[var(--color-accent)] text-[var(--color-ink)]'
                       : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)]'
@@ -195,7 +195,7 @@ export const OnboardingModal: React.FC = () => {
                     <div className="text-xs font-bold text-[var(--color-ink)]">
                       {t('personalWorkspace')}
                     </div>
-                    <div className="text-[10px] text-[var(--color-muted)]">
+                    <div className="text-xs text-[var(--color-muted)]">
                       {isRTL ? 'أفراد وميزانية يومية' : 'Personal & daily budget'}
                     </div>
                   </div>
@@ -204,7 +204,7 @@ export const OnboardingModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setAccountMode('organization')}
-                  className={`p-3 rounded-xl border text-start transition-all min-h-[74px] flex flex-col justify-between ${
+                  className={`p-3 rounded-xl border text-start transition-colors min-h-[74px] flex flex-col justify-between ${
                     accountMode === 'organization'
                       ? 'bg-[var(--color-accent)]/10 border-[var(--color-accent)] text-[var(--color-ink)]'
                       : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)]'
@@ -219,7 +219,7 @@ export const OnboardingModal: React.FC = () => {
                     <div className="text-xs font-bold text-[var(--color-ink)]">
                       {t('orgWorkspace')}
                     </div>
-                    <div className="text-[10px] text-[var(--color-muted)]">
+                    <div className="text-xs text-[var(--color-muted)]">
                       {isRTL ? 'اعتمادات وضرائب وفرق' : 'VAT, approvals & teams'}
                     </div>
                   </div>
@@ -233,7 +233,12 @@ export const OnboardingModal: React.FC = () => {
                 className="w-full p-3.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] flex items-center justify-between transition-colors min-h-[52px]"
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl leading-none">{curr.flag}</span>
+                  <span
+                    dir="ltr"
+                    className="w-9 h-9 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] flex items-center justify-center font-mono text-xs font-semibold text-[var(--color-accent)] shrink-0"
+                  >
+                    {curr.code}
+                  </span>
                   <div className="text-start">
                     <div className="text-xs font-semibold text-[var(--color-ink)]">
                       {isRTL ? curr.nameAr : curr.nameEn}
@@ -247,7 +252,7 @@ export const OnboardingModal: React.FC = () => {
               </button>
 
               <div>
-                <span className="text-[11px] text-[var(--color-muted)] block mb-1.5">
+                <span className="text-xs text-[var(--color-muted)] block mb-1.5">
                   {isRTL ? 'عملات شائعة:' : 'Common currencies:'}
                 </span>
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -265,8 +270,7 @@ export const OnboardingModal: React.FC = () => {
                             : 'bg-[var(--color-bg)] text-[var(--color-ink)] border-[var(--color-line)] hover:border-[var(--color-muted)]'
                         }`}
                       >
-                        <span>{c.flag}</span>
-                        <span>{c.code}</span>
+                        <span dir="ltr" className="font-mono">{c.code}</span>
                       </button>
                     );
                   })}
@@ -275,7 +279,7 @@ export const OnboardingModal: React.FC = () => {
 
               {user?.isLoggedIn && (
                 <div className="pt-2 border-t border-[var(--color-line)] space-y-1.5">
-                  <label className="block text-[11px] font-semibold text-[var(--color-ink)]">
+                  <label className="block text-xs font-semibold text-[var(--color-ink)]">
                     {isRTL ? 'اسم المستخدم الفريد (اختياري)' : 'Unique Username (Optional)'}
                   </label>
                   <div className="relative">
@@ -293,13 +297,13 @@ export const OnboardingModal: React.FC = () => {
                       className="w-full ps-8 pe-3 py-2 bg-[var(--color-bg)] border border-[var(--color-line)] rounded-lg text-xs font-mono text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-accent)] min-h-[40px]"
                     />
                   </div>
-                  <p className="text-[10px] text-[var(--color-muted)] leading-relaxed">
+                  <p className="text-xs text-[var(--color-muted)] leading-relaxed">
                     {isRTL
                       ? 'يتيح لمالكي المؤسسات إضافتك مباشرة للفريق عبر @username دون روابط دعوة.'
                       : 'Allows organization owners to add you directly by @username without invite codes.'}
                   </p>
                   {usernameError && (
-                    <div className="text-[11px] text-[var(--color-expense)] flex items-center gap-1 font-medium">
+                    <div className="text-xs text-[var(--color-expense)] flex items-center gap-1 font-medium">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       <span>{usernameError}</span>
                     </div>
@@ -311,7 +315,7 @@ export const OnboardingModal: React.FC = () => {
 
           {/* STEP 2: First Wallet OR Organization Setup */}
           {step === 2 && accountMode === 'personal' && (
-            <div className="space-y-4 animate-in fade-in">
+            <div className="space-y-4">
               <div>
                 <h2 className="text-base font-bold text-[var(--color-ink)] mb-1">
                   {t('step2Wallet')}
@@ -356,7 +360,7 @@ export const OnboardingModal: React.FC = () => {
           )}
 
           {step === 2 && accountMode === 'organization' && (
-            <div className="space-y-4 animate-in fade-in">
+            <div className="space-y-4">
               <div>
                 <h2 className="text-base font-bold text-[var(--color-ink)] mb-1">
                   {t('createOrganization')}
@@ -415,7 +419,7 @@ export const OnboardingModal: React.FC = () => {
 
           {/* STEP 3: Categories Preview */}
           {step === 3 && (
-            <div className="space-y-3 animate-in fade-in">
+            <div className="space-y-3">
               <div>
                 <h2 className="text-base font-bold text-[var(--color-ink)] mb-1">
                   {t('step3Categories')}
@@ -509,7 +513,7 @@ export const OnboardingModal: React.FC = () => {
           <button
             type="button"
             onClick={loadDemoData}
-            className="w-full py-2 text-[11px] text-[var(--color-muted)] hover:text-[var(--color-accent)] transition-colors min-h-[36px]"
+            className="w-full py-2 text-xs text-[var(--color-muted)] hover:text-[var(--color-accent)] transition-colors min-h-[36px]"
           >
             {isRTL ? 'أو' : 'or'} {t('loadDemoData')}
           </button>

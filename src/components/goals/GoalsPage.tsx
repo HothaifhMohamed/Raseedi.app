@@ -9,7 +9,7 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
   X,
-  Sparkles,
+  CheckCircle2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { SavingsGoal } from '../../types';
@@ -149,7 +149,7 @@ export const GoalsPage: React.FC = () => {
           onClick={() => openAddModal()}
           className="flex items-center gap-1.5 px-3 py-2 bg-[var(--color-accent)] hover:opacity-90 text-[var(--color-on-accent)] font-semibold rounded-lg text-xs transition min-h-[38px]"
         >
-          <Plus className="w-4 h-4 stroke-[3]" />
+          <Plus className="w-4 h-4" />
           <span>{t('addGoal')}</span>
         </button>
       </div>
@@ -210,15 +210,15 @@ export const GoalsPage: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <h3 className="text-sm font-bold text-[var(--color-ink)]">{g.name}</h3>
                         {isDone && (
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--color-income)]/15 text-[var(--color-income)] font-bold flex items-center gap-1">
-                            <Sparkles className="w-3 h-3" />
-                            <span>{isRTL ? 'مكتمل!' : 'Completed!'}</span>
+                          <span className="text-xs px-2 py-0.5 rounded bg-[var(--color-income)]/15 text-[var(--color-income)] font-semibold flex items-center gap-1">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>{isRTL ? 'مكتمل' : 'Completed'}</span>
                           </span>
                         )}
                       </div>
 
                       {g.deadline && (
-                        <div className="text-[11px] text-[var(--color-muted)] mt-0.5 flex items-center gap-1">
+                        <div className="text-xs text-[var(--color-muted)] mt-0.5 flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
                           <span>{isRTL ? `الموعد: ${g.deadline}` : `Target: ${g.deadline}`}</span>
                         </div>
@@ -246,7 +246,7 @@ export const GoalsPage: React.FC = () => {
                 <div className="space-y-1.5">
                   <div className="w-full h-2 rounded-full bg-[var(--color-bg)] border border-[var(--color-line)] overflow-hidden">
                     <div
-                      className="h-full rounded-full transition-all duration-500"
+                      className="h-full rounded-full transition-[width] duration-300"
                       style={{ width: `${percentage}%`, backgroundColor: barColor }}
                     />
                   </div>
@@ -274,7 +274,7 @@ export const GoalsPage: React.FC = () => {
                   </div>
 
                   {!isDone && (
-                    <div className="text-[11px] text-[var(--color-muted)] text-right flex items-center justify-end gap-1">
+                    <div className="text-xs text-[var(--color-muted)] text-end flex items-center justify-end gap-1">
                       <span>{isRTL ? 'متبقي للهدف:' : 'Remaining:'}</span>
                       <MoneyText
                         amount={remaining}

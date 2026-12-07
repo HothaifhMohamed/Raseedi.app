@@ -1,5 +1,5 @@
 import React from 'react';
-import { Coins, PlayCircle, Crown, Sparkles } from 'lucide-react';
+import { Coins, PlayCircle, Crown, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useOrg } from '../../context/OrgContext';
 import {
@@ -64,8 +64,8 @@ export const CreditsContextualPrompt: React.FC<CreditsContextualPromptProps> = (
             <div className="text-xs font-bold text-[var(--color-ink)]">
               {canAfford
                 ? isRTL
-                  ? `افتح هذه الميزة فوراً بـ ${option.cost} نقطة 🪙`
-                  : `Unlock instantly with ${option.cost} Credits 🪙`
+                  ? `افتح هذه الميزة فوراً بـ ${option.cost} نقطة`
+                  : `Unlock instantly with ${option.cost} Credits`
                 : isRTL
                 ? `رصيدك ${creditsState.balance} نقطة (تحتاج ${needed} نقطة إضافية)`
                 : `Balance: ${creditsState.balance} credits (need ${needed} more)`}
@@ -82,7 +82,7 @@ export const CreditsContextualPrompt: React.FC<CreditsContextualPromptProps> = (
             className="text-[11px] text-[var(--color-muted)] hover:text-[var(--color-ink)] px-1"
             aria-label={isRTL ? 'إخفاء' : 'Dismiss'}
           >
-            ✕
+            <X className="w-3.5 h-3.5" />
           </button>
         )}
       </div>
@@ -95,9 +95,9 @@ export const CreditsContextualPrompt: React.FC<CreditsContextualPromptProps> = (
             data-testid={`contextual-redeem-btn-${redemptionId}`}
             className="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold flex items-center justify-center gap-1.5 hover:opacity-95 transition-opacity min-h-[40px]"
           >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <Coins className="w-3.5 h-3.5 shrink-0" />
             <span>
-              {isRTL ? `استبدال ${option.cost} نقطة الآن 🪙` : `Redeem ${option.cost} Credits Now 🪙`}
+              {isRTL ? `استبدال ${option.cost} نقطة الآن` : `Redeem ${option.cost} Credits Now`}
             </span>
           </button>
         ) : (

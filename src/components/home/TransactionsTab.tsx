@@ -369,7 +369,7 @@ export const TransactionsTab: React.FC = () => {
                 selectAllTransactions(allFilteredIds);
               }
             }}
-            className={`p-2.5 rounded-xl border transition-all duration-300 min-h-[44px] min-w-[44px] flex items-center justify-center ${
+            className={`p-2 rounded-xl border transition-colors duration-200 min-h-[44px] min-w-[44px] flex items-center justify-center ${
               isMultiSelectActive
                 ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-[var(--color-accent)]'
                 : 'bg-[var(--color-surface)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -385,7 +385,7 @@ export const TransactionsTab: React.FC = () => {
       <div className="px-4 pb-2 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
         <button
           onClick={() => setIsFilterOpen(true)}
-          className="p-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] shrink-0 min-h-[40px] min-w-[40px] flex items-center justify-center transition-all duration-300"
+          className="p-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] shrink-0 min-h-[40px] min-w-[40px] flex items-center justify-center transition-colors duration-200"
           title={t('filter')}
         >
           <Search className="w-3.5 h-3.5 text-[var(--color-accent)]" />
@@ -393,7 +393,7 @@ export const TransactionsTab: React.FC = () => {
 
         <button
           onClick={() => setFilters((p) => ({ ...p, type: 'all' }))}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all duration-300 min-h-[40px] border ${
+          className={`px-3 py-2 rounded-xl text-xs font-semibold shrink-0 transition-colors duration-200 min-h-[40px] border ${
             filters.type === 'all'
               ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-[var(--color-accent)] shadow-xs'
               : 'bg-[var(--color-surface)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -404,7 +404,7 @@ export const TransactionsTab: React.FC = () => {
 
         <button
           onClick={() => setFilters((p) => ({ ...p, type: 'income' }))}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all duration-300 min-h-[40px] border ${
+          className={`px-3 py-2 rounded-xl text-xs font-semibold shrink-0 transition-colors duration-200 min-h-[40px] border ${
             filters.type === 'income'
               ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-[var(--color-accent)] shadow-xs'
               : 'bg-[var(--color-surface)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -415,7 +415,7 @@ export const TransactionsTab: React.FC = () => {
 
         <button
           onClick={() => setFilters((p) => ({ ...p, type: 'expense' }))}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all duration-300 min-h-[40px] border ${
+          className={`px-3 py-2 rounded-xl text-xs font-semibold shrink-0 transition-colors duration-200 min-h-[40px] border ${
             filters.type === 'expense'
               ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-[var(--color-accent)] shadow-xs'
               : 'bg-[var(--color-surface)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -433,7 +433,7 @@ export const TransactionsTab: React.FC = () => {
                 walletId: p.walletId === w.id ? undefined : w.id,
               }))
             }
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all duration-300 min-h-[40px] border ${
+            className={`px-3 py-2 rounded-xl text-xs font-semibold shrink-0 transition-colors duration-200 min-h-[40px] border ${
               filters.walletId === w.id
                 ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-[var(--color-accent)] shadow-xs'
                 : 'bg-[var(--color-surface)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -454,7 +454,7 @@ export const TransactionsTab: React.FC = () => {
           Boolean(filters.searchQuery)) && (
           <button
             onClick={resetFilters}
-            className="px-3 py-1.5 rounded-xl text-xs text-[var(--color-expense)] bg-[var(--color-expense)]/10 hover:bg-[var(--color-expense)]/20 shrink-0 font-semibold min-h-[40px] transition-all duration-300"
+            className="px-3 py-1.5 rounded-xl text-xs text-[var(--color-expense)] bg-[var(--color-expense)]/10 hover:bg-[var(--color-expense)]/20 shrink-0 font-semibold min-h-[40px] transition-colors duration-200"
           >
             {isRTL ? 'مسح التصفية' : 'Reset'}
           </button>
@@ -463,14 +463,14 @@ export const TransactionsTab: React.FC = () => {
 
       {/* Multi-Select Action Bar */}
       {isMultiSelectActive && (
-        <div className="mx-4 my-1 p-2.5 bg-[var(--color-surface)] border border-[var(--color-accent)]/40 rounded-xl flex items-center justify-between text-xs shadow-xs animate-in fade-in duration-150">
+        <div className="mx-4 my-1 p-3 bg-[var(--color-surface)] border border-[var(--color-accent)]/40 rounded-xl flex items-center justify-between text-xs shadow-xs">
           <span className="font-bold text-[var(--color-accent)]">
             {selectedTransactionIds.length} {t('selectedItems')}
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button
               onClick={() => setShowCategoryModal(true)}
-              className="px-2.5 py-1.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-bg)] text-[var(--color-ink)] flex items-center gap-1 hover:border-[var(--color-muted)] min-h-[36px]"
+              className="px-3 py-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-bg)] text-[var(--color-ink)] flex items-center gap-1 hover:border-[var(--color-muted)] min-h-[36px]"
               title={isRTL ? 'تغيير التصنيف' : 'Change category'}
             >
               <Tags className="w-3.5 h-3.5" />
@@ -478,7 +478,7 @@ export const TransactionsTab: React.FC = () => {
             </button>
             <button
               onClick={() => setMoveModalOpen(true)}
-              className="px-2.5 py-1.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-bg)] text-[var(--color-ink)] flex items-center gap-1 hover:border-[var(--color-muted)] min-h-[36px]"
+              className="px-3 py-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-bg)] text-[var(--color-ink)] flex items-center gap-1 hover:border-[var(--color-muted)] min-h-[36px]"
               title={t('moveToWallet')}
             >
               <FolderInput className="w-3.5 h-3.5" />
@@ -486,7 +486,7 @@ export const TransactionsTab: React.FC = () => {
             </button>
             <button
               onClick={() => setConfirmDeleteSelected(true)}
-              className="px-2.5 py-1.5 rounded-lg bg-[var(--color-expense)]/10 text-[var(--color-expense)] border border-[var(--color-expense)]/20 flex items-center gap-1 hover:bg-[var(--color-expense)]/20 min-h-[36px]"
+              className="px-3 py-2 rounded-lg bg-[var(--color-expense)]/10 text-[var(--color-expense)] border border-[var(--color-expense)]/20 flex items-center gap-1 hover:bg-[var(--color-expense)]/20 min-h-[36px]"
               title={t('delete')}
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -596,7 +596,7 @@ export const TransactionsTab: React.FC = () => {
                           handleOpenEditTransaction(tx);
                         }
                       }}
-                      className={`p-3.5 flex items-center justify-between gap-3 ${
+                      className={`p-4 min-h-[72px] flex items-center justify-between gap-3 ${
                         canMutateTx || isMultiSelectActive ? 'cursor-pointer hover:bg-[var(--color-bg)]' : 'cursor-default'
                       } transition-colors relative ${
                         isSelected ? 'bg-[var(--color-accent)]/5' : ''
@@ -634,34 +634,34 @@ export const TransactionsTab: React.FC = () => {
 
                             {/* Approval Status Badge */}
                             {isOrgWorkspace && txStatus === 'pending' && (
-                              <span className="text-[9px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-warning)]/15 text-[var(--color-warning-text)]">
+                              <span className="text-[11px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-warning)]/15 text-[var(--color-warning-text)]">
                                 {t('pendingApprovalBadge')}
                               </span>
                             )}
                             {isOrgWorkspace && txStatus === 'rejected' && (
-                              <span className="text-[9px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-expense)]/15 text-[var(--color-expense)]">
+                              <span className="text-[11px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-expense)]/15 text-[var(--color-expense)]">
                                 {t('rejectedBadge')}
                               </span>
                             )}
                             {isOrgWorkspace && txStatus === 'paid' && (
-                              <span className="text-[9px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-income)]/15 text-[var(--color-income)]">
+                              <span className="text-[11px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-income)]/15 text-[var(--color-income)]">
                                 {t('paidBadge')}
                               </span>
                             )}
                             {isOrgWorkspace && txStatus === 'approved' && tx.reviewedAt && (
-                              <span className="text-[9px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-income)]/15 text-[var(--color-income)]">
+                              <span className="text-[11px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-income)]/15 text-[var(--color-income)]">
                                 {t('approvedBadge')}
                               </span>
                             )}
                             {isOrgWorkspace && txStatus === 'draft' && (
-                              <span className="text-[9px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)]">
+                              <span className="text-[11px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)]">
                                 {isRTL ? 'مسودة' : 'Draft'}
                               </span>
                             )}
 
                             {isLockedByPeriod && (
                               <span
-                                className="inline-flex items-center gap-0.5 text-[9px] px-1.5 py-0.5 rounded bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)]"
+                                className="inline-flex items-center gap-0.5 text-[11px] px-1.5 py-0.5 rounded bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)]"
                                 title={t('periodLock')}
                               >
                                 <Lock className="w-2.5 h-2.5" />
@@ -671,7 +671,7 @@ export const TransactionsTab: React.FC = () => {
                             {/* Priority badge if not normal */}
                             {!settings.showPrioritiesInStatsOnly && tx.priority !== 'normal' && (
                               <span
-                                className={`text-[9px] px-1.5 py-0.2 rounded font-semibold ${
+                                className={`text-[11px] px-1.5 py-0.5 rounded font-semibold ${
                                   tx.priority === 'essential'
                                     ? 'bg-[var(--color-expense)]/15 text-[var(--color-expense)]'
                                     : 'bg-[var(--color-warning)]/15 text-[var(--color-warning-text)]'
@@ -691,40 +691,40 @@ export const TransactionsTab: React.FC = () => {
                             )}
                           </div>
 
-                          {/* Secondary line: time, wallet, invoice #, cost center, contact, notes */}
-                          <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-[var(--color-muted)]">
-                            <span>{tx.time}</span>
-                            <span>•</span>
-                            <span className="truncate">
+                          {/* Secondary line: strictly single-line with truncate caps so row height stays uniform */}
+                          <div className="flex items-center gap-1.5 min-w-0 overflow-hidden whitespace-nowrap text-xs text-[var(--color-muted)]">
+                            <span className="shrink-0 num-tabular">{tx.time}</span>
+                            <span aria-hidden="true" className="shrink-0">·</span>
+                            <span className="truncate max-w-[132px]">
                               {tx.type === 'transfer'
-                                ? `${wallet?.name} ➔ ${toWallet?.name}`
+                                ? `${wallet?.name} ${isRTL ? '←' : '→'} ${toWallet?.name}`
                                 : wallet?.name}
                             </span>
                             {tx.invoiceNumber && (
                               <>
-                                <span>•</span>
-                                <span className="font-mono text-[10px] text-[var(--color-ink)]" dir="ltr">
+                                <span aria-hidden="true" className="shrink-0">·</span>
+                                <span className="font-mono text-[11px] text-[var(--color-ink)] truncate max-w-[84px] shrink-0" dir="ltr">
                                   #{tx.invoiceNumber}
                                 </span>
                               </>
                             )}
                             {costCenter && (
                               <>
-                                <span>•</span>
-                                <span className="text-[10px] text-[var(--color-accent)] font-medium">
+                                <span aria-hidden="true" className="shrink-0">·</span>
+                                <span className="text-xs text-[var(--color-accent)] font-medium truncate max-w-[96px]">
                                   {isRTL ? costCenter.nameAr : costCenter.nameEn}
                                 </span>
                               </>
                             )}
                             {tx.contact && (
                               <>
-                                <span>•</span>
-                                <span className="text-[var(--color-ink)] truncate">{tx.contact}</span>
+                                <span aria-hidden="true" className="shrink-0">·</span>
+                                <span className="text-[var(--color-ink)] truncate max-w-[96px]">{tx.contact}</span>
                               </>
                             )}
                             {tx.notes && (
                               <>
-                                <span>•</span>
+                                <span aria-hidden="true" className="shrink-0">·</span>
                                 <span className="truncate max-w-[120px]">{tx.notes}</span>
                               </>
                             )}
@@ -744,18 +744,18 @@ export const TransactionsTab: React.FC = () => {
                             className="text-sm font-bold block"
                           />
                           {isOrgWorkspace && typeof tx.taxAmount === 'number' && tx.taxAmount > 0 && (
-                            <span className="text-[9px] text-[var(--color-muted)] block num-tabular">
+                            <span className="text-xs text-[var(--color-muted)] block num-tabular">
                               {isRTL ? 'ضريبة:' : 'VAT:'}{' '}
                               <MoneyText amount={tx.taxAmount} currency={tx.currency} />
                             </span>
                           )}
                           {tx.type === 'transfer' && tx.transferFee && tx.transferFee > 0 && (
-                            <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-[var(--color-bg)] border border-[var(--color-line)] text-[10px] text-[var(--color-muted)] num-tabular">
+                            <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-[var(--color-bg)] border border-[var(--color-line)] text-xs text-[var(--color-muted)] num-tabular">
                               {isRTL ? `+ ${tx.transferFee} ${tx.currency} رسوم` : `+ ${tx.transferFee} ${tx.currency} fee`}
                             </span>
                           )}
                           {tx.doesNotAffectBalance && (
-                            <span className="text-[9px] text-[var(--color-muted)] block">
+                            <span className="text-xs text-[var(--color-muted)] block">
                               {isRTL ? '(لا يؤثر)' : '(No effect)'}
                             </span>
                           )}
@@ -777,9 +777,7 @@ export const TransactionsTab: React.FC = () => {
                             {isMenuOpen && (
                               <div
                                 onClick={(e) => e.stopPropagation()}
-                                className={`absolute end-0 top-full mt-1 z-50 w-36 py-1 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl shadow-lg text-xs animate-in fade-in zoom-in-95 duration-200 ${
-                                  isRTL ? 'text-right' : 'text-left'
-                                }`}
+                                className="absolute end-0 top-full mt-1 z-50 w-36 py-1 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl shadow-lg text-xs raseedi-modal-enter text-start"
                               >
                                 <button
                                   onClick={() => {
@@ -830,7 +828,7 @@ export const TransactionsTab: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setVisibleTxLimit((prev) => prev + 80)}
-                className="w-full py-2.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-accent)] hover:border-[var(--color-accent)] transition-colors min-h-[44px]"
+                className="w-full py-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-accent)] hover:border-[var(--color-accent)] transition-colors min-h-[44px]"
               >
                 {isRTL
                   ? `عرض المزيد (${renderedCount} من ${filteredTransactions.length})`
@@ -851,7 +849,7 @@ export const TransactionsTab: React.FC = () => {
                     setVisibleTxLimit((prev) => prev + 200);
                   });
                 }}
-                className="w-full py-2.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-accent)]/40 text-xs font-semibold text-[var(--color-accent)] hover:border-[var(--color-accent)] transition-colors min-h-[44px] disabled:opacity-50"
+                className="w-full py-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-accent)]/40 text-xs font-semibold text-[var(--color-accent)] hover:border-[var(--color-accent)] transition-colors min-h-[44px] disabled:opacity-50"
               >
                 {isLoadingMoreCloud
                   ? isRTL
@@ -902,7 +900,7 @@ export const TransactionsTab: React.FC = () => {
                     moveSelectedTransactions(w.id);
                     setMoveModalOpen(false);
                   }}
-                  className="w-full p-2.5 rounded-lg border border-[var(--color-line)] hover:bg-[var(--color-bg)] text-xs text-start flex items-center justify-between min-h-[44px]"
+                  className="w-full p-3 rounded-lg border border-[var(--color-line)] hover:bg-[var(--color-bg)] text-xs text-start flex items-center justify-between min-h-[44px]"
                 >
                   <span className="font-medium text-[var(--color-ink)]">{w.name}</span>
                   <span className="text-[11px] text-[var(--color-muted)]">{w.currency}</span>

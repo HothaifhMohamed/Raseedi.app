@@ -1072,7 +1072,7 @@ export const OrganizationHubModal: React.FC = () => {
                 <span>{tab.label}</span>
                 {typeof tab.badge === 'number' && tab.badge > 0 && (
                   <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold num-tabular ${
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold num-tabular ${
                       active
                         ? 'bg-white/20 text-white'
                         : 'bg-[var(--color-warning)]/25 text-[var(--color-warning-text)]'
@@ -1525,7 +1525,7 @@ export const OrganizationHubModal: React.FC = () => {
                       <div className="space-y-1">
                         <div className="w-full h-2 rounded-full bg-[var(--color-line)]/60 overflow-hidden">
                           <div
-                            className={`h-full rounded-full transition-all ${
+                            className={`h-full rounded-full transition-[width] duration-300 ${
                               isOver ? 'bg-[var(--color-expense)]' : 'bg-[var(--color-accent)]'
                             }`}
                             style={{ width: `${Math.min(100, item.utilizationPct)}%` }}
@@ -3096,8 +3096,9 @@ export const OrganizationHubModal: React.FC = () => {
                       <span>{t('periodLock')} &amp; {t('vatTax')}</span>
                     </h3>
                     {settingsSavedBanner && (
-                      <span className="text-[11px] font-bold text-[var(--color-income)]">
-                        {isRTL ? 'تم الحفظ بنجاح ✓' : 'Saved ✓'}
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-income)]">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>{isRTL ? 'تم الحفظ' : 'Saved'}</span>
                       </span>
                     )}
                   </div>

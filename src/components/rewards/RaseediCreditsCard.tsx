@@ -1,5 +1,5 @@
 import React from 'react';
-import { Coins, Flame, PlayCircle, Gift, Crown, Clock } from 'lucide-react';
+import { Coins, PlayCircle, Gift, Crown, Clock } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useOrg } from '../../context/OrgContext';
 import {
@@ -46,8 +46,7 @@ export const RaseediCreditsCard: React.FC = () => {
       className="shrink-0 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-gold)]/45 shadow-sm overflow-hidden transition-colors"
       dir={isRTL ? 'rtl' : 'ltr'}
     >
-      {/* Subtle gold-petrol top header */}
-      <div className="p-4 bg-gradient-to-l from-[var(--color-gold-soft)]/70 via-[var(--color-surface)] to-[var(--color-accent)]/8 space-y-3">
+      <div className="p-4 bg-[var(--color-surface)] space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-10 h-10 rounded-xl bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/40 flex items-center justify-center shrink-0">
@@ -56,19 +55,19 @@ export const RaseediCreditsCard: React.FC = () => {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <h2 className="font-title text-sm font-bold text-[var(--color-ink)]">
-                  {isRTL ? 'نقاط رصيدي 🪙' : 'Raseedi Credits 🪙'}
+                  {isRTL ? 'نقاط رصيدي' : 'Raseedi Credits'}
                 </h2>
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/35 text-[10px] font-bold text-[var(--color-gold-text)]">
-                  <Flame className="w-3 h-3 shrink-0" />
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/35 text-xs font-semibold text-[var(--color-gold-text)]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-gold)] shrink-0" aria-hidden="true" />
                   <span className="num-tabular">
-                    {isRTL ? `${creditsState.streakCount} يوم` : `${creditsState.streakCount}d streak`}
+                    {isRTL ? `${creditsState.streakCount} يوم متتالية` : `${creditsState.streakCount}d streak`}
                   </span>
                 </span>
               </div>
               <p className="text-[11px] text-[var(--color-muted)] mt-0.5">
                 {isRTL
-                  ? 'افتح مزايا PRO والتقارير والمسح الذكي مجاناً بالنقاط'
-                  : 'Unlock PRO perks, reports & AI scans with credits'}
+                  ? 'افتح مزايا PRO والتقارير ومسح الفواتير مجاناً بالنقاط'
+                  : 'Unlock PRO perks, reports & receipt scans with credits'}
               </p>
             </div>
           </div>
@@ -118,13 +117,13 @@ export const RaseediCreditsCard: React.FC = () => {
             <span className="text-[var(--color-muted)] font-medium">
               {isRTL ? 'التقدم نحو يوم PRO مجاني' : 'Free 24h PRO Day Progress'}
             </span>
-            <span className="font-bold text-[var(--color-accent)] num-tabular">
+            <span className="font-bold text-[var(--color-gold-text)] num-tabular">
               {Math.min(creditsState.balance, CREDITS_PRO_PASS_GOAL)} / {CREDITS_PRO_PASS_GOAL}
             </span>
           </div>
           <div className="w-full h-2 rounded-full bg-[var(--color-bg)] border border-[var(--color-line)] overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-l from-[var(--color-gold)] to-[var(--color-accent)] transition-all duration-300"
+              className="h-full rounded-full bg-[var(--color-accent)] transition-opacity duration-200"
               style={{ width: `${proGoalPercent}%` }}
             />
           </div>

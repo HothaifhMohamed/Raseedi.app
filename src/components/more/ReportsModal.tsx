@@ -149,8 +149,8 @@ export const ReportsModal: React.FC<ReportsModalProps> = ({ isOpen, onClose }) =
     if (creditsState.exportPasses > 0 && consumeCreditExportPass()) {
       showCreditsToast(
         isRTL
-          ? 'تم استخدام بطاقة تصدير تقرير واحدة من نقاط رصيدي 🪙'
-          : 'Used 1 Pro report export pass from Raseedi Credits 🪙'
+          ? 'تم استخدام بطاقة تصدير تقرير واحدة من نقاط رصيدي'
+          : 'Used 1 Pro report export pass from Raseedi Credits'
       );
       setPendingCreditExport(null);
       executeExportCSV();
@@ -168,8 +168,8 @@ export const ReportsModal: React.FC<ReportsModalProps> = ({ isOpen, onClose }) =
     if (creditsState.exportPasses > 0 && consumeCreditExportPass()) {
       showCreditsToast(
         isRTL
-          ? 'تم استخدام بطاقة تصدير تقرير واحدة من نقاط رصيدي 🪙'
-          : 'Used 1 Pro report export pass from Raseedi Credits 🪙'
+          ? 'تم استخدام بطاقة تصدير تقرير واحدة من نقاط رصيدي'
+          : 'Used 1 Pro report export pass from Raseedi Credits'
       );
       setPendingCreditExport(null);
       window.print();
@@ -277,8 +277,8 @@ export const ReportsModal: React.FC<ReportsModalProps> = ({ isOpen, onClose }) =
           {!isPro && creditsState.exportPasses > 0 && (
             <div className="px-3 py-2 rounded-xl bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/30 text-[11px] font-semibold text-[var(--color-accent)] print:hidden">
               {isRTL
-                ? `لديك ${creditsState.exportPasses} بطاقة تصدير تقرير جاهزة للاستخدام من نقاط رصيدي 🪙`
-                : `You have ${creditsState.exportPasses} Pro report export pass ready from Raseedi Credits 🪙`}
+                ? `لديك ${creditsState.exportPasses} بطاقة تصدير تقرير جاهزة للاستخدام من نقاط رصيدي`
+                : `You have ${creditsState.exportPasses} Pro report export pass ready from Raseedi Credits`}
             </div>
           )}
 
@@ -316,7 +316,7 @@ export const ReportsModal: React.FC<ReportsModalProps> = ({ isOpen, onClose }) =
                   </p>
                 </div>
               </div>
-              <div className="text-right">
+              <div className="text-end">
                 <span className="text-[10px] text-[var(--color-accent)] print:text-black font-mono">
                   {reportEntries.length} {isRTL ? 'بند مسجل' : 'entries'}
                 </span>

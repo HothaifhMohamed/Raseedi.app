@@ -89,12 +89,12 @@ const WalletCardComponent: React.FC<WalletCardProps> = ({
       tabIndex={isReorderMode ? undefined : 0}
       onClick={handleCardClick}
       onKeyDown={handleCardKeyDown}
-      className={`relative overflow-hidden rounded-2xl p-5 min-h-[154px] flex flex-col justify-between text-white select-none shadow-md transform-gpu will-change-transform transition-transform duration-200 ${
+      className={`relative overflow-hidden rounded-2xl p-5 min-h-[154px] flex flex-col justify-between text-white select-none shadow-md ${
         isReorderMode
           ? isDragging
-            ? 'cursor-grabbing scale-[1.015] shadow-xl ring-2 ring-[var(--color-gold)] z-10'
-            : 'cursor-default ring-2 ring-[var(--color-accent)]/50'
-          : 'cursor-pointer hover:-translate-y-0.5 active:scale-[0.985]'
+            ? 'cursor-grabbing scale-[1.015] shadow-xl ring-2 ring-[var(--color-gold)] z-10 transition-transform duration-200'
+            : 'cursor-default ring-2 ring-[var(--color-accent)]/50 transition-colors duration-200'
+          : 'cursor-pointer hover:brightness-105 transition-[filter,border-color] duration-200'
       } ${statusClasses}`}
       style={{
         background: `linear-gradient(135deg, ${cardColor} 0%, color-mix(in srgb, ${cardColor} 74%, #061A14) 100%)`,
@@ -109,11 +109,11 @@ const WalletCardComponent: React.FC<WalletCardProps> = ({
       {/* Subtle Gold Shimmer & Card Surface Accent (zero heavy filter/backdrop-blur) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(226,185,84,0.16),transparent_62%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(226,185,84,0.10),transparent_62%)]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 pattern-wallet-lines opacity-65"
+        className="pointer-events-none absolute inset-0 pattern-wallet-lines opacity-40"
       />
 
       {/* Reorder Mode Top Control Bar (keeps wallet name fully readable on mobile) */}
@@ -136,7 +136,7 @@ const WalletCardComponent: React.FC<WalletCardProps> = ({
                 onClick={(e) => e.stopPropagation()}
                 aria-label={isRTL ? `سحب ${w.name} لإعادة الترتيب` : `Drag ${w.name} to reorder`}
                 data-testid={`wallet-drag-handle-${w.id}`}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-black/30 hover:bg-black/45 active:scale-95 text-white text-xs font-medium min-h-[38px] transition-colors duration-200 touch-none cursor-grab active:cursor-grabbing select-none"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-black/30 hover:bg-black/45 text-white text-xs font-medium min-h-[38px] transition-colors duration-200 touch-none cursor-grab active:cursor-grabbing select-none"
               >
                 <GripVertical className="w-4 h-4 shrink-0" />
                 <span>{isRTL ? 'اسحب' : 'Drag'}</span>
@@ -157,7 +157,7 @@ const WalletCardComponent: React.FC<WalletCardProps> = ({
               className={`p-2 rounded-xl bg-black/30 min-h-[38px] min-w-[38px] flex items-center justify-center transition-colors duration-200 touch-manipulation select-none ${
                 index === 0
                   ? 'opacity-35 cursor-not-allowed'
-                  : 'hover:bg-black/45 active:scale-95 text-white'
+                  : 'hover:bg-black/45 text-white'
               }`}
             >
               <ArrowUp className="w-4 h-4" />
@@ -174,7 +174,7 @@ const WalletCardComponent: React.FC<WalletCardProps> = ({
               className={`p-2 rounded-xl bg-black/30 min-h-[38px] min-w-[38px] flex items-center justify-center transition-colors duration-200 touch-manipulation select-none ${
                 index === totalCount - 1
                   ? 'opacity-35 cursor-not-allowed'
-                  : 'hover:bg-black/45 active:scale-95 text-white'
+                  : 'hover:bg-black/45 text-white'
               }`}
             >
               <ArrowDown className="w-4 h-4" />
@@ -191,7 +191,7 @@ const WalletCardComponent: React.FC<WalletCardProps> = ({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-base font-bold tracking-tight leading-snug text-white truncate">
+              <h3 className="text-base font-bold leading-snug text-white truncate">
                 {w.name}
               </h3>
               {isExcluded && (
@@ -205,7 +205,7 @@ const WalletCardComponent: React.FC<WalletCardProps> = ({
               )}
             </div>
             {secondaryMeta && (
-              <div className="text-[11px] text-white/80 truncate mt-0.5">{secondaryMeta}</div>
+              <div className="text-xs text-white/80 truncate mt-0.5">{secondaryMeta}</div>
             )}
           </div>
         </div>
@@ -221,7 +221,7 @@ const WalletCardComponent: React.FC<WalletCardProps> = ({
       {/* Bottom Row: Prominent Balance & Subtle Contactless Smart Chip */}
       <div className="relative flex items-end justify-between gap-3 pt-4 mt-2 border-t border-white/15">
         <div className="min-w-0 flex-1">
-          <span className="text-[11px] text-white/80 block mb-0.5">
+          <span className="text-xs text-white/80 block mb-0.5">
             {(() => {
               const isOwnedAsset = getWalletAssetClass(w) === 'asset';
               const sub = getAssetSubtypeMeta(w.assetSubtype);
@@ -242,7 +242,7 @@ const WalletCardComponent: React.FC<WalletCardProps> = ({
                 : 'Available Balance';
             })()}
           </span>
-          <div className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+          <div className="text-2xl sm:text-3xl font-bold text-white">
             {isLocked ? (
               <span className="inline-flex items-center gap-1.5 text-lg font-bold text-[#F4E3B2]">
                 <Lock className="w-4 h-4 shrink-0" />
@@ -263,8 +263,9 @@ const WalletCardComponent: React.FC<WalletCardProps> = ({
                 <MoneyText
                   amount={w.balance}
                   currency={w.currency}
-                  className="text-2xl sm:text-3xl font-bold text-white tracking-tight"
+                  className="text-2xl sm:text-3xl font-bold text-white"
                 />
+                <div className="h-px w-8 bg-[var(--color-gold)]/60 mt-1.5" aria-hidden="true" />
                 {w.currency !== mainCurrency && (
                   <div className="text-[11px] text-[#F4E3B2]/95 mt-0.5 num-tabular font-medium">
                     ≈{' '}

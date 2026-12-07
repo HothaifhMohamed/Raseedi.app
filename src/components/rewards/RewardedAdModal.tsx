@@ -360,7 +360,7 @@ export const RewardedAdModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 p-4"
       dir={isRTL ? 'rtl' : 'ltr'}
       role="dialog"
       aria-modal="true"
@@ -376,7 +376,7 @@ export const RewardedAdModal: React.FC = () => {
             </span>
             <div className="min-w-0">
               <h3 className="font-title text-sm font-bold text-[var(--color-ink)] truncate">
-                {isRTL ? 'شاهد إعلاناً واحصل على +10 نقاط 🪙' : 'Watch an Ad for +10 Credits 🪙'}
+                {isRTL ? 'شاهد إعلاناً واحصل على +10 نقاط' : 'Watch an Ad for +10 Credits'}
               </h3>
               <p className="text-[11px] text-[var(--color-muted)]">
                 {isRTL
@@ -426,8 +426,8 @@ export const RewardedAdModal: React.FC = () => {
               <div className="space-y-1">
                 <h4 className="font-title text-sm font-bold text-[var(--color-ink)]">
                   {isRTL
-                    ? `تمت إضافة +${CREDITS_AD_REWARD} نقاط إلى رصيدك 🪙`
-                    : `+${CREDITS_AD_REWARD} Credits Added 🪙`}
+                    ? `تمت إضافة +${CREDITS_AD_REWARD} نقاط إلى رصيدك`
+                    : `+${CREDITS_AD_REWARD} Credits Added`}
                 </h4>
                 <p className="text-xs text-[var(--color-muted)]">
                   {isRTL
@@ -479,10 +479,10 @@ export const RewardedAdModal: React.FC = () => {
                 {/* Progress bar */}
                 <div className="w-full h-2.5 rounded-full bg-[var(--color-surface-subtle)] overflow-hidden border border-[var(--color-line)]">
                   <div
-                    className={`h-full rounded-full transition-all duration-200 ${
+                    className={`h-full rounded-full transition-[width] duration-200 ${
                       effectivePauseReason === 'offline'
                         ? 'bg-[var(--color-expense)]/70'
-                        : 'bg-gradient-to-l from-[var(--color-gold)] to-[var(--color-accent)]'
+                        : 'bg-[var(--color-accent)]'
                     }`}
                     style={{ width: `${countdownProgress}%` }}
                   />
@@ -507,7 +507,7 @@ export const RewardedAdModal: React.FC = () => {
                 disabled={!isReadyToClaim}
                 onClick={handleClaim}
                 data-testid="claim-rewarded-ad-btn"
-                className={`w-full py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 min-h-[46px] transition-all ${
+                className={`w-full py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 min-h-[46px] transition-colors ${
                   isReadyToClaim
                     ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-md hover:opacity-95'
                     : 'bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)] cursor-not-allowed opacity-75'
@@ -521,8 +521,8 @@ export const RewardedAdModal: React.FC = () => {
                       : 'Internet Required to Claim'
                     : isReadyToClaim
                     ? isRTL
-                      ? `استلام +${CREDITS_AD_REWARD} نقاط 🪙`
-                      : `Claim +${CREDITS_AD_REWARD} Credits 🪙`
+                      ? `استلام +${CREDITS_AD_REWARD} نقاط`
+                      : `Claim +${CREDITS_AD_REWARD} Credits`
                     : isRTL
                     ? `استلام +${CREDITS_AD_REWARD} نقاط (${remainingSeconds}ث)`
                     : `Claim +${CREDITS_AD_REWARD} Credits (${remainingSeconds}s)`}
