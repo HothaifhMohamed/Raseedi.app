@@ -2,8 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
+import type { PublicRouteSection } from '../services/publicRoutes';
 
-const ROOT_DIV_PATTERN = /<div\s+id=["']root["']\s*>\s*<\/div>/i;
+const ROOT_DIV_PATTERN = /<div\s+id=["']root["']\s*>[\s\S]*?<\/div>/i;
 
 const PRERENDER_STUB_APP_CONTEXT = `
 export function useApp() {
@@ -146,6 +147,52 @@ export async function renderLandingHtmlViaEsbuild(projectRoot: string): Promise<
     } catch {
       // Ignore cleanup errors for temporary build artifacts
     }
+  }
+}
+
+export async function renderRouteHtmlViaEsbuild(
+  projectRoot: string,
+  section: PublicRouteSection
+): Promise<string> {
+  const entryPath = path.resolve(projectRoot, 'src/prerender/renderLanding.tsx');
+  const cacheDir = path.resolve(projectRoot, 'node_modules/.cache');
+  fs.mkdirSync(cacheDir, { recursive: true });
+  const tempBundlePath = path.join(
+    cacheDir,
+    `raseedi-prerender-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.mjs`
+  );
+
+  try {
+    await esbuild.build({
+      entryPoints: [entryPath],
+      outfile: tempBundlePath,
+      bundle: true,
+      platform: 'node',
+      format: 'esm',
+      packages: 'external',
+      jsx: 'automatic',
+      logLevel: 'silent',
+      plugins: [createPrerenderStubPlugin(projectRoot)],
+    });
+
+    const mod = (await import(pathToFileURL(tempBundlePath).href)) as {
+      renderLandingHtml?: (sec: PublicRouteSection) => string;
+    };
+    if (typeof mod.renderLandingHtml !== 'function') {
+      throw new Error('Prerender bundle did not export renderLandingHtml()');
+    }
+
+    const html = mod.renderLandingHtml(section);
+    if (!html || !html.includes('data-testid="auth-gate-screen"')) {
+      throw new Error('Prerendered route HTML is empty or missing AuthGateScreen root');
+    }
+    return html;
+  } finally {
+    try {
+      if (fs.existsSync(tempBundlePath)) {
+        fs.unlinkSync(tempBundlePath);
+      }
+    } catch {}
   }
 }
 

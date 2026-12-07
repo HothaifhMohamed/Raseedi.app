@@ -29,6 +29,7 @@ import {
   MessageCircle,
   ExternalLink,
   CheckCircle2,
+  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { auth } from '../../services/firebase';
@@ -43,6 +44,7 @@ import {
 import { getSystemPrefersDark, resolveEffectiveDarkMode } from '../../services/workspaceSync';
 import { BrandLogo } from '../common/BrandLogo';
 import { DirectPWAInstallButton } from '../common/PWAInstallPrompt';
+import { PublicSEOContent } from './PublicSEOContent';
 import { SupportAndLegalModal } from '../more/SupportAndLegalModal';
 
 interface FeatureHighlight {
@@ -145,7 +147,11 @@ const QUICK_FAQS: FaqItem[] = [
   },
 ];
 
-export const AuthGateScreen: React.FC = () => {
+interface AuthGateScreenProps {
+  initialSection?: PublicRouteSection;
+}
+
+export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }) => {
   const {
     user,
     signInWithGoogleAccount,
@@ -165,9 +171,9 @@ export const AuthGateScreen: React.FC = () => {
     tab: 'support' | 'legal';
   }>({ isOpen: false, tab: 'legal' });
   const [publicSection, setPublicSection] = useState<PublicRouteSection>(() =>
-    typeof window !== 'undefined'
+    initialSection || (typeof window !== 'undefined'
       ? parsePublicRouteFromLocation(window.location.pathname, window.location.hash)
-      : 'overview'
+      : 'overview')
   );
 
   // Sync URL back/forward navigation across public pages (/privacy, /terms, /about, /support, /guide)
@@ -248,7 +254,9 @@ export const AuthGateScreen: React.FC = () => {
 
   const BackArrow = isRTL ? ArrowRight : ArrowLeft;
   const isStandaloneLegalOrSupportPage =
-    publicSection === 'privacy' || publicSection === 'terms' || publicSection === 'support';
+    publicSection !== 'overview' &&
+    publicSection !== 'about' &&
+    publicSection !== 'guide';
 
   return (
     <div
@@ -369,11 +377,12 @@ export const AuthGateScreen: React.FC = () => {
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-8">
         {isStandaloneLegalOrSupportPage ? (
-          /* Full Public URL View for /privacy, /terms, /support (No Login Required) */
-          <article
-            data-testid={`public-${publicSection}-page`}
-            className="rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] p-5 sm:p-8 space-y-6"
-          >
+          publicSection === 'privacy' || publicSection === 'terms' || publicSection === 'support' ? (
+            /* Full Public URL View for /privacy, /terms, /support (No Login Required) */
+            <article
+              data-testid={`public-${publicSection}-page`}
+              className="rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] p-5 sm:p-8 space-y-6"
+            >
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--color-line)]">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-xl bg-[var(--color-accent)]/12 text-[var(--color-accent)] flex items-center justify-center shrink-0">
@@ -577,6 +586,9 @@ export const AuthGateScreen: React.FC = () => {
             )}
           </article>
         ) : (
+          <PublicSEOContent section={publicSection} onNavigate={navigatePublicSection} isRTL={isRTL} />
+        )
+      ) : (
           <>
             {/* HERO SPLIT: Editorial Platform Intro + Sign-In / Guest Card */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -811,6 +823,24 @@ export const AuthGateScreen: React.FC = () => {
                 </div>
               </section>
             </div>
+
+            {/* What is Raseedi Summary Section (SEO Step 1) */}
+            <section
+              aria-labelledby="raseedi-summary-heading"
+              data-testid="raseedi-summary-section"
+              className="w-full rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] p-5 sm:p-6 space-y-3"
+            >
+              <h2
+                id="raseedi-summary-heading"
+                className="font-title text-lg sm:text-xl font-bold text-[var(--color-ink)] flex items-center gap-2"
+              >
+                <Sparkles className="w-4 h-4 text-[var(--color-accent)] shrink-0" />
+                <span>ما هو رصيدي؟</span>
+              </h2>
+              <p className="text-xs sm:text-sm text-[var(--color-muted)] leading-relaxed">
+                رَصِيدِي هو تطبيقك المالي المتكامل لتتبع المصروفات والدخل بدقة، وإدارة الميزانية الشهرية بسهولة تامة، والمسح الذكي للإيصالات عبر كاميرا الهاتف. يساعدك التطبيق على تنظيم أموالك الشخصية والشركات، وتتبع المحافظ والديون، والوصول إلى تقارير مالية دقيقة تساعدك على الادخار وتحقيق أهدافك المالية دون الحاجة للاتصال الدائم بالإنترنت.
+              </p>
+            </section>
 
             {/* About Raseedi & Core Financial Pillars */}
             <section
@@ -1086,6 +1116,50 @@ export const AuthGateScreen: React.FC = () => {
               className="hover:text-[var(--color-accent)] hover:underline"
             >
               {isRTL ? 'الدعم' : 'Support'}
+            </a>
+            <span aria-hidden="true">•</span>
+            <a
+              href="/expense-tracker"
+              onClick={(e) => {
+                e.preventDefault();
+                navigatePublicSection('expense-tracker');
+              }}
+              className="hover:text-[var(--color-accent)] hover:underline"
+            >
+              تطبيق تتبع المصاريف
+            </a>
+            <span aria-hidden="true">•</span>
+            <a
+              href="/expense-management"
+              onClick={(e) => {
+                e.preventDefault();
+                navigatePublicSection('expense-management');
+              }}
+              className="hover:text-[var(--color-accent)] hover:underline"
+            >
+              إدارة المصاريف
+            </a>
+            <span aria-hidden="true">•</span>
+            <a
+              href="/monthly-budget"
+              onClick={(e) => {
+                e.preventDefault();
+                navigatePublicSection('monthly-budget');
+              }}
+              className="hover:text-[var(--color-accent)] hover:underline"
+            >
+              الميزانية الشهرية
+            </a>
+            <span aria-hidden="true">•</span>
+            <a
+              href="/arabic-expense-app"
+              onClick={(e) => {
+                e.preventDefault();
+                navigatePublicSection('arabic-expense-app');
+              }}
+              className="hover:text-[var(--color-accent)] hover:underline font-bold"
+            >
+              تطبيق مصاريف عربي
             </a>
             <span aria-hidden="true">•</span>
             <span>

@@ -7,7 +7,12 @@ import { VitePWA } from 'vite-plugin-pwa';
 import {
   injectPrerenderedLandingHtml,
   renderLandingHtmlViaEsbuild,
+  renderRouteHtmlViaEsbuild,
 } from './src/prerender/prerenderLanding.ts';
+import {
+  buildPublicRouteUrl,
+  type PublicRouteSection,
+} from './src/services/publicRoutes.ts';
 
 function conditionalAdsTxtPlugin(): Plugin {
   return {
@@ -74,6 +79,40 @@ function prerenderLandingPlugin(): Plugin {
         const landingHtml = await renderLandingHtmlViaEsbuild(import.meta.dirname);
         return injectPrerenderedLandingHtml(html, landingHtml);
       },
+    },
+    async closeBundle() {
+      const distDir = path.resolve(import.meta.dirname, 'dist');
+      if (!fs.existsSync(distDir)) return;
+      const baseIndexHtml = fs.readFileSync(path.resolve(import.meta.dirname, 'index.html'), 'utf8');
+
+      const seoSections: PublicRouteSection[] = [
+        'expense-tracker',
+        'expense-management',
+        'monthly-budget',
+        'arabic-expense-app',
+        'monthly-budget-guide',
+        'best-expense-app-egypt',
+        'debt-management',
+        'receipts-vouchers',
+        'privacy',
+        'terms',
+        'support',
+        'about',
+        'guide',
+      ];
+
+      for (const section of seoSections) {
+        try {
+          const routeHtml = await renderRouteHtmlViaEsbuild(import.meta.dirname, section);
+          const injected = injectPrerenderedLandingHtml(baseIndexHtml, routeHtml);
+          const urlPath = buildPublicRouteUrl(section).replace(/^\//, '');
+          const outDir = path.join(distDir, urlPath);
+          fs.mkdirSync(outDir, { recursive: true });
+          fs.writeFileSync(path.join(outDir, 'index.html'), injected, 'utf8');
+        } catch (err) {
+          console.warn(`Prerender warning for section ${section}:`, err);
+        }
+      }
     },
   };
 }

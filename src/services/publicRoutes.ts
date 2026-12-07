@@ -4,7 +4,15 @@ export type PublicRouteSection =
   | 'terms'
   | 'about'
   | 'support'
-  | 'guide';
+  | 'guide'
+  | 'expense-tracker'
+  | 'expense-management'
+  | 'monthly-budget'
+  | 'arabic-expense-app'
+  | 'monthly-budget-guide'
+  | 'best-expense-app-egypt'
+  | 'debt-management'
+  | 'receipts-vouchers';
 
 export interface PublisherCapabilityGuide {
   id: string;
@@ -35,6 +43,14 @@ const VALID_PUBLIC_SECTIONS = new Set<PublicRouteSection>([
   'about',
   'support',
   'guide',
+  'expense-tracker',
+  'expense-management',
+  'monthly-budget',
+  'arabic-expense-app',
+  'monthly-budget-guide',
+  'best-expense-app-egypt',
+  'debt-management',
+  'receipts-vouchers',
 ]);
 
 function normalizePathSegment(raw: string | null | undefined): string {
@@ -44,12 +60,20 @@ function normalizePathSegment(raw: string | null | undefined): string {
 
 function mapSegmentToPublicSection(segment: string): PublicRouteSection | null {
   if (!segment) return null;
-  const head = segment.split('/')[0];
-  if (head === 'privacy' || head === 'privacy-policy') return 'privacy';
-  if (head === 'terms' || head === 'terms-of-use' || head === 'legal') return 'terms';
-  if (head === 'about') return 'about';
-  if (head === 'support' || head === 'contact') return 'support';
-  if (head === 'guide' || head === 'tips') return 'guide';
+  const clean = segment.replace(/^\/+/, '').replace(/\/+$/, '').toLowerCase();
+  if (clean === 'privacy' || clean === 'privacy-policy') return 'privacy';
+  if (clean === 'terms' || clean === 'terms-of-use' || clean === 'legal') return 'terms';
+  if (clean === 'about') return 'about';
+  if (clean === 'support' || clean === 'contact') return 'support';
+  if (clean === 'guide' || clean === 'tips') return 'guide';
+  if (clean === 'expense-tracker') return 'expense-tracker';
+  if (clean === 'expense-management') return 'expense-management';
+  if (clean === 'monthly-budget') return 'monthly-budget';
+  if (clean === 'arabic-expense-app') return 'arabic-expense-app';
+  if (clean === 'arabic-expense-app/monthly-budget-guide' || clean === 'monthly-budget-guide') return 'monthly-budget-guide';
+  if (clean === 'arabic-expense-app/best-expense-app-egypt' || clean === 'best-expense-app-egypt') return 'best-expense-app-egypt';
+  if (clean === 'arabic-expense-app/debt-management' || clean === 'debt-management') return 'debt-management';
+  if (clean === 'arabic-expense-app/receipts-vouchers' || clean === 'receipts-vouchers') return 'receipts-vouchers';
   return null;
 }
 
@@ -94,6 +118,22 @@ export function buildPublicRouteUrl(section: PublicRouteSection): string {
       return '/support';
     case 'guide':
       return '/guide';
+    case 'expense-tracker':
+      return '/expense-tracker';
+    case 'expense-management':
+      return '/expense-management';
+    case 'monthly-budget':
+      return '/monthly-budget';
+    case 'arabic-expense-app':
+      return '/arabic-expense-app';
+    case 'monthly-budget-guide':
+      return '/arabic-expense-app/monthly-budget-guide';
+    case 'best-expense-app-egypt':
+      return '/arabic-expense-app/best-expense-app-egypt';
+    case 'debt-management':
+      return '/arabic-expense-app/debt-management';
+    case 'receipts-vouchers':
+      return '/arabic-expense-app/receipts-vouchers';
     case 'overview':
     default:
       return '/';

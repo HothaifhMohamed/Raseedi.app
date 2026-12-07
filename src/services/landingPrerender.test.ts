@@ -138,3 +138,40 @@ test('prerendered landing HTML contains all 4 FAQ answers in the DOM with 1st ex
   }
 });
 
+test('SEO Step 1 head tags and summary section are correctly configured and prerendered', async () => {
+  const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+  const landingHtml = await renderLandingHtmlViaEsbuild(process.cwd());
+
+  const titleMatch = indexHtml.match(/<title>([\s\S]*?)<\/title>/);
+  assert.ok(titleMatch, 'Title tag must exist in index.html');
+  const titleText = titleMatch[1].trim();
+  assert.equal(titleText, 'رصيدي | تطبيق تتبع المصاريف وإدارة الميزانية الشهرية');
+  assert.ok(
+    titleText.length >= 50 && titleText.length <= 60,
+    `Title length must be 50-60 characters (actual: ${titleText.length})`
+  );
+
+  assert.ok(
+    indexHtml.includes('<link rel="canonical" href="https://raseedi-app-steel.vercel.app/" />'),
+    'Canonical link must exist in index.html'
+  );
+  assert.ok(
+    indexHtml.includes('<meta name="google-site-verification" content="Fn7CWl4ak-Vk6jhIdrtgXWJbkzXpvYSPnvci2aIX8hk" />'),
+    'Google Search Console verification meta tag must exist in index.html'
+  );
+
+  assert.ok(
+    landingHtml.includes('data-testid="raseedi-summary-section"'),
+    'What is Raseedi summary section must be present in prerendered landing HTML'
+  );
+  assert.ok(
+    landingHtml.includes('ما هو رصيدي؟'),
+    'Summary section title must be present'
+  );
+  assert.ok(
+    landingHtml.includes('المسح الذكي للإيصالات عبر كاميرا الهاتف'),
+    'Summary section must mention receipt scanning with camera'
+  );
+});
+
+
