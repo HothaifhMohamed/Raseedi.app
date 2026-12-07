@@ -1,0 +1,1 @@
+function e(e){if(e==null)return``;if(typeof e==`number`)return Number.isFinite(e)?String(e):``;let t=String(e);return`"${(/^[=+\-@\t\r]/.test(t)||/^[=+\-@\t\r]/.test(t.trimStart())?`'${t}`:t).replace(/"/g,`""`)}"`}export{e as t};
