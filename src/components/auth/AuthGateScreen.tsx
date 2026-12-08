@@ -192,6 +192,28 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
     };
   }, []);
 
+  // Sync document.title per public route section
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const titles: Record<PublicRouteSection, string> = {
+      overview: 'رصيدي | تطبيق تتبع المصاريف وإدارة الميزانية الشهرية',
+      'expense-tracker': 'تطبيق تتبع المصاريف الأفضل لإدارة دخلك اليومي | رصيدي',
+      'expense-management': 'برنامج إدارة المصاريف والسيولة النقدية بدقة | رصيدي',
+      'monthly-budget': 'برنامج إدارة الميزانية الشهرية وضبط سقف الصرف | رصيدي',
+      'arabic-expense-app': 'تطبيق مصاريف عربي متكامل لإدارة الأموال والأعمال | رصيدي',
+      'monthly-budget-guide': 'كيفية تنظيم ميزانية شهرية بنجاح | رصيدي',
+      'best-expense-app-egypt': 'أفضل تطبيق للمصاريف في مصر والعالم العربي | رصيدي',
+      'debt-management': 'تطبيق إدارة الديون والالتزامات المالية | رصيدي',
+      'receipts-vouchers': 'برنامج سندات قبض وصرف وإيصالات | رصيدي',
+      privacy: 'سياسة الخصوصية | رصيدي',
+      terms: 'شروط الاستخدام | رصيدي',
+      about: 'عن رصيدي | رصيدي',
+      support: 'الدعم الفني | رصيدي',
+      guide: 'دليل الاستخدام | رصيدي',
+    };
+    document.title = titles[publicSection] || 'رصيدي | تطبيق تتبع المصاريف وإدارة الميزانية الشهرية';
+  }, [publicSection]);
+
   // Support automated verification jump (?autostart=1) directly into demo session
   useEffect(() => {
     if (typeof window === 'undefined') return;

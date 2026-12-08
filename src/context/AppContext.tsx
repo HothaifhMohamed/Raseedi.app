@@ -2490,14 +2490,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   }, []);
 
-  // Sync HTML dir, lang, and document.title
+  // Sync HTML dir and lang
   useEffect(() => {
     const isRtl = settings.language === 'ar';
     document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
     document.documentElement.lang = settings.language;
-    document.title = isRtl
-      ? 'رَصِيدِي - متتبع المصاريف'
-      : 'Raseedi - Expense Tracker';
   }, [settings.language]);
 
   // Sync .dark class and ONLY listen to prefers-color-scheme when theme === 'system'
