@@ -139,7 +139,10 @@ function prerenderLandingPlugin(): Plugin {
     async closeBundle() {
       const distDir = path.resolve(import.meta.dirname, 'dist');
       if (!fs.existsSync(distDir)) return;
-      const baseIndexHtml = fs.readFileSync(path.resolve(import.meta.dirname, 'index.html'), 'utf8');
+      const builtIndexHtmlPath = path.join(distDir, 'index.html');
+      const baseIndexHtml = fs.existsSync(builtIndexHtmlPath)
+        ? fs.readFileSync(builtIndexHtmlPath, 'utf8')
+        : fs.readFileSync(path.resolve(import.meta.dirname, 'index.html'), 'utf8');
 
       const seoSections: PublicRouteSection[] = [
         'overview',
