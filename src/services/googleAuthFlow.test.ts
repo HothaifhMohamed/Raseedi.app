@@ -6,6 +6,7 @@ import {
   executeGoogleSignInWithRecovery,
   formatDetailedGoogleAuthError,
   isTransientProfileSyncError,
+  resolveAccountSwitchAction,
   shouldAttemptCurrentUserRecovery,
   shouldIgnoreAuthStateChangeDuringInteractiveSignIn,
 } from './googleAuthFlow';
@@ -196,4 +197,19 @@ describe('googleAuthFlow race guard, recovery, and error classification', () => 
     assert.equal(networkAr.includes('الإنترنت'), true);
     assert.equal(networkEn.includes('Network connection error'), true);
   });
+
+  it('resolves account switch actions correctly on UID change, clearing pending mutations and dirty flag while forcing cloud-only restore', () => {
+    const action = resolveAccountSwitchAction({
+      previousUid: 'user_old_123',
+      newUid: 'user_new_456',
+      hasPendingLocalMutations: true,
+      hasUnsyncedDirtyFlag: true,
+    });
+
+    assert.equal(action.isUidChanged, true);
+    assert.equal(action.preserveLocalWalletMutations, false);
+    assert.equal(action.shouldClearPendingMutations, true);
+    assert.equal(action.shouldClearDirtyFlag, true);
+  });
 });
+

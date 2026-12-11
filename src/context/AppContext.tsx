@@ -213,7 +213,10 @@ import {
   formatUserFriendlyAuthError,
   shouldSurfaceCloudDiagnosticsError,
 } from '../services/userProfileSync';
-import { shouldIgnoreAuthStateChangeDuringInteractiveSignIn } from '../services/googleAuthFlow';
+import {
+  shouldIgnoreAuthStateChangeDuringInteractiveSignIn,
+  resolveAccountSwitchAction,
+} from '../services/googleAuthFlow';
 import {
   applyThemeToDocument,
   canPerformAutomaticCloudWrite,
@@ -3177,12 +3180,30 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         void refreshScanQuota();
 
         const snap = latestPersonalRef.current;
-        const sameSignedInUser = previousLocalUserId === firebaseUser.uid;
         const pendingWalletsOnStartup = loadPendingWalletMutations();
+        const switchAction = resolveAccountSwitchAction({
+          previousUid: previousLocalUserId,
+          newUid: firebaseUser.uid,
+          hasPendingLocalMutations:
+            pendingWalletsOnStartup.mutatedIds.length > 0 ||
+            pendingWalletsOnStartup.deletedIds.length > 0,
+          hasUnsyncedDirtyFlag: loadUnsyncedDirtyFlag(),
+        });
+
+        if (switchAction.shouldClearPendingMutations) {
+          clearAllPendingWalletMutations();
+        }
+        if (switchAction.shouldClearDirtyFlag) {
+          saveUnsyncedDirtyFlag(false);
+        }
+
+        const sameSignedInUser = previousLocalUserId === firebaseUser.uid;
+        const preserveLocalWalletMutations = switchAction.preserveLocalWalletMutations;
         const hasUnsyncedStartupState =
-          loadUnsyncedDirtyFlag() ||
-          pendingWalletsOnStartup.mutatedIds.length > 0 ||
-          pendingWalletsOnStartup.deletedIds.length > 0;
+          !switchAction.isUidChanged &&
+          (loadUnsyncedDirtyFlag() ||
+            pendingWalletsOnStartup.mutatedIds.length > 0 ||
+            pendingWalletsOnStartup.deletedIds.length > 0);
         const postAction = resolvePostGoogleSignInAction({
           hasCloudBackup: hasCloudData,
           wasActiveGuest: isGuestModeRef.current,
@@ -3265,6 +3286,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               hasUnsyncedStartupState;
             if (
               hasMeaningfulLocalData &&
+              !switchAction.isUidChanged &&
               (sameSignedInUser ||
                 postAction !== 'restore_cloud_and_enter' ||
                 isCloudEmptyWithLocalData ||
@@ -3287,7 +3309,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                   ...merged,
                 },
                 nextUser,
-                { preserveLocalWalletMutations: true }
+                { preserveLocalWalletMutations }
               );
               if (isCloudEmptyWithLocalData || hasUnsyncedStartupState) {
                 saveUnsyncedDirtyFlag(true);
@@ -3295,7 +3317,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               }
             } else {
               applyCloudBackupLocally(cloudPayloadWithUnified, nextUser, {
-                preserveLocalWalletMutations: sameSignedInUser || hasUnsyncedStartupState,
+                preserveLocalWalletMutations,
               });
             }
           } else if (resolvedCloudPersonalTxs.length > 0) {
@@ -4076,12 +4098,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setLastCloudBackupExists(hasCloudData);
 
         const snap = latestPersonalRef.current;
-        const sameSignedInUser = previousLocalUserId === firebaseUser.uid;
         const pendingWalletsOnSignIn = loadPendingWalletMutations();
-        const hasUnsyncedSignInWallets =
-          loadUnsyncedDirtyFlag() ||
-          pendingWalletsOnSignIn.mutatedIds.length > 0 ||
-          pendingWalletsOnSignIn.deletedIds.length > 0;
+        const switchAction = resolveAccountSwitchAction({
+          previousUid: previousLocalUserId,
+          newUid: firebaseUser.uid,
+          hasPendingLocalMutations:
+            pendingWalletsOnSignIn.mutatedIds.length > 0 ||
+            pendingWalletsOnSignIn.deletedIds.length > 0,
+          hasUnsyncedDirtyFlag: loadUnsyncedDirtyFlag(),
+        });
+
+        if (switchAction.shouldClearPendingMutations) {
+          clearAllPendingWalletMutations();
+        }
+        if (switchAction.shouldClearDirtyFlag) {
+          saveUnsyncedDirtyFlag(false);
+        }
+
+        const sameSignedInUser = previousLocalUserId === firebaseUser.uid;
+        const preserveLocalWalletMutations = switchAction.preserveLocalWalletMutations;
         const postAction = resolvePostGoogleSignInAction({
           hasCloudBackup: hasCloudData,
           wasActiveGuest,
@@ -4118,7 +4153,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             applyCloudBackupLocally(
               { ...cloudBackup, transactions: resolvedUnified },
               nextUser,
-              { preserveLocalWalletMutations: sameSignedInUser || hasUnsyncedSignInWallets }
+              { preserveLocalWalletMutations }
             );
             restored = true;
           } else if (resolvedUnified.length > 0) {

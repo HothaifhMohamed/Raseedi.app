@@ -585,7 +585,11 @@ service cloud.firestore {
         && data.chunkIndex < 100
         && data.transactions is list
         && data.transactions.size() <= 500
-        && (data.transactions.size() == 0 || data.transactions[0] is map)
+        && (data.transactions.size() == 0 || (
+             data.transactions[0] is map
+             && (!('amount' in data.transactions[0]) || (data.transactions[0].amount is number && data.transactions[0].amount >= 0))
+             && (!('amountMinor' in data.transactions[0]) || (data.transactions[0].amountMinor is int && data.transactions[0].amountMinor >= 0))
+           ))
         && data.updatedAt is timestamp;
     }
 

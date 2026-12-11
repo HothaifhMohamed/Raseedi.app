@@ -64,6 +64,7 @@ describe('Vercel & Server Primary Admin Access (adminAuth)', () => {
           id: 'admin-uid-1',
           email: '  Hapaypal2003@gmail.com ',
           isLoggedIn: true,
+          emailVerified: true,
         },
       }),
       true

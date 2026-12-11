@@ -103,7 +103,7 @@ describe('system admin identity and serverSecurity hardening', () => {
   it('hashes and verifies Admin PINs using unique salted scrypt digests', () => {
     assert.equal(validateNewAdminPin('123').ok, false);
     assert.equal(validateNewAdminPin('a'.repeat(33)).ok, false);
-    assert.equal(validateNewAdminPin('  739182  ').ok, true);
+    assert.equal(validateNewAdminPin('  73918299  ').ok, true);
 
     const hashA = hashAdminPinServer('Raseedi#2026');
     const hashB = hashAdminPinServer('Raseedi#2026');

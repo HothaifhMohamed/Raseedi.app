@@ -185,7 +185,10 @@ export function isVerifiedPrimaryAdminForSensitiveAction(
   candidate?: AdminIdentityCandidate | null
 ): boolean {
   if (!candidate) return false;
-  const uid = typeof candidate.uid === 'string' ? candidate.uid.trim() : '';
+  const uid =
+    (typeof candidate.uid === 'string' && candidate.uid.trim()) ||
+    (typeof candidate.id === 'string' && candidate.id.trim()) ||
+    '';
   if (!uid) return false;
   if (candidate.emailVerified === false) return false;
   return resolveCandidateEmails(candidate).some((email) => isPrimarySystemAdminEmail(email));
@@ -194,23 +197,25 @@ export function isVerifiedPrimaryAdminForSensitiveAction(
 /**
  * Single source of truth for displaying the Admin Panel trigger and mounting
  * the AdminCodePanelModal PIN gate across MoreMenu, SettingsModal, Navbar, and
- * all workspaces (Personal & Organization).
+ * all workspaces (Personal & Organization). Requires a verified email (`emailVerified === true`)
+ * to match Firestore rules' `isAdmin()`.
  */
 export function canUserAccessAdminPanelUi(params: {
   isAdminUser?: boolean;
   authUser?: AdminIdentityCandidate | null;
   appUser?: AdminIdentityCandidate | null;
 }): boolean {
-  if (isAuthorizedPrimaryAdminUser(params.authUser)) {
+  if (isVerifiedPrimaryAdminForSensitiveAction(params.authUser)) {
     return true;
   }
-  if (params.appUser?.isLoggedIn === true && isAuthorizedPrimaryAdminUser(params.appUser)) {
+  if (params.appUser?.isLoggedIn === true && isVerifiedPrimaryAdminForSensitiveAction(params.appUser)) {
     return true;
   }
   if (
     params.isAdminUser === true &&
     (resolveCandidateEmails(params.authUser).some((e) => isPrimarySystemAdminEmail(e)) ||
-      resolveCandidateEmails(params.appUser).some((e) => isPrimarySystemAdminEmail(e)))
+      resolveCandidateEmails(params.appUser).some((e) => isPrimarySystemAdminEmail(e))) &&
+    (params.authUser?.emailVerified === true || params.appUser?.emailVerified === true)
   ) {
     return true;
   }
@@ -243,7 +248,7 @@ export function isDirectAdminSessionToken(token?: string | null): boolean {
 
 export function isValidAdminPinLength(pin: string): boolean {
   const clean = typeof pin === 'string' ? pin.trim() : '';
-  return clean.length >= 4 && clean.length <= 32;
+  return clean.length >= 8 && clean.length <= 32;
 }
 
 function bytesToHex(bytes: Uint8Array): string {

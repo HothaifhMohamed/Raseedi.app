@@ -436,15 +436,15 @@ export function validateNewAdminPin(pin: unknown):
     return {
       ok: false,
       error: 'INVALID_PIN_FORMAT',
-      message: 'الرمز السري يجب أن يكون نصاً مكوناً من 4 إلى 32 حرفاً أو رقماً.',
+      message: 'الرمز السري يجب أن يكون نصاً مكوناً من 8 إلى 32 حرفاً أو رقماً.',
     };
   }
   const trimmed = pin.trim();
-  if (trimmed.length < 4 || trimmed.length > 32) {
+  if (trimmed.length < 8 || trimmed.length > 32) {
     return {
       ok: false,
       error: 'INVALID_PIN_LENGTH',
-      message: 'يجب أن يتكون الرمز السري من 4 إلى 32 حرفاً أو رقماً.',
+      message: 'يجب أن يتكون الرمز السري من 8 إلى 32 حرفاً أو رقماً.',
     };
   }
   return { ok: true, pin: trimmed };
@@ -452,7 +452,7 @@ export function validateNewAdminPin(pin: unknown):
 
 export function hashAdminPinServer(pin: string): string {
   const cleanPin = pin.trim();
-  if (cleanPin.length < 4 || cleanPin.length > 32) {
+  if (cleanPin.length < 8 || cleanPin.length > 32) {
     throw new Error('INVALID_PIN_LENGTH');
   }
   const salt = crypto.randomBytes(16).toString('hex');
@@ -715,7 +715,6 @@ export function buildCspDirectives(options: {
     defaultSrc: ["'self'"],
     scriptSrc: [
       "'self'",
-      "'unsafe-inline'",
       'https://apis.google.com',
       'https://accounts.google.com',
       'https://www.gstatic.com',

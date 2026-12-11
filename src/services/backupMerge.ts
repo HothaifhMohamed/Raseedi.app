@@ -46,6 +46,20 @@ function mergeById<T extends { id: string; updatedAt?: number }>(localList: T[],
   return Array.from(byId.values());
 }
 
+export function validateTransactionsAmountNonNegative(transactions?: Transaction[] | null): Transaction[] {
+  if (!Array.isArray(transactions)) return [];
+  const out: Transaction[] = [];
+  for (const t of transactions) {
+    if (!t || typeof t !== 'object') continue;
+    const amount = Number(t.amount);
+    const amountMinor = Number(t.amountMinor);
+    if (Number.isFinite(amount) && amount >= 0 && Number.isFinite(amountMinor) && amountMinor >= 0) {
+      out.push(t);
+    }
+  }
+  return out;
+}
+
 /**
  * Prevents auto-sync or stale/empty localStorage from overwriting non-empty cloud data
  * with an empty array, and merges existing cloud records safely when needed while
@@ -71,11 +85,22 @@ export function resolveSafeCloudBackupWrite(params: {
     localData.orgWorkspaces !== undefined
       ? filterDeletedOrgWorkspaces(localData.orgWorkspaces, effectiveDeletedIds)
       : undefined;
+  if (sanitizedLocalOrgs) {
+    for (const wsId of Object.keys(sanitizedLocalOrgs)) {
+      if (sanitizedLocalOrgs[wsId]?.transactions) {
+        sanitizedLocalOrgs[wsId] = {
+          ...sanitizedLocalOrgs[wsId],
+          transactions: validateTransactionsAmountNonNegative(sanitizedLocalOrgs[wsId].transactions),
+        };
+      }
+    }
+  }
   const sanitizedLocalActive = localData.activeWorkspace
     ? resolveSafeActiveWorkspace(localData.activeWorkspace, effectiveDeletedIds)
     : undefined;
   const cleanLocalData: CloudBackupWriteCandidate = {
     ...localData,
+    transactions: validateTransactionsAmountNonNegative(localData.transactions),
     ...(sanitizedLocalOrgs !== undefined ? { orgWorkspaces: sanitizedLocalOrgs } : {}),
     ...(sanitizedLocalActive !== undefined ? { activeWorkspace: sanitizedLocalActive } : {}),
   };

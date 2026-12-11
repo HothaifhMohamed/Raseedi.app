@@ -69,6 +69,61 @@ function versionManifestPlugin(version: string, buildId: string): Plugin {
   };
 }
 
+const ROUTE_SEO_MAP: Record<string, { title: string; canonical: string }> = {
+  overview: {
+    title: 'رصيدي | تطبيق تتبع المصاريف وإدارة الميزانية الشهرية',
+    canonical: 'https://raseedi-app-steel.vercel.app/',
+  },
+  about: {
+    title: 'عن رصيدي | تطبيق تتبع المصاريف وإدارة الميزانية',
+    canonical: 'https://raseedi-app-steel.vercel.app/about',
+  },
+  'expense-tracker': {
+    title: 'تطبيق تتبع المصاريف الأفضل لإدارة دخلك اليومي | رصيدي',
+    canonical: 'https://raseedi-app-steel.vercel.app/expense-tracker',
+  },
+  'expense-management': {
+    title: 'برنامج إدارة المصاريف والسيولة النقدية بدقة | رصيدي',
+    canonical: 'https://raseedi-app-steel.vercel.app/expense-management',
+  },
+  'monthly-budget': {
+    title: 'برنامج إدارة الميزانية الشهرية وضبط سقف الصرف | رصيدي',
+    canonical: 'https://raseedi-app-steel.vercel.app/monthly-budget',
+  },
+  'arabic-expense-app': {
+    title: 'تطبيق مصاريف عربي متكامل لإدارة الأموال والأعمال | رصيدي',
+    canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app',
+  },
+  'monthly-budget-guide': {
+    title: 'دليل إدارة الميزانية الشهرية خطوة بخطوة | رصيدي',
+    canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app/monthly-budget-guide',
+  },
+  'best-expense-app-egypt': {
+    title: 'أفضل تطبيق تتبع مصاريف في مصر | رصيدي',
+    canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app/best-expense-app-egypt',
+  },
+  'debt-management': {
+    title: 'إدارة الديون والأقساط والجمعيات بذكاء | رصيدي',
+    canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app/debt-management',
+  },
+  'receipts-vouchers': {
+    title: 'إدارة الإيصالات وسندات القبض والصرف | رصيدي',
+    canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app/receipts-vouchers',
+  },
+};
+
+function applyRouteSeo(html: string, section: string): string {
+  const info = ROUTE_SEO_MAP[section];
+  if (!info) return html;
+  let updated = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${info.title}</title>`);
+  if (/<link\s+rel=["']canonical["'][^>]*>/i.test(updated)) {
+    updated = updated.replace(/<link\s+rel=["']canonical["'][^>]*>/i, `<link rel="canonical" href="${info.canonical}" />`);
+  } else {
+    updated = updated.replace(/<\/head>/i, `    <link rel="canonical" href="${info.canonical}" />\n  </head>`);
+  }
+  return updated;
+}
+
 function prerenderLandingPlugin(): Plugin {
   return {
     name: 'raseedi-prerender-landing',
@@ -77,7 +132,8 @@ function prerenderLandingPlugin(): Plugin {
       order: 'post',
       async handler(html) {
         const landingHtml = await renderLandingHtmlViaEsbuild(import.meta.dirname);
-        return injectPrerenderedLandingHtml(html, landingHtml);
+        const injected = injectPrerenderedLandingHtml(html, landingHtml);
+        return applyRouteSeo(injected, 'overview');
       },
     },
     async closeBundle() {
@@ -86,6 +142,8 @@ function prerenderLandingPlugin(): Plugin {
       const baseIndexHtml = fs.readFileSync(path.resolve(import.meta.dirname, 'index.html'), 'utf8');
 
       const seoSections: PublicRouteSection[] = [
+        'overview',
+        'about',
         'expense-tracker',
         'expense-management',
         'monthly-budget',
@@ -97,18 +155,25 @@ function prerenderLandingPlugin(): Plugin {
         'privacy',
         'terms',
         'support',
-        'about',
         'guide',
       ];
 
       for (const section of seoSections) {
         try {
-          const routeHtml = await renderRouteHtmlViaEsbuild(import.meta.dirname, section);
+          const routeHtml = await renderRouteHtmlViaEsbuild(
+            import.meta.dirname,
+            section === 'overview' ? 'overview' : section
+          );
           const injected = injectPrerenderedLandingHtml(baseIndexHtml, routeHtml);
+          const seoInjected = applyRouteSeo(injected, section);
           const urlPath = buildPublicRouteUrl(section).replace(/^\//, '');
-          const outDir = path.join(distDir, urlPath);
-          fs.mkdirSync(outDir, { recursive: true });
-          fs.writeFileSync(path.join(outDir, 'index.html'), injected, 'utf8');
+          if (!urlPath) {
+            fs.writeFileSync(path.join(distDir, 'index.html'), seoInjected, 'utf8');
+          } else {
+            const outDir = path.join(distDir, urlPath);
+            fs.mkdirSync(outDir, { recursive: true });
+            fs.writeFileSync(path.join(outDir, 'index.html'), seoInjected, 'utf8');
+          }
         } catch (err) {
           console.warn(`Prerender warning for section ${section}:`, err);
         }

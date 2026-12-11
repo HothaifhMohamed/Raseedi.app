@@ -313,3 +313,26 @@ export async function executeGoogleSignInWithRecovery<
     recoveredFromCurrentUser,
   };
 }
+
+export function resolveAccountSwitchAction(params: {
+  previousUid: string | null;
+  newUid: string;
+  hasPendingLocalMutations: boolean;
+  hasUnsyncedDirtyFlag: boolean;
+}): {
+  isUidChanged: boolean;
+  preserveLocalWalletMutations: boolean;
+  shouldClearPendingMutations: boolean;
+  shouldClearDirtyFlag: boolean;
+} {
+  const isUidChanged = Boolean(params.previousUid && params.previousUid !== params.newUid);
+  const sameSignedInUser = Boolean(params.previousUid && params.previousUid === params.newUid);
+
+  return {
+    isUidChanged,
+    preserveLocalWalletMutations: sameSignedInUser && !isUidChanged,
+    shouldClearPendingMutations: isUidChanged,
+    shouldClearDirtyFlag: isUidChanged,
+  };
+}
+
