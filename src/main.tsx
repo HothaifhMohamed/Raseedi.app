@@ -32,4 +32,18 @@ if (typeof window !== 'undefined') {
 initAppAutoUpdate();
 initPWAInstallCapture();
 
+if (typeof document !== 'undefined') {
+  const rootEl = document.getElementById('root');
+  if (rootEl) {
+    const strayElements = document.querySelectorAll(
+      'body > [data-testid="auth-gate-screen"], body > div:not(#root)'
+    );
+    strayElements.forEach((el) => {
+      if (el !== rootEl && !rootEl.contains(el)) {
+        el.remove();
+      }
+    });
+  }
+}
+
 createRoot(document.getElementById('root')!).render(<App />);

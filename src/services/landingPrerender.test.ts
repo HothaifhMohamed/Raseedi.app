@@ -32,7 +32,7 @@ test('injectPrerenderedLandingHtml replaces #root while keeping head, JSON-LD, a
 
   const result = injectPrerenderedLandingHtml(sourceIndex, sampleLanding);
 
-  assert.ok(result.includes('<div id="root"><div data-testid="auth-gate-screen"><h1>رَصِيدِي</h1></div></div>'));
+  assert.ok(result.includes('<div id="root"><!--raseedi-prerender--><div data-testid="auth-gate-screen"><h1>رَصِيدِي</h1></div><!--/raseedi-prerender--></div>'));
   assert.ok(result.includes('<script type="application/ld+json">'));
   assert.ok(result.includes('name="monetag" content="28dce08c56e1ff333a8ef6b51ff91fe0"'));
   assert.equal(sourceIndex.includes('jhnwr.com'), false, 'index.html must not unconditionally embed Monetag script');
@@ -173,5 +173,32 @@ test('SEO Step 1 head tags and summary section are correctly configured and prer
     'Summary section must mention receipt scanning with camera'
   );
 });
+
+test('injectPrerenderedLandingHtml is strictly idempotent and prevents double-injection of landing markup', () => {
+  const sourceIndex = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+  const sampleLanding = '<div data-testid="auth-gate-screen"><h1>رَصِيدِي</h1></div>';
+
+  const once = injectPrerenderedLandingHtml(sourceIndex, sampleLanding);
+  const twice = injectPrerenderedLandingHtml(once, sampleLanding);
+
+  const matches = twice.match(/data-testid="auth-gate-screen"/g);
+  assert.equal(
+    matches?.length,
+    1,
+    'Landing markup must be injected exactly once even if injectPrerenderedLandingHtml is called multiple times'
+  );
+});
+
+test('injectPrerenderedLandingHtml prevents nested double-injection if called on already injected HTML', () => {
+  const sourceIndex = '<div id="root"></div>';
+  const sampleLanding = '<div data-testid="auth-gate-screen">Landing</div>';
+  const once = injectPrerenderedLandingHtml(sourceIndex, sampleLanding);
+  const twice = injectPrerenderedLandingHtml(once, sampleLanding);
+
+  const count = (twice.match(/data-testid="auth-gate-screen"/g) || []).length;
+  assert.equal(count, 1, 'Should not inject multiple times or nest root divs');
+});
+
+
 
 

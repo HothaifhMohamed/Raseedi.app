@@ -204,8 +204,23 @@ export function injectPrerenderedLandingHtml(indexHtml: string, landingHtml: str
   if (!landingHtml || !landingHtml.includes('data-testid="auth-gate-screen"')) {
     throw new Error('Refusing to inject invalid or empty prerendered landing HTML');
   }
+
+  const markerStart = '<!--raseedi-prerender-->';
+  const markerEnd = '<!--/raseedi-prerender-->';
+  const wrappedLanding = `${markerStart}${landingHtml}${markerEnd}`;
+
+  // If markers already exist, replace between markers idempotently
+  if (indexHtml.includes(markerStart) && indexHtml.includes(markerEnd)) {
+    const escapedStart = markerStart.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedEnd = markerEnd.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(`${escapedStart}[\\s\\S]*?${escapedEnd}`, 'i');
+    return indexHtml.replace(pattern, wrappedLanding);
+  }
+
   if (!ROOT_DIV_PATTERN.test(indexHtml)) {
     throw new Error('Cannot inject prerendered landing HTML: <div id="root"></div> not found');
   }
-  return indexHtml.replace(ROOT_DIV_PATTERN, () => `<div id="root">${landingHtml}</div>`);
+
+  return indexHtml.replace(ROOT_DIV_PATTERN, () => `<div id="root">${wrappedLanding}</div>`);
 }
+
