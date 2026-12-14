@@ -33,7 +33,7 @@ import {
   OrganizationIndustry,
 } from '../types';
 import {
-  loadInitialData,
+  loadInitialDataWithStatus,
   loadSyncBootstrapData,
   loadPreRestoreSnapshotTimestampSync,
   loadCachedOrgRefs,
@@ -63,6 +63,7 @@ import {
   deleteLocalOrgWorkspaceStorage,
   loadActiveWorkspacePref,
   saveActiveWorkspacePref,
+  requestPersistentStorageIfAvailable,
 } from '../services/db';
 import {
   RaseediCreditsState,
@@ -372,6 +373,16 @@ export interface CategoryDependencies {
 
 export type OrgHubTab = 'approvals' | 'cost_centers' | 'parties' | 'team' | 'reports';
 
+export interface TruncatedCachePromptState {
+  active: boolean;
+  isTruncated: boolean;
+  idbReadFailed: boolean;
+  cachedCount: number;
+  totalCount?: number;
+  isRestoring: boolean;
+  error: string | null;
+}
+
 interface AppContextType {
   // Core Data (reflects active Workspace: Personal OR Active Cloud Organization)
   isLoading: boolean;
@@ -623,6 +634,9 @@ interface AppContextType {
   lastCloudBackupExists: boolean;
   isCloudLoaded: boolean;
   cloudBackupHistory: BackupHistorySummary[];
+  truncatedCachePrompt: TruncatedCachePromptState | null;
+  restoreFromTruncatedCacheViaCloud: () => Promise<boolean>;
+  dismissTruncatedCachePrompt: () => void;
   refreshCloudBackupHistory: () => Promise<void>;
   flushPendingAutoCloudBackup: () => Promise<boolean>;
   restoreFromBackupHistoryEntry: (backupId: string) => Promise<boolean>;
@@ -953,6 +967,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [lastCloudBackupExists, setLastCloudBackupExists] = useState(false);
   const [isCloudLoaded, setIsCloudLoaded] = useState(false);
   const [cloudBackupHistory, setCloudBackupHistory] = useState<BackupHistorySummary[]>([]);
+  const isTruncatedCacheActiveRef = React.useRef<boolean>(false);
+  const [truncatedCachePrompt, setTruncatedCachePrompt] = useState<TruncatedCachePromptState | null>(null);
+  const dismissTruncatedCachePrompt = useCallback(() => {
+    isTruncatedCacheActiveRef.current = false;
+    setTruncatedCachePrompt(null);
+  }, []);
   const [backgroundImportSync, setBackgroundImportSync] = useState<BackgroundImportSyncState>({
     status: 'idle',
     workspaceId: null,
@@ -1825,6 +1845,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     (nextUser?: UserAccount | null, previousUid?: string | null) => {
       autoBackupSchedulerRef.current?.cancel();
       skipNextAutoSyncRef.current = true;
+      isTruncatedCacheActiveRef.current = false;
+      setTruncatedCachePrompt(null);
       hasCompletedInitialCloudSyncRef.current = false;
       isCloudLoadedRef.current = false;
       setIsCloudLoaded(false);
@@ -2481,6 +2503,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         }
       }
 
+      if ((backup.transactions || []).length > 0 || (backup.wallets || []).length > 0) {
+        isTruncatedCacheActiveRef.current = false;
+        setTruncatedCachePrompt(null);
+      }
+
       persistDataDebounced(
         {
           transactions: resolvedTransactions,
@@ -2772,15 +2799,32 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     let deferredIdleId: number | null = null;
 
     async function init() {
-      const [data, cachedPro, orgData] = await Promise.all([
-        loadInitialData(),
+      const [initResult, cachedPro, orgData] = await Promise.all([
+        loadInitialDataWithStatus(),
         loadVerifiedProCache(),
         loadOrgWorkspaces(),
       ]);
       if (cancelled) return;
+      const data = initResult.data;
       const activeSessionUid = latestPersonalRef.current.user?.id || null;
       if (activeSessionUid && activeSessionUid !== (data.user?.id || null)) {
         return;
+      }
+
+      if (initResult.needsCloudRestore || initResult.isTruncatedCacheFallback) {
+        isTruncatedCacheActiveRef.current = true;
+        setTruncatedCachePrompt({
+          active: true,
+          isTruncated: initResult.isTruncatedCacheFallback,
+          idbReadFailed: initResult.idbReadFailed,
+          cachedCount: initResult.cachedTransactionCount,
+          totalCount: initResult.totalTransactionCount,
+          isRestoring: false,
+          error: null,
+        });
+      } else {
+        isTruncatedCacheActiveRef.current = false;
+        setTruncatedCachePrompt(null);
       }
 
       const onboarded = Boolean(data.hasCompletedOnboarding);
@@ -2906,15 +2950,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       // Defer non-critical background housekeeping off the critical first-paint main thread
       const runDeferredStartupWork = () => {
         if (cancelled) return;
-        processRecurringTransactions(
-          {
-            ...data,
-            wallets: resolvedWallets,
-            categories: resolvedCategories,
-            settings: resolvedSettings,
-          },
-          resolvedWallets
-        );
+        // Skip recurring generation while running from a truncated fallback cache so we never
+        // overwrite IndexedDB or create duplicate recurring writes over incomplete history.
+        if (!isTruncatedCacheActiveRef.current) {
+          processRecurringTransactions(
+            {
+              ...data,
+              wallets: resolvedWallets,
+              categories: resolvedCategories,
+              settings: resolvedSettings,
+            },
+            resolvedWallets
+          );
+        }
+        if (onboarded) {
+          void requestPersistentStorageIfAvailable();
+        }
         if (loadPreRestoreSnapshotTimestampSync() === null) {
           void loadPreRestoreSnapshot().then((preSnap) => {
             if (!cancelled && preSnap) {
@@ -3422,6 +3473,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               hasUnsyncedStartupState;
             if (
               hasMeaningfulLocalData &&
+              !isTruncatedCacheActiveRef.current &&
               !switchAction.isUidChanged &&
               (sameSignedInUser ||
                 postAction !== 'restore_cloud_and_enter' ||
@@ -3467,6 +3519,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                 locallyDeletedIds: locallyDeletedTxIdsRef.current,
               }
             );
+            isTruncatedCacheActiveRef.current = false;
+            setTruncatedCachePrompt(null);
             skipNextAutoSyncRef.current = true;
             setPersonalTransactions(hydrated);
             setHasCompletedOnboarding(true);
@@ -3479,7 +3533,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               },
               { skipDirty: true }
             );
-          } else {
+          } else if (!isTruncatedCacheActiveRef.current) {
             savePersonalState({ user: nextUser }, { skipDirty: true });
           }
         } else if (unifiedPersonalTxs.length > 0) {
@@ -3493,6 +3547,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               locallyDeletedIds: locallyDeletedTxIdsRef.current,
             }
           );
+          isTruncatedCacheActiveRef.current = false;
+          setTruncatedCachePrompt(null);
           skipNextAutoSyncRef.current = true;
           setPersonalTransactions(reconciled);
           setHasCompletedOnboarding(true);
@@ -3612,6 +3668,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (
         isStaleSync() ||
         isEmergencyRecoveryActiveRef.current ||
+        isTruncatedCacheActiveRef.current ||
         isPromotingLocalToCloud ||
         localActive.length === 0
       ) {
@@ -3683,7 +3740,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         });
 
         // Zero-Data Overwrite Guard: when Cloud has 0 tx but Browser has local tx, prioritize Local -> Cloud upload
-        if (fromServer && priority === 'push_local_to_cloud') {
+        if (fromServer && priority === 'push_local_to_cloud' && !isTruncatedCacheActiveRef.current) {
           const activeLocal = localCurrent.filter(
             (tx) =>
               isActiveWorkspaceTransaction(tx, 'personal') &&
@@ -3707,6 +3764,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             (tx, i) =>
               localCurrent[i]?.id === tx.id && localCurrent[i]?.updatedAt === tx.updatedAt
           );
+
+        if (fromServer && cloudTxs.length > 0 && isTruncatedCacheActiveRef.current) {
+          isTruncatedCacheActiveRef.current = false;
+          setTruncatedCachePrompt(null);
+        }
 
         if (!sameItems) {
           skipNextAutoSyncRef.current = true;
@@ -4326,6 +4388,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             );
             restored = true;
           } else if (resolvedUnified.length > 0) {
+            isTruncatedCacheActiveRef.current = false;
+            setTruncatedCachePrompt(null);
             skipNextAutoSyncRef.current = true;
             setPersonalTransactions(resolvedUnified);
             setHasCompletedOnboarding(true);
@@ -4360,10 +4424,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           } else {
             setHasCompletedOnboarding(false);
             setCloudConflict(null);
-            savePersonalState(
-              { user: nextUser, hasCompletedOnboarding: false },
-              { skipDirty: true, immediate: true }
-            );
+            if (!isTruncatedCacheActiveRef.current) {
+              savePersonalState(
+                { user: nextUser, hasCompletedOnboarding: false },
+                { skipDirty: true, immediate: true }
+              );
+            }
           }
         } else {
           const shouldMarkOnboarded = Boolean(
@@ -4373,10 +4439,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             setHasCompletedOnboarding(true);
           }
           setCloudConflict(null);
-          savePersonalState(
-            { user: nextUser, hasCompletedOnboarding: shouldMarkOnboarded },
-            { skipDirty: true, immediate: true }
-          );
+          if (!isTruncatedCacheActiveRef.current) {
+            savePersonalState(
+              { user: nextUser, hasCompletedOnboarding: shouldMarkOnboarded },
+              { skipDirty: true, immediate: true }
+            );
+          }
         }
 
         hasCompletedInitialCloudSyncRef.current = true;
@@ -4555,6 +4623,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setIsGuestMode(false);
         setHasCompletedOnboarding(false);
         setHasUnsyncedLocalChanges(false);
+        isTruncatedCacheActiveRef.current = false;
+        setTruncatedCachePrompt(null);
 
         setActiveNavState('home');
         setHomeTabState('transactions');
@@ -4794,6 +4864,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             handleLocalPersistError
           );
         }
+        isTruncatedCacheActiveRef.current = false;
+        setTruncatedCachePrompt(null);
         setLastCloudBackupExists(true);
         return true;
       }
@@ -4816,6 +4888,35 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
     }
   }, [applyCloudBackupLocally, applyVerifiedProState, createPreRestoreSnapshot, refreshScanQuota]);
+
+  const restoreFromTruncatedCacheViaCloud = useCallback(async (): Promise<boolean> => {
+    const isAr = latestPersonalRef.current.settings.language === 'ar';
+    if (!auth.currentUser) {
+      return false;
+    }
+    setTruncatedCachePrompt((prev) =>
+      prev ? { ...prev, isRestoring: true, error: null } : prev
+    );
+    try {
+      const ok = await restoreFromCloudNow();
+      if (ok && !isTruncatedCacheActiveRef.current) {
+        return true;
+      }
+      const noBackupMsg = isAr
+        ? 'لم يتم العثور على نسخة احتياطية سحابية كاملة لهذا الحساب بعد.'
+        : 'No complete cloud backup was found for this account yet.';
+      setTruncatedCachePrompt((prev) =>
+        prev ? { ...prev, isRestoring: false, error: noBackupMsg } : prev
+      );
+      return false;
+    } catch (err: unknown) {
+      const msg = formatFirestoreErrorForDisplay(err, isAr);
+      setTruncatedCachePrompt((prev) =>
+        prev ? { ...prev, isRestoring: false, error: msg } : prev
+      );
+      return false;
+    }
+  }, [restoreFromCloudNow]);
 
   const emergencyCloudRecovery = useCallback(async (): Promise<{
     ok: boolean;
@@ -4999,6 +5100,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               },
               handleLocalPersistError
             );
+          }
+          if (cloudBackup || recoveredForWorkspace.length > 0) {
+            isTruncatedCacheActiveRef.current = false;
+            setTruncatedCachePrompt(null);
           }
           setLastCloudBackupExists(Boolean(cloudBackup || recoveredForWorkspace.length > 0));
         } else {
@@ -5196,6 +5301,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     isAuthenticated: false,
     isCloudLoaded: false,
     isEmergencyRecoveryActive: false,
+    isTruncatedCacheActive: false,
     isOnline: false,
   }));
   latestAutoBackupEligibilityRef.current = () => ({
@@ -5206,6 +5312,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       hasCompletedInitialCloudSyncRef.current &&
       isCloudLoadedRef.current,
     isEmergencyRecoveryActive: isEmergencyRecoveryActiveRef.current,
+    isTruncatedCacheActive: isTruncatedCacheActiveRef.current,
     isOnline: typeof navigator === 'undefined' ? true : navigator.onLine,
   });
 
@@ -5214,6 +5321,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   >(async () => {});
   latestAutoCloudBackupRunnerRef.current = async (_reason: AutoCloudBackupReason) => {
     if (
+      isTruncatedCacheActiveRef.current ||
       !canPerformAutomaticCloudWrite({
         isAuthenticated: Boolean(auth.currentUser),
         isCloudLoaded:
@@ -5371,6 +5479,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   useEffect(() => {
     if (!hasCompletedOnboarding) return;
+    if (isTruncatedCacheActiveRef.current) return;
     if (
       !canPerformAutomaticCloudWrite({
         isAuthenticated: Boolean(user?.isLoggedIn && auth.currentUser),
@@ -10082,7 +10191,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setCloudDiagnosticsError(null);
       setCloudSyncError(null);
 
+      isTruncatedCacheActiveRef.current = false;
+      setTruncatedCachePrompt(null);
       savePersonalState(cleanOnboardingState, { immediate: true });
+      void requestPersistentStorageIfAvailable();
 
       if (
         auth.currentUser &&
@@ -10105,6 +10217,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (demo.budgets) setPersonalBudgets(demo.budgets);
     if (demo.debts) setPersonalDebts(demo.debts);
     if (demo.goals) setPersonalGoals(demo.goals);
+    isTruncatedCacheActiveRef.current = false;
+    setTruncatedCachePrompt(null);
     saveGuestModePref(true);
     setIsGuestMode(true);
     setHasCompletedOnboarding(true);
@@ -10120,6 +10234,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       goals: demo.goals,
       hasCompletedOnboarding: true,
     });
+    void requestPersistentStorageIfAvailable();
   }, [settings.mainCurrency, savePersonalState]);
 
   const resetAllData = useCallback(() => {
@@ -10149,6 +10264,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
 
     clearAllPendingWalletMutations();
+    isTruncatedCacheActiveRef.current = false;
+    setTruncatedCachePrompt(null);
     setPersonalTransactions([]);
     setPersonalWallets(cleanWallets);
     setPersonalCategories(DEFAULT_CATEGORIES);
@@ -10537,6 +10654,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       lastCloudBackupExists,
       isCloudLoaded,
       cloudBackupHistory,
+      truncatedCachePrompt,
+      restoreFromTruncatedCacheViaCloud,
+      dismissTruncatedCachePrompt,
       refreshCloudBackupHistory,
       flushPendingAutoCloudBackup,
       restoreFromBackupHistoryEntry,
@@ -10797,6 +10917,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       lastCloudBackupExists,
       isCloudLoaded,
       cloudBackupHistory,
+      truncatedCachePrompt,
+      restoreFromTruncatedCacheViaCloud,
+      dismissTruncatedCachePrompt,
       refreshCloudBackupHistory,
       flushPendingAutoCloudBackup,
       restoreFromBackupHistoryEntry,

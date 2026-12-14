@@ -41,6 +41,7 @@ import { ToastNotification } from './components/common/ToastNotification';
 import { PinLockModal } from './components/common/PinLockModal';
 import { PWAInstallPrompt, OfflineIndicator } from './components/common/PWAInstallPrompt';
 import { BackgroundSyncBanner } from './components/common/BackgroundSyncBanner';
+import { TruncatedCacheBanner } from './components/common/TruncatedCacheBanner';
 import { AppUpdateBanner } from './components/common/AppUpdateBanner';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import {
@@ -197,6 +198,7 @@ const MainLayout: React.FC = () => {
     toastMessage,
     undoAction,
     backgroundImportSync,
+    truncatedCachePrompt,
     orgActionError,
     orgMigrationSuccessMessage,
     isPro,
@@ -322,6 +324,7 @@ const MainLayout: React.FC = () => {
       undoAction ||
       creditsToast ||
       backgroundImportSync.status !== 'idle' ||
+      truncatedCachePrompt?.active ||
       isAppUpdateBannerVisible ||
       orgActionError ||
       orgMigrationSuccessMessage
@@ -531,6 +534,9 @@ const MainLayout: React.FC = () => {
 
         {/* Non-blocking background cloud sync progress banner for large imports */}
         <BackgroundSyncBanner />
+
+        {/* Cloud restore warning banner when running on a truncated localStorage fallback */}
+        <TruncatedCacheBanner />
 
         {/* In-app PWA install prompt button/banner */}
         <PWAInstallPrompt />

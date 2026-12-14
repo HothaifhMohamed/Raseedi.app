@@ -64,10 +64,15 @@ test('AUTO_CLOUD_BACKUP_DEBOUNCE_MS is within the 2-3 second batching window and
   assert.equal(canScheduleAutoCloudBackup({ ...valid, isCloudLoaded: false }), false);
   assert.equal(canScheduleAutoCloudBackup({ ...valid, hasCompletedOnboarding: false }), false);
   assert.equal(canScheduleAutoCloudBackup({ ...valid, isEmergencyRecoveryActive: true }), false);
+  assert.equal(canScheduleAutoCloudBackup({ ...valid, isTruncatedCacheActive: true }), false);
 
   assert.equal(isCloudAutoBackupSessionEligible(valid), true);
   assert.equal(
     isCloudAutoBackupSessionEligible({ ...valid, isEmergencyRecoveryActive: true }),
+    false
+  );
+  assert.equal(
+    isCloudAutoBackupSessionEligible({ ...valid, isTruncatedCacheActive: true }),
     false
   );
 });

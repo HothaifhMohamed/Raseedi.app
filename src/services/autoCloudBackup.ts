@@ -25,18 +25,20 @@ export interface AutoCloudBackupEligibility {
   isAuthenticated: boolean;
   isCloudLoaded: boolean;
   isEmergencyRecoveryActive: boolean;
+  isTruncatedCacheActive?: boolean;
   isOnline: boolean;
 }
 
 /**
  * Pure guard deciding whether an automatic cloud backup may be scheduled now.
  * Requires onboarding completion, authenticated cloud session, initial cloud
- * hydration, no emergency recovery mode, and active network connectivity.
+ * hydration, no emergency recovery mode, no truncated cache fallback active, and active network connectivity.
  */
 export function canScheduleAutoCloudBackup(
   eligibility: AutoCloudBackupEligibility
 ): boolean {
   if (!eligibility.hasCompletedOnboarding) return false;
+  if (eligibility.isTruncatedCacheActive) return false;
   if (!eligibility.isOnline) return false;
   return canPerformAutomaticCloudWrite({
     isAuthenticated: eligibility.isAuthenticated,
@@ -54,6 +56,7 @@ export function isCloudAutoBackupSessionEligible(
   eligibility: Omit<AutoCloudBackupEligibility, 'isOnline'>
 ): boolean {
   if (!eligibility.hasCompletedOnboarding) return false;
+  if (eligibility.isTruncatedCacheActive) return false;
   return canPerformAutomaticCloudWrite({
     isAuthenticated: eligibility.isAuthenticated,
     isCloudLoaded: eligibility.isCloudLoaded,

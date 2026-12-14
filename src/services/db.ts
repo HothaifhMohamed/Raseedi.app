@@ -152,6 +152,10 @@ export interface AppDatabaseData {
 
 let memoryCache: AppDatabaseData | null = null;
 
+export function resetDbMemoryCacheForTests(): void {
+  memoryCache = null;
+}
+
 export async function openDB(): Promise<IDBDatabase | null> {
   if (typeof window === 'undefined' || !window.indexedDB) return null;
 
@@ -247,43 +251,157 @@ export function loadPreRestoreSnapshotTimestampSync(): number | null {
   }
 }
 
-/**
- * Primary loader: reads IndexedDB FIRST, then migrates legacy localStorage if IndexedDB is empty.
- */
-export async function loadInitialData(): Promise<AppDatabaseData> {
-  if (memoryCache) return memoryCache;
+export const MAX_LS_CACHE_TRANSACTIONS = 200;
+const DEFAULT_PERSIST_DEBOUNCE_MS = 400;
 
+export interface LightweightLegacyCache extends AppDatabaseData {
+  __isLightweightCache?: boolean;
+  __cacheTruncated?: boolean;
+  __totalTransactionCount?: number;
+  __attachmentsStripped?: boolean;
+}
+
+export interface LoadInitialDataResult {
+  data: AppDatabaseData;
+  source: 'memory' | 'indexeddb' | 'legacy_localstorage' | 'truncated_cache' | 'fresh';
+  isTruncatedCacheFallback: boolean;
+  needsCloudRestore: boolean;
+  idbReadFailed: boolean;
+  cachedTransactionCount: number;
+  totalTransactionCount?: number;
+}
+
+export function isTruncatedLegacyCache(rawParsed: unknown): boolean {
+  if (!rawParsed || typeof rawParsed !== 'object' || Array.isArray(rawParsed)) return false;
+  const obj = rawParsed as Partial<LightweightLegacyCache>;
+  if (obj.__cacheTruncated === true || obj.__attachmentsStripped === true) return true;
+  const txList = Array.isArray(obj.transactions) ? obj.transactions : [];
+  if (
+    typeof obj.__totalTransactionCount === 'number' &&
+    obj.__totalTransactionCount > txList.length
+  ) {
+    return true;
+  }
+  // Guard older caches created before __cacheTruncated metadata was added
+  if (txList.length >= MAX_LS_CACHE_TRANSACTIONS) return true;
+  return false;
+}
+
+export async function requestPersistentStorageIfAvailable(): Promise<boolean> {
+  try {
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.storage ||
+      typeof navigator.storage.persist !== 'function'
+    ) {
+      return false;
+    }
+    if (typeof navigator.storage.persisted === 'function') {
+      const alreadyPersisted = await navigator.storage.persisted().catch(() => false);
+      if (alreadyPersisted) return true;
+    }
+    return await navigator.storage.persist();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Primary loader returning structured status so callers can detect truncated fallback caches
+ * and prompt cloud restore without migrating partial cache data back over IndexedDB.
+ */
+export async function loadInitialDataWithStatus(): Promise<LoadInitialDataResult> {
+  if (memoryCache) {
+    return {
+      data: memoryCache,
+      source: 'memory',
+      isTruncatedCacheFallback: false,
+      needsCloudRestore: false,
+      idbReadFailed: false,
+      cachedTransactionCount: memoryCache.transactions.length,
+      totalTransactionCount: memoryCache.transactions.length,
+    };
+  }
+
+  let idbReadFailed = false;
+  const hasIndexedDb = typeof window !== 'undefined' && Boolean(window.indexedDB);
   const db = await openDB();
+  if (hasIndexedDb && !db) {
+    idbReadFailed = true;
+  }
+
   if (db) {
     try {
-      const stored = await new Promise<AppDatabaseData | null>((resolve) => {
+      const readRes = await new Promise<
+        { status: 'ok'; data: AppDatabaseData | null } | { status: 'error' }
+      >((resolve) => {
         const tx = db.transaction('app_data', 'readonly');
         const store = tx.objectStore('app_data');
         const req = store.get('root_state');
-        req.onsuccess = () => resolve(req.result ? req.result.data : null);
-        req.onerror = () => resolve(null);
+        req.onsuccess = () => resolve({ status: 'ok', data: req.result ? req.result.data : null });
+        req.onerror = () => resolve({ status: 'error' });
+        tx.onabort = () => resolve({ status: 'error' });
       });
 
-      if (stored) {
-        const sanitized = normalizeLoadedState(stored);
+      if (readRes.status === 'error') {
+        idbReadFailed = true;
+      } else if (readRes.data) {
+        const sanitized = normalizeLoadedState(readRes.data);
         memoryCache = sanitized;
-        return sanitized;
+        return {
+          data: sanitized,
+          source: 'indexeddb',
+          isTruncatedCacheFallback: false,
+          needsCloudRestore: false,
+          idbReadFailed: false,
+          cachedTransactionCount: sanitized.transactions.length,
+          totalTransactionCount: sanitized.transactions.length,
+        };
       }
     } catch (err) {
+      idbReadFailed = true;
       console.warn('IndexedDB read error, checking localStorage fallback', err);
     }
   }
 
-  // Fallback / migration from legacy localStorage if IndexedDB had no record
+  // Fallback / migration check from localStorage if IndexedDB had no record or failed transiently
   try {
-    const rawLocal = localStorage.getItem(LEGACY_LS_KEY);
+    const storage = typeof localStorage !== 'undefined' ? localStorage : undefined;
+    const rawLocal = storage?.getItem(LEGACY_LS_KEY);
     if (rawLocal) {
-      const parsed = JSON.parse(rawLocal) as Partial<AppDatabaseData>;
+      const parsed = JSON.parse(rawLocal) as Partial<LightweightLegacyCache>;
       const sanitized = normalizeLoadedState(parsed);
+      const isTruncated = isTruncatedLegacyCache(parsed);
+
+      if (isTruncated || idbReadFailed) {
+        // NEVER migrate a truncated cache (or fallback during an IDB read failure) back into
+        // IndexedDB as authoritative; leave memoryCache unset and prompt cloud restore instead.
+        return {
+          data: sanitized,
+          source: 'truncated_cache',
+          isTruncatedCacheFallback: isTruncated,
+          needsCloudRestore: isTruncated || (idbReadFailed && Boolean(sanitized.hasCompletedOnboarding)),
+          idbReadFailed,
+          cachedTransactionCount: sanitized.transactions.length,
+          totalTransactionCount:
+            typeof parsed.__totalTransactionCount === 'number'
+              ? parsed.__totalTransactionCount
+              : undefined,
+        };
+      }
+
+      // Only migrate non-truncated legacy pre-IndexedDB localStorage payloads when IDB is empty & healthy
       memoryCache = sanitized;
-      // Migrate into IndexedDB asynchronously
-      void persistData(sanitized);
-      return sanitized;
+      void persistData(sanitized).catch(() => {});
+      return {
+        data: sanitized,
+        source: 'legacy_localstorage',
+        isTruncatedCacheFallback: false,
+        needsCloudRestore: false,
+        idbReadFailed: false,
+        cachedTransactionCount: sanitized.transactions.length,
+        totalTransactionCount: sanitized.transactions.length,
+      };
     }
   } catch (err) {
     console.warn('LocalStorage fallback load error', err);
@@ -303,12 +421,27 @@ export async function loadInitialData(): Promise<AppDatabaseData> {
     hasCompletedOnboarding: false,
   };
 
-  memoryCache = initial;
-  return initial;
+  if (!idbReadFailed) {
+    memoryCache = initial;
+  }
+  return {
+    data: initial,
+    source: 'fresh',
+    isTruncatedCacheFallback: false,
+    needsCloudRestore: false,
+    idbReadFailed,
+    cachedTransactionCount: 0,
+    totalTransactionCount: 0,
+  };
 }
 
-const MAX_LS_CACHE_TRANSACTIONS = 200;
-const DEFAULT_PERSIST_DEBOUNCE_MS = 400;
+/**
+ * Primary loader: reads IndexedDB FIRST, then checks localStorage fallback with truncated-cache guard.
+ */
+export async function loadInitialData(): Promise<AppDatabaseData> {
+  const res = await loadInitialDataWithStatus();
+  return res.data;
+}
 
 let pendingPersistData: AppDatabaseData | null = null;
 let pendingPersistTimer: ReturnType<typeof setTimeout> | null = null;
@@ -324,27 +457,46 @@ export function cancelPendingPersistData(): void {
   pendingPersistErrorHandler = null;
 }
 
-export function buildLightweightLegacyCache(data: AppDatabaseData): AppDatabaseData {
+export function buildLightweightLegacyCache(data: AppDatabaseData): LightweightLegacyCache {
   // Keep at most the latest 200 attachment-stripped transactions in synchronous localStorage
   // so multi-thousand transaction ledgers never block the main thread or exceed 5MB quota.
-  const recentTransactions =
-    data.transactions.length > MAX_LS_CACHE_TRANSACTIONS
-      ? [...data.transactions]
-          .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0))
-          .slice(0, MAX_LS_CACHE_TRANSACTIONS)
-      : data.transactions;
+  const hadMoreTransactions = data.transactions.length > MAX_LS_CACHE_TRANSACTIONS;
+  const recentTransactions = hadMoreTransactions
+    ? [...data.transactions]
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0))
+        .slice(0, MAX_LS_CACHE_TRANSACTIONS)
+    : data.transactions;
+  const hadStrippedAttachments = recentTransactions.some((t) => Boolean(t.attachments?.length));
+  const isTruncated = hadMoreTransactions || hadStrippedAttachments;
 
   return {
     ...data,
     transactions: recentTransactions.map((t) =>
       t.attachments?.length ? { ...t, attachments: undefined } : t
     ),
+    __isLightweightCache: true,
+    __cacheTruncated: isTruncated,
+    __totalTransactionCount: data.transactions.length,
+    __attachmentsStripped: hadStrippedAttachments,
   };
 }
 
+function writeLightweightLocalStorageCaches(sanitizedData: AppDatabaseData): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(SETTINGS_LS_KEY, JSON.stringify(sanitizedData.settings));
+      const lightweightData = buildLightweightLegacyCache(sanitizedData);
+      localStorage.setItem(LEGACY_LS_KEY, JSON.stringify(lightweightData));
+    }
+  } catch (err) {
+    console.warn('LocalStorage cache save skipped (quota)', err);
+  }
+}
+
 /**
- * Persist primary data into IndexedDB (awaiting transaction completion) and store only lightweight cache in localStorage.
- * Rejects if IndexedDB write fails/aborts so callers can surface errors to the user instead of failing silently.
+ * Persist primary data into IndexedDB (awaiting transaction completion) and store lightweight
+ * cache in localStorage ONLY AFTER IndexedDB succeeds (so failed/transient IDB writes never
+ * leave an out-of-sync or truncated cache claiming precedence).
  */
 export async function persistData(data: AppDatabaseData): Promise<void> {
   // Cancel any older queued debounced write so it cannot overwrite this newer state
@@ -356,18 +508,15 @@ export async function persistData(data: AppDatabaseData): Promise<void> {
   };
   memoryCache = sanitizedData;
 
-  // Persist lightweight localStorage cache synchronously BEFORE awaiting IndexedDB
-  // so immediate page reloads / tab closes never revert to stale wallet/state caches.
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(SETTINGS_LS_KEY, JSON.stringify(sanitizedData.settings));
-      const lightweightData = buildLightweightLegacyCache(sanitizedData);
-      localStorage.setItem(LEGACY_LS_KEY, JSON.stringify(lightweightData));
     }
-  } catch (err) {
-    console.warn('LocalStorage cache save skipped (quota)', err);
+  } catch {
+    // Ignore settings cache quota failures
   }
 
+  const hasIndexedDbSupport = typeof window !== 'undefined' && Boolean(window.indexedDB);
   const db = await openDB();
   if (db) {
     await new Promise<void>((resolve, reject) => {
@@ -391,7 +540,17 @@ export async function persistData(data: AppDatabaseData): Promise<void> {
         reject(err instanceof Error ? err : new Error(String(err)));
       }
     });
+    writeLightweightLocalStorageCaches(sanitizedData);
+    return;
   }
+
+  if (hasIndexedDbSupport) {
+    // Browser supports IndexedDB but openDB() failed transiently — reject without updating LEGACY_LS_KEY
+    throw new Error('INDEXEDDB_OPEN_FAILED');
+  }
+
+  // Fallback for environments with no IndexedDB API at all
+  writeLightweightLocalStorageCaches(sanitizedData);
 }
 
 export function flushPendingPersistData(): Promise<void> {
