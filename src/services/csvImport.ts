@@ -8,6 +8,7 @@ import { normalizeArabicText, normalizeDigits } from './dialectParser';
 import { normalizeArabicPersianNumerals } from './numbers';
 import { normalizeWorkspaceId } from './workspaceSync';
 import { matchMerchantRule } from './merchantRules';
+import { convertCurrency } from './currency';
 import {
   buildImportProgressState,
   ImportProgressState,
@@ -2038,6 +2039,7 @@ export function buildImportedTransactionsPayload(params: {
   fallbackWalletId?: string;
   defaultCurrency: string;
   workspaceId?: string;
+  customExchangeRates?: Record<string, number>;
 }): {
   transactions: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt'>[];
   taggedNewWallets: Wallet[];
@@ -2061,15 +2063,23 @@ export function buildImportedTransactionsPayload(params: {
         (r.walletId && walletById.get(r.walletId)) ||
         fallbackWallet ||
         taggedNewWallets[0];
+      const txCurrency = rowWallet?.currency || params.defaultCurrency;
+      const toWallet =
+        r.type === 'transfer' && r.toWalletId ? walletById.get(r.toWalletId) : undefined;
+      const convertedAmount =
+        r.type === 'transfer' && r.toWalletId && toWallet
+          ? convertCurrency(r.amount, txCurrency, toWallet.currency, params.customExchangeRates)
+          : undefined;
       return {
         type: r.type,
         amount: r.amount,
-        currency: rowWallet?.currency || params.defaultCurrency,
+        currency: txCurrency,
         date: r.date,
         time: '12:00',
         categoryId: r.categoryId,
         walletId: rowWallet?.id || '',
         ...(r.type === 'transfer' && r.toWalletId ? { toWalletId: r.toWalletId } : {}),
+        ...(convertedAmount !== undefined ? { convertedAmount } : {}),
         ...(r.costCenterId ? { costCenterId: r.costCenterId } : {}),
         notes: r.notes,
         priority: 'normal' as const,
@@ -2093,6 +2103,7 @@ export async function buildImportedTransactionsPayloadChunked(params: {
   fallbackWalletId?: string;
   defaultCurrency: string;
   workspaceId?: string;
+  customExchangeRates?: Record<string, number>;
   chunkSize?: number;
   onProgress?: (processed: number, total: number) => void;
 }): Promise<{
@@ -2124,15 +2135,23 @@ export async function buildImportedTransactionsPayloadChunked(params: {
         (r.walletId && walletById.get(r.walletId)) ||
         fallbackWallet ||
         taggedNewWallets[0];
+      const txCurrency = rowWallet?.currency || params.defaultCurrency;
+      const toWallet =
+        r.type === 'transfer' && r.toWalletId ? walletById.get(r.toWalletId) : undefined;
+      const convertedAmount =
+        r.type === 'transfer' && r.toWalletId && toWallet
+          ? convertCurrency(r.amount, txCurrency, toWallet.currency, params.customExchangeRates)
+          : undefined;
       transactions[i] = {
         type: r.type,
         amount: r.amount,
-        currency: rowWallet?.currency || params.defaultCurrency,
+        currency: txCurrency,
         date: r.date,
         time: '12:00',
         categoryId: r.categoryId,
         walletId: rowWallet?.id || '',
         ...(r.type === 'transfer' && r.toWalletId ? { toWalletId: r.toWalletId } : {}),
+        ...(convertedAmount !== undefined ? { convertedAmount } : {}),
         ...(r.costCenterId ? { costCenterId: r.costCenterId } : {}),
         notes: r.notes,
         priority: 'normal' as const,
@@ -2175,6 +2194,7 @@ export async function commitImportedTransactionsWithCloudSync(params: {
   fallbackWalletId?: string;
   defaultCurrency: string;
   workspaceId?: string;
+  customExchangeRates?: Record<string, number>;
   hasCloudSync?: boolean;
   onProgress?: (state: ImportProgressState) => void;
   persistImportLocally: (payload: {
@@ -2210,6 +2230,7 @@ export async function commitImportedTransactionsWithCloudSync(params: {
     fallbackWalletId: params.fallbackWalletId,
     defaultCurrency: params.defaultCurrency,
     workspaceId: safeWorkspaceId,
+    customExchangeRates: params.customExchangeRates,
     onProgress: (processed, total) => {
       params.onProgress?.(
         buildImportProgressState({

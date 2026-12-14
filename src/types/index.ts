@@ -271,6 +271,7 @@ export interface MoneyCircle {
   totalMonths: number;
   myTurnMonth: number; // 1-based month index when user receives the payout
   paidMonths: string[]; // Array of month numbers ("1", "2", ...) or YYYY-MM keys paid
+  paidMonthTxIds?: Record<string, string>; // Maps month key ("1", "2", ...) -> generated wallet transaction ID
   hasReceivedPayout: boolean;
   walletId?: string;
   notes?: string;

@@ -21,6 +21,7 @@ import {
   calculateCostCenterReport,
   calculateAgingReport,
   calculateMoneyCircleSummary,
+  computeTransferDestinationAmount,
   generateNextVoucherNumber,
   groupTransactionsByDay,
 } from './calculations';
@@ -850,3 +851,39 @@ test('groupTransactionsByDay handles missing time or createdAt without throwing'
   assert.equal(groups[0].transactions[0].id, 'tx-b');
   assert.equal(groups[0].transactions[1].id, 'tx-a');
 });
+
+test('computeTransferDestinationAmount converts from txCurrency (not fromWallet currency) to toWallet currency', () => {
+  const customRates = { USD: 1, EGP: 50, SAR: 3.75 };
+
+  // Source wallet is EGP, destination wallet is SAR, but user picked USD as tx currency and entered 100.
+  // Must compute 100 USD -> 375 SAR (NOT 100 EGP -> 7.5 SAR).
+  const destSar = computeTransferDestinationAmount({
+    amount: 100,
+    txCurrency: 'USD',
+    fromWallet: { currency: 'EGP' },
+    toWallet: { currency: 'SAR' },
+    customExchangeRates: customRates,
+  });
+  assert.equal(destSar, 375);
+
+  // Source wallet is EGP, destination wallet is USD, user entered 100 USD.
+  // Must receive 100 USD in destination (NOT 100 EGP = 2 USD).
+  const destUsd = computeTransferDestinationAmount({
+    amount: 100,
+    txCurrency: 'USD',
+    fromWallet: { currency: 'EGP' },
+    toWallet: { currency: 'USD' },
+    customExchangeRates: customRates,
+  });
+  assert.equal(destUsd, 100);
+
+  // Falls back to fromWallet.currency only when txCurrency is not supplied
+  const fallbackAmt = computeTransferDestinationAmount({
+    amount: 500,
+    fromWallet: { currency: 'EGP' },
+    toWallet: { currency: 'USD' },
+    customExchangeRates: customRates,
+  });
+  assert.equal(fallbackAmt, 10);
+});
+

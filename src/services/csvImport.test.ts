@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   parseImportFileBufferAsync,
   mapCsvRowsToTransactionsChunked,
+  buildImportedTransactionsPayload,
   buildImportedTransactionsPayloadChunked,
   commitImportedTransactionsWithCloudSync,
 } from './csvImport';
+import { getTransactionWalletDeltas } from './calculations';
 import { ImportProgressState } from './importProgress';
 import { Category, Transaction, Wallet } from '../types';
 
@@ -261,4 +263,90 @@ test('mapCsvRowsToTransactionsChunked applies merchantRules for category, wallet
   });
   assert.equal(payload.transactions[0].costCenterId, 'cc-sales');
 });
+
+test('imported cross-currency transfers compute convertedAmount instead of crediting raw 1:1', async () => {
+  const usdWallet: Wallet = {
+    id: 'w-usd',
+    name: 'USD Account',
+    currency: 'USD',
+    initialBalance: 1000,
+    balance: 1000,
+    color: '#0D9488',
+    icon: 'Wallet',
+    isArchived: false,
+    order: 1,
+    workspaceId: 'personal',
+  };
+  const egpWallet: Wallet = {
+    id: 'w-egp',
+    name: 'EGP Cash',
+    currency: 'EGP',
+    initialBalance: 0,
+    balance: 0,
+    color: '#C99A2E',
+    icon: 'Wallet',
+    isArchived: false,
+    order: 2,
+    workspaceId: 'personal',
+  };
+
+  const mapped = await mapCsvRowsToTransactionsChunked({
+    rows: [
+      ['2026-06-01', '100', 'USD Account', 'EGP Cash', 'تحويل'],
+      ['2026-06-02', '500', 'EGP Cash', 'EGP Cash', 'تحويل نفس العملة'],
+    ],
+    mapping: {
+      dateIndex: 0,
+      amountIndex: 1,
+      categoryIndex: -1,
+      walletIndex: 2,
+      toWalletIndex: 3,
+      notesIndex: 4,
+    },
+    categories: SAMPLE_CATEGORIES,
+    existingTransactions: [],
+    wallets: [usdWallet, egpWallet],
+    defaultCurrency: 'EGP',
+    workspaceId: 'personal',
+  });
+
+  assert.equal(mapped.validCount, 2);
+  assert.equal(mapped.previewRows[0].type, 'transfer');
+
+  const customRates = { USD: 1, EGP: 50 };
+
+  // Sync builder
+  const syncBuilt = buildImportedTransactionsPayload({
+    rows: mapped.previewRows,
+    existingWallets: [usdWallet, egpWallet],
+    newWallets: mapped.autoCreatedWallets,
+    defaultCurrency: 'EGP',
+    workspaceId: 'personal',
+    customExchangeRates: customRates,
+  });
+
+  assert.equal(syncBuilt.transactions[0].currency, 'USD');
+  assert.equal(syncBuilt.transactions[0].amount, 100);
+  assert.equal(syncBuilt.transactions[0].convertedAmount, 5000);
+  assert.deepEqual(getTransactionWalletDeltas(syncBuilt.transactions[0]), {
+    sourceDelta: -100,
+    destDelta: 5000,
+  });
+  assert.equal(syncBuilt.transactions[1].convertedAmount, 500);
+
+  // Chunked builder
+  const chunkedBuilt = await buildImportedTransactionsPayloadChunked({
+    rows: mapped.previewRows,
+    existingWallets: [usdWallet, egpWallet],
+    newWallets: mapped.autoCreatedWallets,
+    defaultCurrency: 'EGP',
+    workspaceId: 'personal',
+    customExchangeRates: customRates,
+  });
+
+  assert.equal(chunkedBuilt.transactions[0].currency, 'USD');
+  assert.equal(chunkedBuilt.transactions[0].convertedAmount, 5000);
+  assert.equal(chunkedBuilt.transactions[1].convertedAmount, 500);
+});
+
 

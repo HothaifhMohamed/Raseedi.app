@@ -96,6 +96,7 @@ import {
 import {
   applyWalletUpdates,
   calculateNextDueDate,
+  computeTransferDestinationAmount,
   doesTransactionAffectAccounting,
   formatLocalDate,
   formatLocalMonth,
@@ -104,6 +105,7 @@ import {
   isDateInLockedPeriod,
   parseLocalDate,
 } from '../services/calculations';
+import { toggleMoneyCircleMonthPaidState } from '../services/moneyCircles';
 import { TransactionDraftPreset } from '../services/walletQuickActions';
 import {
   buildUpdatedTransaction,
@@ -9747,14 +9749,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (tmpl.type === 'transfer' && tmpl.toWalletId) {
         const fromW = personalWallets.find((w) => w.id === tmpl.walletId);
         const toW = personalWallets.find((w) => w.id === tmpl.toWalletId);
-        if (fromW && toW) {
-          convertedAmount = convertCurrency(
-            tmpl.amount,
-            fromW.currency,
-            toW.currency,
-            settings.customExchangeRates
-          );
-        }
+        convertedAmount = computeTransferDestinationAmount({
+          amount: tmpl.amount,
+          txCurrency: tmpl.currency,
+          fromWallet: fromW,
+          toWallet: toW,
+          customExchangeRates: settings.customExchangeRates,
+        });
       }
 
       addTransaction({
@@ -9820,72 +9821,46 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const toggleMoneyCircleMonthPaid = useCallback(
     (circleId: string, monthNumber: number, logWalletTx = true) => {
-      const target = personalMoneyCircles.find((c) => c.id === circleId);
-      if (!target) return;
-      const key = String(monthNumber);
-      const alreadyPaid = target.paidMonths.includes(key);
-      const nextPaidMonths = alreadyPaid
-        ? target.paidMonths.filter((m) => m !== key)
-        : [...target.paidMonths, key];
+      const res = toggleMoneyCircleMonthPaidState({
+        circleId,
+        monthNumber,
+        logWalletTx,
+        moneyCircles: personalMoneyCircles,
+        transactions: personalTransactions,
+        wallets: personalWallets,
+        categories: personalCategories,
+        customExchangeRates: settings.customExchangeRates,
+        language: settings.language,
+      });
+      if (!res.found) return;
 
-      const nextCircles = personalMoneyCircles.map((c) =>
-        c.id === circleId ? { ...c, paidMonths: nextPaidMonths } : c
-      );
+      setPersonalMoneyCircles(res.moneyCircles);
 
-      if (!alreadyPaid && logWalletTx && target.walletId) {
-        const linkedW = personalWallets.find((w) => w.id === target.walletId);
-        if (linkedW) {
-          const now = new Date();
-          const pad = (n: number) => String(n).padStart(2, '0');
-          const txAmountInWallet = convertCurrency(
-            target.monthlyShare,
-            target.currency,
-            linkedW.currency,
-            settings.customExchangeRates
-          );
-          const newTx: Transaction = {
-            id: `tx-mc-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-            type: 'expense',
-            amount: target.monthlyShare,
-            currency: target.currency,
-            date: formatLocalDate(now),
-            time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
-            categoryId:
-              personalCategories.find((c) => c.type === 'expense' || c.type === 'both')?.id ||
-              'cat-other',
-            walletId: linkedW.id,
-            workspaceId: 'personal',
-            deletedAt: null,
-            notes:
-              settings.language === 'en'
-                ? `Money Circle installment #${monthNumber} — ${target.name}`
-                : `قسط جمعية "${target.name}" (الشهر ${monthNumber})`,
-            priority: 'essential',
-            doesNotAffectBalance: false,
-            createdAt: Date.now(),
-            updatedAt: Date.now(),
-          };
-          const nextTx = [newTx, ...personalTransactions];
-          const nextWallets = personalWallets.map((w) =>
-            w.id === linkedW.id
-              ? { ...w, balance: roundCurrency(w.balance - txAmountInWallet, w.currency) }
-              : w
-          );
-          setPersonalTransactions(nextTx);
-          setPersonalWallets(nextWallets);
-          setPersonalMoneyCircles(nextCircles);
-          savePersonalState({
-            moneyCircles: nextCircles,
-            transactions: nextTx,
-            wallets: nextWallets,
-          });
-          syncWorkspaceTxWriteImmediately('personal', newTx, true);
-          return;
-        }
+      if (res.createdTx) {
+        setPersonalTransactions(res.transactions);
+        setPersonalWallets(res.wallets);
+        savePersonalState({
+          moneyCircles: res.moneyCircles,
+          transactions: res.transactions,
+          wallets: res.wallets,
+        });
+        syncWorkspaceTxWriteImmediately('personal', res.createdTx, true);
+        return;
       }
 
-      setPersonalMoneyCircles(nextCircles);
-      savePersonalState({ moneyCircles: nextCircles });
+      if (res.deletedTxId) {
+        setPersonalTransactions(res.transactions);
+        setPersonalWallets(res.wallets);
+        savePersonalState({
+          moneyCircles: res.moneyCircles,
+          transactions: res.transactions,
+          wallets: res.wallets,
+        });
+        syncWorkspaceTxDeleteImmediately('personal', [res.deletedTxId]);
+        return;
+      }
+
+      savePersonalState({ moneyCircles: res.moneyCircles });
     },
     [
       personalMoneyCircles,
@@ -9896,6 +9871,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       settings.language,
       savePersonalState,
       syncWorkspaceTxWriteImmediately,
+      syncWorkspaceTxDeleteImmediately,
     ]
   );
 

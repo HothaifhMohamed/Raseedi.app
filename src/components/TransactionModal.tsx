@@ -37,6 +37,7 @@ import { convertCurrency, toMinor } from '../services/currency';
 import {
   calculateNextDueDate,
   calculateVatBreakdown,
+  computeTransferDestinationAmount,
   evaluateCalculatorExpression,
   formatLocalDate,
   isDateInLockedPeriod,
@@ -574,8 +575,16 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     if (!fromW || !toW) return 0;
 
     const evaluated = evaluateCalculatorExpression(amountExpr).result;
-    return convertCurrency(evaluated, fromW.currency, toW.currency, settings.customExchangeRates);
-  }, [type, walletId, toWalletId, amountExpr, wallets, settings.customExchangeRates]);
+    return (
+      computeTransferDestinationAmount({
+        amount: evaluated,
+        txCurrency: currency,
+        fromWallet: fromW,
+        toWallet: toW,
+        customExchangeRates: settings.customExchangeRates,
+      }) ?? 0
+    );
+  }, [type, walletId, toWalletId, amountExpr, currency, wallets, settings.customExchangeRates]);
 
   const evaluatedAmount = useMemo(() => {
     return evaluateCalculatorExpression(amountExpr).result;
@@ -1491,24 +1500,41 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 />
               </div>
 
-              {(destinationAmount > 0 || parsedTransferFee > 0) && (
-                <div className="col-span-2 text-xs text-[var(--color-muted)] bg-[var(--color-bg)] p-3 rounded-xl border border-[var(--color-line)] space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span>{isRTL ? 'المخصوم من المحفظة المرسلة:' : 'Deducted from source wallet:'}</span>
-                    <span className="font-bold text-[var(--color-expense)] num-tabular">
-                      {roundCurrency(evaluatedAmount + parsedTransferFee, currency)} {currency}
-                    </span>
-                  </div>
-                  {destinationAmount > 0 && (
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--color-line)]/60">
-                      <span>{isRTL ? 'المبلغ الصافي للمحفظة المستلمة:' : 'Net received by destination:'}</span>
-                      <span className="font-bold text-[var(--color-accent)] num-tabular">
-                        {destinationAmount} {wallets.find((w) => w.id === toWalletId)?.currency}
+              {(destinationAmount > 0 || parsedTransferFee > 0) && (() => {
+                const fromW = wallets.find((w) => w.id === walletId);
+                const toW = wallets.find((w) => w.id === toWalletId);
+                const totalOutTxCurrency = roundCurrency(evaluatedAmount + parsedTransferFee, currency);
+                const totalOutSourceWallet =
+                  fromW && fromW.currency !== currency
+                    ? convertCurrency(
+                        evaluatedAmount + parsedTransferFee,
+                        currency,
+                        fromW.currency,
+                        settings.customExchangeRates
+                      )
+                    : null;
+                return (
+                  <div className="col-span-2 text-xs text-[var(--color-muted)] bg-[var(--color-bg)] p-3 rounded-xl border border-[var(--color-line)] space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span>{isRTL ? 'المخصوم من المحفظة المرسلة:' : 'Deducted from source wallet:'}</span>
+                      <span className="font-bold text-[var(--color-expense)] num-tabular">
+                        {totalOutTxCurrency} {currency}
+                        {totalOutSourceWallet !== null && fromW
+                          ? ` (≈ ${totalOutSourceWallet} ${fromW.currency})`
+                          : ''}
                       </span>
                     </div>
-                  )}
-                </div>
-              )}
+                    {destinationAmount > 0 && (
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--color-line)]/60">
+                        <span>{isRTL ? 'المبلغ الصافي للمحفظة المستلمة:' : 'Net received by destination:'}</span>
+                        <span className="font-bold text-[var(--color-accent)] num-tabular">
+                          {destinationAmount} {toW?.currency}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           ) : (
             <div className="space-y-3">

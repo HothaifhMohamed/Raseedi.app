@@ -717,6 +717,25 @@ export function getTransactionWalletDeltas(
 }
 
 /**
+ * Pure calculation for the net amount received by a transfer's destination wallet.
+ * Always converts from the transaction's currency (`txCurrency`) — falling back to `fromWallet?.currency`
+ * only when `txCurrency` is omitted — to `toWallet.currency`.
+ */
+export function computeTransferDestinationAmount(params: {
+  amount: number;
+  txCurrency?: string;
+  fromWallet?: Pick<Wallet, 'currency'>;
+  toWallet?: Pick<Wallet, 'currency'>;
+  customExchangeRates?: Record<string, number>;
+}): number | undefined {
+  const { amount, txCurrency, fromWallet, toWallet, customExchangeRates } = params;
+  if (!toWallet) return undefined;
+  const sourceCurrency = (txCurrency || fromWallet?.currency || '').trim();
+  if (!sourceCurrency) return undefined;
+  return convertCurrency(amount, sourceCurrency, toWallet.currency, customExchangeRates);
+}
+
+/**
  * Parse a YYYY-MM-DD string in the local timezone (avoids UTC midnight shift)
  */
 export function parseLocalDate(dateStr: string): Date {

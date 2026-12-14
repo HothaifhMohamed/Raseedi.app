@@ -896,6 +896,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
         fallbackWalletId: targetWalletId,
         defaultCurrency: importDefaultCurrency,
         workspaceId: activeWorkspace,
+        customExchangeRates: settings.customExchangeRates,
         onProgress: (processed, total) => {
           setImportProgress(
             buildImportProgressState({
