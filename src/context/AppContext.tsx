@@ -2546,14 +2546,29 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             rule.anchorDayOfMonth = parseLocalDate(tx.date).getDate();
           }
           let dueDate = rule.nextDueDate;
+          let generatedCount = 0;
+          const MAX_CATCH_UP_OCCURRENCES = 30;
 
           while (dueDate && dueDate <= today) {
             if (rule.maxOccurrences && rule.occurrencesCount >= rule.maxOccurrences) break;
             if (rule.endDate && dueDate > rule.endDate) break;
+            if (generatedCount >= MAX_CATCH_UP_OCCURRENCES) break;
+
+            const generatedId = `recurring-${tx.id}-${dueDate}`;
+            if (
+              updatedTx.some((t) => t.id === generatedId) ||
+              newTxList.some((t) => t.id === generatedId)
+            ) {
+              rule.occurrencesCount += 1;
+              rule.lastGeneratedDate = dueDate;
+              dueDate = calculateNextDueDate(rule, dueDate);
+              rule.nextDueDate = dueDate;
+              continue;
+            }
 
             const generated: Transaction = {
               ...tx,
-              id: `recurring-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              id: generatedId,
               workspaceId: 'personal',
               date: dueDate,
               isRecurring: false,
@@ -2562,6 +2577,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               updatedAt: Date.now(),
             };
             newTxList.push(generated);
+            generatedCount += 1;
 
             if (doesTransactionAffectAccounting(generated)) {
               const sourceWallet = updatedWallets.find((w) => w.id === generated.walletId);

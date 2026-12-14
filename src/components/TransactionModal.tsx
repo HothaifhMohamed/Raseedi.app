@@ -35,6 +35,7 @@ const CurrencyPickerModal = React.lazy(() =>
 import { HairlineFigure } from './common/HairlineVisuals';
 import { convertCurrency, toMinor } from '../services/currency';
 import {
+  calculateNextDueDate,
   calculateVatBreakdown,
   evaluateCalculatorExpression,
   formatLocalDate,
@@ -937,15 +938,48 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       ...(orgId && attachmentPaths.length > 0 ? { attachmentPaths } : {}),
       isRecurring,
       recurrenceRule: isRecurring
-        ? {
-            frequency,
-            interval: Number(interval) || 1,
-            endDate: endDate || undefined,
-            maxOccurrences: maxOccurrences ? Number(maxOccurrences) : undefined,
-            occurrencesCount: 0,
-            nextDueDate: date,
-            anchorDayOfMonth: parseLocalDate(date).getDate(),
-          }
+        ? (() => {
+            const newFreq = frequency;
+            const newInterval = Number(interval) || 1;
+            const newEndDate = endDate || undefined;
+            const newMaxOcc = maxOccurrences ? Number(maxOccurrences) : undefined;
+            const anchor = parseLocalDate(date).getDate();
+
+            const existingRule = editTransaction?.recurrenceRule;
+            const scheduleChanged =
+              !existingRule ||
+              existingRule.frequency !== newFreq ||
+              existingRule.interval !== newInterval ||
+              existingRule.endDate !== newEndDate ||
+              existingRule.maxOccurrences !== newMaxOcc;
+
+            if (scheduleChanged || !existingRule) {
+              const nextDue = calculateNextDueDate(
+                {
+                  frequency: newFreq,
+                  interval: newInterval,
+                  anchorDayOfMonth: anchor,
+                  occurrencesCount: 0,
+                  nextDueDate: date,
+                },
+                date
+              );
+              return {
+                frequency: newFreq,
+                interval: newInterval,
+                endDate: newEndDate,
+                maxOccurrences: newMaxOcc,
+                occurrencesCount: 1,
+                nextDueDate: nextDue,
+                anchorDayOfMonth: anchor,
+              };
+            } else {
+              return {
+                ...existingRule,
+                anchorDayOfMonth: anchor,
+              };
+            }
+          })()
         : undefined,
       ...(isOrgWorkspace
         ? {
