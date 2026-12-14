@@ -36,6 +36,82 @@ export function isNewerBuildAvailable(
   return current !== remoteId;
 }
 
+export const SESSION_RELOAD_FLAG_KEY = 'raseedi_session_reload_done_v1';
+export const STARTUP_AUTO_RELOAD_WINDOW_MS = 6_000;
+
+export interface UnifiedAutoReloadParams {
+  alreadyReloadedInSession: boolean;
+  hasUserInteracted: boolean;
+  withinStartupWindow: boolean;
+  isActivelyEditing?: boolean;
+  isSlowOrSaveData?: boolean;
+}
+
+export type AutoReloadAction = 'reload' | 'banner';
+
+export function isSlowOrSaveDataConnection(nav?: unknown): boolean {
+  if (!nav || typeof nav !== 'object') return false;
+  const conn = (nav as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (!conn || typeof conn !== 'object') return false;
+  if (conn.saveData === true) return true;
+  if (typeof conn.effectiveType === 'string') {
+    const et = conn.effectiveType.trim().toLowerCase();
+    if (et === 'slow-2g' || et === '2g') return true;
+  }
+  return false;
+}
+
+export function decideAutoReloadAction(params: UnifiedAutoReloadParams): AutoReloadAction {
+  // If a reload has already been performed in this session, never reload again -> show banner
+  if (params.alreadyReloadedInSession) {
+    return 'banner';
+  }
+  // If user interacted with the app -> show banner
+  if (params.hasUserInteracted) {
+    return 'banner';
+  }
+  // If user is actively typing or editing in an input/modal -> show banner
+  if (params.isActivelyEditing) {
+    return 'banner';
+  }
+  // If startup window expired (> 6s) -> show banner
+  if (!params.withinStartupWindow) {
+    return 'banner';
+  }
+  // If on slow connection or save-data -> show banner
+  if (params.isSlowOrSaveData) {
+    return 'banner';
+  }
+  return 'reload';
+}
+
+export function hasSessionReloadBeenPerformed(storage?: Storage | null): boolean {
+  if (!storage) return false;
+  try {
+    return storage.getItem(SESSION_RELOAD_FLAG_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function recordSessionReloadPerformed(storage?: Storage | null): void {
+  if (!storage) return;
+  try {
+    storage.setItem(SESSION_RELOAD_FLAG_KEY, 'true');
+  } catch {
+    // Ignore storage quota / private mode restrictions
+  }
+}
+
+export function clearSessionReloadFlag(storage?: Storage | null): void {
+  if (!storage) return;
+  try {
+    storage.removeItem(SESSION_RELOAD_FLAG_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
 export function shouldAttemptAutoReload(params: AutoReloadCheckParams): boolean {
   const target = params.targetKey.trim();
   if (!target) return false;

@@ -2,11 +2,18 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildNoCacheUrl,
+  clearSessionReloadFlag,
+  decideAutoReloadAction,
+  hasSessionReloadBeenPerformed,
   isChunkLoadError,
   isNewerBuildAvailable,
+  isSlowOrSaveDataConnection,
   parseVersionManifest,
+  recordSessionReloadPerformed,
+  SESSION_RELOAD_FLAG_KEY,
   shouldAttemptAutoReload,
   shouldAttemptChunkRecoveryReload,
+  STARTUP_AUTO_RELOAD_WINDOW_MS,
 } from './appUpdateLogic.js';
 
 describe('appUpdateLogic version & auto-reload helpers', () => {
@@ -137,5 +144,123 @@ describe('appUpdateLogic version & auto-reload helpers', () => {
       }),
       true
     );
+  });
+
+  it('correctly decides reload vs banner based on interaction, startup window, session history, and network type', () => {
+    // 1. Clean startup: no prior reload, no interaction, within startup window, normal net -> reload
+    assert.equal(
+      decideAutoReloadAction({
+        alreadyReloadedInSession: false,
+        hasUserInteracted: false,
+        withinStartupWindow: true,
+        isActivelyEditing: false,
+        isSlowOrSaveData: false,
+      }),
+      'reload'
+    );
+
+    // 2. Already reloaded once in this session -> banner (strictly prevents reload sequence)
+    assert.equal(
+      decideAutoReloadAction({
+        alreadyReloadedInSession: true,
+        hasUserInteracted: false,
+        withinStartupWindow: true,
+        isActivelyEditing: false,
+        isSlowOrSaveData: false,
+      }),
+      'banner'
+    );
+
+    // 3. User has interacted (tap/click/scroll/key) -> banner
+    assert.equal(
+      decideAutoReloadAction({
+        alreadyReloadedInSession: false,
+        hasUserInteracted: true,
+        withinStartupWindow: true,
+        isActivelyEditing: false,
+        isSlowOrSaveData: false,
+      }),
+      'banner'
+    );
+
+    // 4. Outside startup window (e.g. > 6s elapsed) -> banner
+    assert.equal(
+      decideAutoReloadAction({
+        alreadyReloadedInSession: false,
+        hasUserInteracted: false,
+        withinStartupWindow: false,
+        isActivelyEditing: false,
+        isSlowOrSaveData: false,
+      }),
+      'banner'
+    );
+
+    // 5. User actively editing in an input or modal open -> banner
+    assert.equal(
+      decideAutoReloadAction({
+        alreadyReloadedInSession: false,
+        hasUserInteracted: false,
+        withinStartupWindow: true,
+        isActivelyEditing: true,
+        isSlowOrSaveData: false,
+      }),
+      'banner'
+    );
+
+    // 6. Save-data or 2G / slow-2g connection -> banner
+    assert.equal(
+      decideAutoReloadAction({
+        alreadyReloadedInSession: false,
+        hasUserInteracted: false,
+        withinStartupWindow: true,
+        isActivelyEditing: false,
+        isSlowOrSaveData: true,
+      }),
+      'banner'
+    );
+  });
+
+  it('accurately identifies slow or saveData connections', () => {
+    assert.equal(isSlowOrSaveDataConnection(null), false);
+    assert.equal(isSlowOrSaveDataConnection(undefined), false);
+    assert.equal(isSlowOrSaveDataConnection({}), false);
+    assert.equal(isSlowOrSaveDataConnection({ connection: {} }), false);
+
+    // saveData active
+    assert.equal(isSlowOrSaveDataConnection({ connection: { saveData: true } }), true);
+    assert.equal(isSlowOrSaveDataConnection({ connection: { saveData: false } }), false);
+
+    // 2g / slow-2g
+    assert.equal(isSlowOrSaveDataConnection({ connection: { effectiveType: '2g' } }), true);
+    assert.equal(isSlowOrSaveDataConnection({ connection: { effectiveType: 'slow-2g' } }), true);
+    assert.equal(isSlowOrSaveDataConnection({ connection: { effectiveType: '2G' } }), true);
+    assert.equal(isSlowOrSaveDataConnection({ connection: { effectiveType: 'Slow-2G' } }), true);
+
+    // 3g / 4g
+    assert.equal(isSlowOrSaveDataConnection({ connection: { effectiveType: '3g' } }), false);
+    assert.equal(isSlowOrSaveDataConnection({ connection: { effectiveType: '4g' } }), false);
+    assert.equal(isSlowOrSaveDataConnection({ connection: { effectiveType: 'wifi' } }), false);
+  });
+
+  it('records, checks, and clears session reload flags properly', () => {
+    const mockStorage: Storage = (() => {
+      const store = new Map<string, string>();
+      return {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => store.set(k, String(v)),
+        removeItem: (k: string) => store.delete(k),
+        clear: () => store.clear(),
+        key: (_i: number) => null,
+        length: 0,
+      };
+    })();
+
+    assert.equal(hasSessionReloadBeenPerformed(mockStorage), false);
+    recordSessionReloadPerformed(mockStorage);
+    assert.equal(hasSessionReloadBeenPerformed(mockStorage), true);
+    assert.equal(mockStorage.getItem(SESSION_RELOAD_FLAG_KEY), 'true');
+
+    clearSessionReloadFlag(mockStorage);
+    assert.equal(hasSessionReloadBeenPerformed(mockStorage), false);
   });
 });

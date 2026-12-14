@@ -715,6 +715,7 @@ export function buildCspDirectives(options: {
     defaultSrc: ["'self'"],
     scriptSrc: [
       "'self'",
+      "'sha256-bBp/ZzXO+HIApCdbC4ZRNM6c5hEnuMks9pHc4+TAt5U='",
       'https://apis.google.com',
       'https://accounts.google.com',
       'https://www.gstatic.com',

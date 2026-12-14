@@ -46,9 +46,19 @@
   } catch (e) {}
 
   try {
-    window.adsbygoogle = window.adsbygoogle || [];
-    window.adsbygoogle.pauseAdRequests = 1;
-    document.documentElement.classList.add('raseedi-ads-suppressed');
+    var fontLink = document.getElementById('raseedi-font-css');
+    if (fontLink) {
+      if (fontLink.sheet) {
+        fontLink.media = 'all';
+      } else {
+        fontLink.addEventListener('load', function () {
+          fontLink.media = 'all';
+        });
+        setTimeout(function () {
+          fontLink.media = 'all';
+        }, 100);
+      }
+    }
   } catch (e) {}
 })();
 

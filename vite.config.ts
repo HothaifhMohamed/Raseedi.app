@@ -256,7 +256,21 @@ export default defineConfig(() => {
           clientsClaim: true,
           cleanupOutdatedCaches: true,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['**/version.json'],
+          globIgnores: [
+            '**/version.json',
+            '*/**/*.html', // Exclude all 13 subroute HTMLs, keep only /index.html
+            '**/icon-512.png',
+            '**/app-icon.png',
+            '**/apple-touch-icon.png',
+            '**/*512*.png',
+            '**/assets/vendor-xlsx-*.js',
+            '**/assets/vendor-charts-*.js',
+            '**/assets/*Modal-*.js',
+            '**/assets/*Page-*.js',
+            '**/assets/*Tab-*.js',
+            '**/assets/MoreMenu-*.js',
+            '**/assets/CreditsContextualPrompt-*.js',
+          ],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/ads\.txt$/, /^\/api\//, /^\/version\.json$/],
           runtimeCaching: [
@@ -270,6 +284,62 @@ export default defineConfig(() => {
               options: {
                 cacheName: 'raseedi-manifest',
                 networkTimeoutSeconds: 3,
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/assets\/.*\.js$/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'raseedi-dynamic-chunks',
+                expiration: {
+                  maxEntries: 60,
+                  maxAgeSeconds: 30 * 24 * 60 * 60,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/.*\.html$/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'raseedi-prerendered-pages',
+                expiration: {
+                  maxEntries: 20,
+                  maxAgeSeconds: 7 * 24 * 60 * 60,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp|ico)$/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'raseedi-images',
+                expiration: {
+                  maxEntries: 40,
+                  maxAgeSeconds: 30 * 24 * 60 * 60,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'raseedi-fonts',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 365 * 24 * 60 * 60,
+                },
                 cacheableResponse: {
                   statuses: [0, 200],
                 },

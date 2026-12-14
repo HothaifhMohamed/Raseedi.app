@@ -1,10 +1,16 @@
 import { registerSW } from 'virtual:pwa-register';
 import {
   buildNoCacheUrl,
+  clearSessionReloadFlag,
+  decideAutoReloadAction,
+  hasSessionReloadBeenPerformed,
   isNewerBuildAvailable,
+  isSlowOrSaveDataConnection,
   parseVersionManifest,
+  recordSessionReloadPerformed,
   shouldAttemptAutoReload,
   shouldAttemptChunkRecoveryReload,
+  STARTUP_AUTO_RELOAD_WINDOW_MS,
   VersionManifest,
 } from './appUpdateLogic';
 
@@ -19,7 +25,6 @@ type UpdateListener = (state: AppUpdateState) => void;
 
 const RELOAD_KEY_STORAGE = 'raseedi_last_reloaded_build';
 const RELOAD_TS_STORAGE = 'raseedi_last_reload_ts';
-const STARTUP_AUTO_RELOAD_WINDOW_MS = 6_000;
 const MIN_VERSION_CHECK_INTERVAL_MS = 15_000;
 const PERIODIC_CHECK_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -41,6 +46,47 @@ let lastCheckMs = 0;
 let swRegistration: ServiceWorkerRegistration | undefined;
 let updateServiceWorkerFn: ((reloadPage?: boolean) => Promise<void>) | null = null;
 let reloadInProgress = false;
+let userInteracted = false;
+
+function markUserInteracted(): void {
+  userInteracted = true;
+}
+
+function setupUserInteractionListeners(): void {
+  if (typeof window === 'undefined') return;
+  const events = ['pointerdown', 'keydown', 'touchstart', 'scroll'];
+  events.forEach((eventName) => {
+    window.addEventListener(eventName, markUserInteracted, {
+      capture: true,
+      once: true,
+      passive: true,
+    });
+  });
+}
+
+// Set up listeners immediately if window is available
+setupUserInteractionListeners();
+
+function getAutoReloadAction(): 'reload' | 'banner' {
+  const alreadyReloaded =
+    typeof window !== 'undefined'
+      ? hasSessionReloadBeenPerformed(window.sessionStorage)
+      : false;
+  const withinStartupWindow =
+    Date.now() - bootTimestampMs <= STARTUP_AUTO_RELOAD_WINDOW_MS;
+  const isSlowOrSaveData =
+    typeof navigator !== 'undefined'
+      ? isSlowOrSaveDataConnection(navigator)
+      : false;
+
+  return decideAutoReloadAction({
+    alreadyReloadedInSession: alreadyReloaded,
+    hasUserInteracted: userInteracted,
+    withinStartupWindow,
+    isActivelyEditing: isUserActivelyEditing(),
+    isSlowOrSaveData,
+  });
+}
 
 function emitState(): void {
   const snapshot = { ...state };
@@ -129,24 +175,39 @@ function isUserActivelyEditing(): boolean {
   return Boolean(document.querySelector('.fixed.z-50'));
 }
 
-async function performGuardedReload(targetKey: string): Promise<void> {
+async function performGuardedReload(
+  targetKey: string,
+  isManualUserTrigger = false
+): Promise<void> {
   if (reloadInProgress) return;
   const nowMs = Date.now();
-  const { lastReloadedKey, lastReloadTimestampMs } = readSessionReloadHistory();
-  if (
-    !shouldAttemptAutoReload({
-      targetKey,
-      lastReloadedKey,
-      nowMs,
-      lastReloadTimestampMs,
-    })
-  ) {
-    return;
+
+  if (!isManualUserTrigger) {
+    if (
+      typeof window !== 'undefined' &&
+      hasSessionReloadBeenPerformed(window.sessionStorage)
+    ) {
+      return;
+    }
+    const { lastReloadedKey, lastReloadTimestampMs } = readSessionReloadHistory();
+    if (
+      !shouldAttemptAutoReload({
+        targetKey,
+        lastReloadedKey,
+        nowMs,
+        lastReloadTimestampMs,
+      })
+    ) {
+      return;
+    }
   }
 
   reloadInProgress = true;
   setState({ isUpdating: true });
-  recordSessionReload(targetKey, nowMs);
+  if (typeof window !== 'undefined') {
+    recordSessionReloadPerformed(window.sessionStorage);
+    recordSessionReload(targetKey, nowMs);
+  }
 
   await clearHtmlNavigationCaches();
 
@@ -211,13 +272,16 @@ export function attemptChunkRecoveryReload(): boolean {
 export async function applyPendingAppUpdate(): Promise<void> {
   const targetKey = state.remoteManifest?.buildId || `manual-${Date.now()}`;
   reloadInProgress = false; // Explicit user click always proceeds
-  try {
-    window.sessionStorage.removeItem(RELOAD_KEY_STORAGE);
-    window.sessionStorage.removeItem(RELOAD_TS_STORAGE);
-  } catch {
-    // Ignore
+  if (typeof window !== 'undefined') {
+    clearSessionReloadFlag(window.sessionStorage);
+    try {
+      window.sessionStorage.removeItem(RELOAD_KEY_STORAGE);
+      window.sessionStorage.removeItem(RELOAD_TS_STORAGE);
+    } catch {
+      // Ignore
+    }
   }
-  await performGuardedReload(targetKey);
+  await performGuardedReload(targetKey, true);
 }
 
 export async function checkForAppUpdate(options?: { force?: boolean }): Promise<boolean> {
@@ -241,14 +305,21 @@ export async function checkForAppUpdate(options?: { force?: boolean }): Promise<
     }
   }
 
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => {
+    controller.abort();
+  }, 4_000);
+
   try {
     const res = await fetch(buildNoCacheUrl('/version.json', nowMs), {
+      signal: controller.signal,
       cache: 'no-store',
       headers: {
         'Cache-Control': 'no-cache, no-store, must-revalidate',
         Pragma: 'no-cache',
       },
     });
+    window.clearTimeout(timeoutId);
     if (!res.ok) return state.updateAvailable;
     const raw = (await res.json()) as unknown;
     const manifest = parseVersionManifest(raw);
@@ -261,25 +332,61 @@ export async function checkForAppUpdate(options?: { force?: boolean }): Promise<
         remoteManifest: manifest,
       });
 
-      // If detected immediately on app startup before the user starts interacting,
-      // auto-activate the new version seamlessly.
-      const withinStartupWindow = Date.now() - bootTimestampMs <= STARTUP_AUTO_RELOAD_WINDOW_MS;
-      if (withinStartupWindow && !isUserActivelyEditing()) {
+      const action = getAutoReloadAction();
+      if (action === 'reload') {
         await performGuardedReload(manifest.buildId);
       }
       return true;
     }
   } catch {
-    // Ignore transient offline / fetch errors
+    window.clearTimeout(timeoutId);
+    // Ignore transient offline / fetch / abort errors
   }
 
   return state.updateAvailable;
+}
+
+function scheduleDeferredUpdateCheck(): void {
+  if (typeof window === 'undefined') return;
+
+  const runDeferredCheck = () => {
+    const execute = () => {
+      if (swRegistration) {
+        void swRegistration.update().catch(() => {});
+      }
+      void checkForAppUpdate({ force: true });
+    };
+
+    if ('requestIdleCallback' in window) {
+      (window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number })
+        .requestIdleCallback(execute, { timeout: 3_000 });
+    } else {
+      setTimeout(execute, 1_200);
+    }
+  };
+
+  if (document.readyState === 'complete') {
+    requestAnimationFrame(() => {
+      setTimeout(runDeferredCheck, 50);
+    });
+  } else {
+    window.addEventListener(
+      'load',
+      () => {
+        requestAnimationFrame(() => {
+          setTimeout(runDeferredCheck, 50);
+        });
+      },
+      { once: true }
+    );
+  }
 }
 
 export function initAppAutoUpdate(): void {
   if (initialized || typeof window === 'undefined') return;
   initialized = true;
   bootTimestampMs = Date.now();
+  setupUserInteractionListeners();
 
   if ('serviceWorker' in navigator) {
     const hadControllerAtBoot = Boolean(navigator.serviceWorker.controller);
@@ -287,10 +394,10 @@ export function initAppAutoUpdate(): void {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadControllerAtBoot) return;
       const targetKey = state.remoteManifest?.buildId || 'sw-controller-update';
-      if (!isUserActivelyEditing()) {
+      setState({ updateAvailable: true, dismissed: false });
+      const action = getAutoReloadAction();
+      if (action === 'reload') {
         void performGuardedReload(targetKey);
-      } else {
-        setState({ updateAvailable: true, dismissed: false });
       }
     });
 
@@ -300,8 +407,6 @@ export function initAppAutoUpdate(): void {
         onRegisteredSW(_swScriptUrl, registration) {
           swRegistration = registration;
           if (!registration) return;
-
-          void registration.update().catch(() => {});
           if (registration.waiting) {
             try {
               registration.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -315,10 +420,10 @@ export function initAppAutoUpdate(): void {
         },
         onNeedReload() {
           const targetKey = state.remoteManifest?.buildId || 'sw-activated-update';
-          if (!isUserActivelyEditing()) {
+          setState({ updateAvailable: true, dismissed: false });
+          const action = getAutoReloadAction();
+          if (action === 'reload') {
             void performGuardedReload(targetKey);
-          } else {
-            setState({ updateAvailable: true, dismissed: false });
           }
         },
       });
@@ -327,8 +432,8 @@ export function initAppAutoUpdate(): void {
     }
   }
 
-  // Immediate check at boot
-  void checkForAppUpdate({ force: true });
+  // Defer update check to idle / after first paint
+  scheduleDeferredUpdateCheck();
 
   // Re-check whenever user returns to the app or regains internet connectivity
   const handleResumeCheck = () => {
