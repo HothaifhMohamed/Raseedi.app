@@ -103,6 +103,14 @@ describe('Vercel & Server Primary Admin Access (adminAuth)', () => {
       isVerifiedPrimaryAdminForSensitiveAction({
         uid: 'admin-uid-1',
         email: 'hapaypal2003@gmail.com',
+        emailVerified: undefined,
+      }),
+      false
+    );
+    assert.equal(
+      isVerifiedPrimaryAdminForSensitiveAction({
+        uid: 'admin-uid-1',
+        email: 'hapaypal2003@gmail.com',
         emailVerified: false,
       }),
       false
@@ -112,6 +120,110 @@ describe('Vercel & Server Primary Admin Access (adminAuth)', () => {
         uid: 'admin-uid-1',
         email: 'Hapaypal2003@gmail.com',
         emailVerified: true,
+      }),
+      true
+    );
+  });
+
+  it('canUserAccessAdminPanelUi strictly requires emailVerified === true (rejects undefined and false)', () => {
+    // 1. emailVerified === undefined must be rejected
+    assert.equal(
+      canUserAccessAdminPanelUi({
+        authUser: {
+          uid: 'admin-uid-1',
+          email: 'hapaypal2003@gmail.com',
+          emailVerified: undefined,
+        },
+      }),
+      false
+    );
+    assert.equal(
+      canUserAccessAdminPanelUi({
+        appUser: {
+          id: 'admin-uid-1',
+          email: 'hapaypal2003@gmail.com',
+          isLoggedIn: true,
+          emailVerified: undefined,
+        },
+      }),
+      false
+    );
+    assert.equal(
+      canUserAccessAdminPanelUi({
+        isAdminUser: true,
+        authUser: {
+          uid: 'admin-uid-1',
+          email: 'hapaypal2003@gmail.com',
+          emailVerified: undefined,
+        },
+      }),
+      false
+    );
+
+    // 2. emailVerified === false must be rejected
+    assert.equal(
+      canUserAccessAdminPanelUi({
+        authUser: {
+          uid: 'admin-uid-1',
+          email: 'hapaypal2003@gmail.com',
+          emailVerified: false,
+        },
+      }),
+      false
+    );
+    assert.equal(
+      canUserAccessAdminPanelUi({
+        appUser: {
+          id: 'admin-uid-1',
+          email: 'hapaypal2003@gmail.com',
+          isLoggedIn: true,
+          emailVerified: false,
+        },
+      }),
+      false
+    );
+    assert.equal(
+      canUserAccessAdminPanelUi({
+        isAdminUser: true,
+        authUser: {
+          uid: 'admin-uid-1',
+          email: 'hapaypal2003@gmail.com',
+          emailVerified: false,
+        },
+      }),
+      false
+    );
+
+    // 3. emailVerified === true must be accepted for the primary admin
+    assert.equal(
+      canUserAccessAdminPanelUi({
+        authUser: {
+          uid: 'admin-uid-1',
+          email: 'hapaypal2003@gmail.com',
+          emailVerified: true,
+        },
+      }),
+      true
+    );
+    assert.equal(
+      canUserAccessAdminPanelUi({
+        appUser: {
+          id: 'admin-uid-1',
+          email: 'hapaypal2003@gmail.com',
+          isLoggedIn: true,
+          emailVerified: true,
+        },
+      }),
+      true
+    );
+    assert.equal(
+      canUserAccessAdminPanelUi({
+        isAdminUser: true,
+        authUser: {
+          uid: 'admin-uid-1',
+          email: 'hapaypal2003@gmail.com',
+          emailVerified: true,
+        },
       }),
       true
     );

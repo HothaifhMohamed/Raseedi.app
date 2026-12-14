@@ -6,6 +6,8 @@
  */
 
 import type { CloudUserProfile } from './firebase';
+import type { AppDatabaseData } from './db';
+import type { AppSettings, Category, UserAccount, Wallet } from '../types';
 
 export type GoogleAuthErrorKind =
   | 'popup_closed'
@@ -333,6 +335,62 @@ export function resolveAccountSwitchAction(params: {
     preserveLocalWalletMutations: sameSignedInUser && !isUidChanged,
     shouldClearPendingMutations: isUidChanged,
     shouldClearDirtyFlag: isUidChanged,
+  };
+}
+
+export function shouldIsolateStateOnUidChange(previousUid: string | null, newUid: string): boolean {
+  return Boolean(previousUid && previousUid !== newUid);
+}
+
+export function shouldWipePersonalStateOnAccountSwitch(params: {
+  previousUid: string | null;
+  newUid: string;
+  postAction?: string;
+}): boolean {
+  return shouldIsolateStateOnUidChange(params.previousUid, params.newUid);
+}
+
+export function buildCleanPersonalStateForNewAccount(params: {
+  nextUser?: UserAccount | null;
+  defaultCategories: Category[];
+  cleanSettings: AppSettings;
+}): Omit<AppDatabaseData, 'user'> & { user?: UserAccount | null } {
+  return {
+    ...(params.nextUser !== undefined ? { user: params.nextUser } : {}),
+    transactions: [],
+    wallets: [],
+    categories: params.defaultCategories,
+    budgets: [],
+    debts: [],
+    goals: [],
+    templates: [],
+    moneyCircles: [],
+    settings: params.cleanSettings,
+    hasCompletedOnboarding: false,
+  };
+}
+
+export function resolveCompleteOnboardingPersonalState(params: {
+  firstWallet: Wallet;
+  nextCategories?: Category[];
+  defaultCategories: Category[];
+  updatedSettings: AppSettings;
+}): Omit<AppDatabaseData, 'user'> {
+  const categories =
+    params.nextCategories && params.nextCategories.length > 0
+      ? params.nextCategories
+      : params.defaultCategories;
+  return {
+    transactions: [],
+    wallets: [params.firstWallet],
+    categories,
+    budgets: [],
+    debts: [],
+    goals: [],
+    templates: [],
+    moneyCircles: [],
+    settings: params.updatedSettings,
+    hasCompletedOnboarding: true,
   };
 }
 

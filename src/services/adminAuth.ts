@@ -190,7 +190,7 @@ export function isVerifiedPrimaryAdminForSensitiveAction(
     (typeof candidate.id === 'string' && candidate.id.trim()) ||
     '';
   if (!uid) return false;
-  if (candidate.emailVerified === false) return false;
+  if (candidate.emailVerified !== true) return false;
   return resolveCandidateEmails(candidate).some((email) => isPrimarySystemAdminEmail(email));
 }
 

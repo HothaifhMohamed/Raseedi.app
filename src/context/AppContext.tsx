@@ -214,8 +214,12 @@ import {
   shouldSurfaceCloudDiagnosticsError,
 } from '../services/userProfileSync';
 import {
-  shouldIgnoreAuthStateChangeDuringInteractiveSignIn,
+  buildCleanPersonalStateForNewAccount,
   resolveAccountSwitchAction,
+  resolveCompleteOnboardingPersonalState,
+  shouldIgnoreAuthStateChangeDuringInteractiveSignIn,
+  shouldIsolateStateOnUidChange,
+  shouldWipePersonalStateOnAccountSwitch,
 } from '../services/googleAuthFlow';
 import {
   applyThemeToDocument,
@@ -1815,6 +1819,109 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     [handleLocalPersistError]
   );
 
+  const wipePersonalStateOnAccountSwitch = useCallback(
+    (nextUser?: UserAccount | null, previousUid?: string | null) => {
+      autoBackupSchedulerRef.current?.cancel();
+      skipNextAutoSyncRef.current = true;
+      hasCompletedInitialCloudSyncRef.current = false;
+      isCloudLoadedRef.current = false;
+      setIsCloudLoaded(false);
+
+      if (previousUid) {
+        const currentCredits = latestCreditsStateRef.current;
+        if (
+          !currentCredits.ownerId ||
+          currentCredits.ownerId === getCreditsScopeId(previousUid)
+        ) {
+          saveCreditsStateToStorage(currentCredits, previousUid);
+        }
+      }
+
+      const nextUid = nextUser?.id || null;
+      const nextCredits = nextUid
+        ? loadCreditsStateFromStorage(nextUid, Date.now(), { fallbackToGuest: false })
+        : createInitialCreditsState(Date.now());
+      latestCreditsStateRef.current = nextCredits;
+      setCreditsState(nextCredits);
+
+      const preservedTheme = readStoredThemePreference();
+      const cleanSettings: AppSettings = {
+        ...DEFAULT_SETTINGS,
+        language: latestPersonalRef.current.settings.language || DEFAULT_SETTINGS.language,
+        raseediCredits: nextCredits,
+        ...(preservedTheme
+          ? {
+              theme: preservedTheme.theme,
+              ...(preservedTheme.updatedAt > 0
+                ? { themeUpdatedAt: preservedTheme.updatedAt }
+                : {}),
+            }
+          : {}),
+      };
+
+      setPersonalTransactions([]);
+      setPersonalWallets([]);
+      setPersonalCategories(DEFAULT_CATEGORIES);
+      setPersonalBudgets([]);
+      setPersonalDebts([]);
+      setPersonalGoals([]);
+      setPersonalTemplates([]);
+      setPersonalMoneyCircles([]);
+      setSettings(cleanSettings);
+      setHasCompletedOnboarding(false);
+
+      latestVerifiedProRef.current = null;
+      setVerifiedPro(null);
+      setScanQuota(null);
+      setLastCloudBackupExists(false);
+      setCloudBackupHistory([]);
+      setCloudConflict(null);
+      setIsAppLocked(false);
+      setLockedWalletIds([]);
+
+      activeWorkspaceRef.current = 'personal';
+      setActiveWorkspace('personal');
+      saveActiveWorkspacePref('personal');
+      setOrgRefs([]);
+      setOrgRefsLoaded(false);
+      saveCachedOrgRefs([]);
+      saveCachedActiveOrgSnapshot(null);
+      setActiveCloudOrg(null);
+      setActiveCloudMembers([]);
+      setActiveCloudWallets([]);
+      setActiveCloudCategories([]);
+      setActiveCloudBudgets([]);
+      setActiveCloudCostCenters([]);
+      setActiveCloudParties([]);
+      setActiveCloudTransactions([]);
+      setActiveCloudTrashTransactions([]);
+      setExtraOrgTransactions([]);
+      setExtraOrgTrashTransactions([]);
+      setOrgTxLastCursor(null);
+      setOrgHasMoreTx(false);
+      setActiveCloudAuditLogs([]);
+      setLocalOrgWorkspaces({});
+      latestLocalOrgWorkspacesRef.current = {};
+      setLegacyLocalOrgs([]);
+
+      pendingLocalTxIdsRef.current.clear();
+      locallyDeletedTxIdsRef.current.clear();
+      unifiedBackfilledKeysRef.current.clear();
+      cloudHasNonEmptyTxRef.current = false;
+      setHasUnsyncedLocalChanges(false);
+      saveUnsyncedDirtyFlag(false);
+      clearAllPendingWalletMutations();
+
+      const cleanPersonalState = buildCleanPersonalStateForNewAccount({
+        nextUser,
+        defaultCategories: DEFAULT_CATEGORIES,
+        cleanSettings,
+      });
+      savePersonalState(cleanPersonalState, { skipDirty: true, immediate: true });
+    },
+    [savePersonalState]
+  );
+
   const clearOrgActionError = useCallback(() => setOrgActionError(null), []);
   const clearOrgMigrationSuccessMessage = useCallback(() => setOrgMigrationSuccessMessage(null), []);
 
@@ -2669,6 +2776,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         loadOrgWorkspaces(),
       ]);
       if (cancelled) return;
+      const activeSessionUid = latestPersonalRef.current.user?.id || null;
+      if (activeSessionUid && activeSessionUid !== (data.user?.id || null)) {
+        return;
+      }
 
       const onboarded = Boolean(data.hasCompletedOnboarding);
       const resolvedWallets = sortWalletsByOrder(
@@ -3088,6 +3199,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         avatarUrl: firebaseUser.photoURL || undefined,
         isLoggedIn: true,
       };
+      const didWipeOnUidChange = shouldIsolateStateOnUidChange(
+        previousLocalUserId,
+        firebaseUser.uid
+      );
+      if (didWipeOnUidChange) {
+        wipePersonalStateOnAccountSwitch(nextUser, previousLocalUserId);
+      }
       setFirebaseAuthUser({
         uid: firebaseUser.uid,
         email: resolvedEmail,
@@ -3382,12 +3500,31 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             { skipDirty: true }
           );
         } else if (postAction === 'start_onboarding') {
-          setHasCompletedOnboarding(false);
-          setCloudConflict(null);
-          savePersonalState(
-            { user: nextUser, hasCompletedOnboarding: false },
-            { skipDirty: true, immediate: true }
-          );
+          if (
+            !didWipeOnUidChange &&
+            (shouldWipePersonalStateOnAccountSwitch({
+              previousUid: previousLocalUserId,
+              newUid: firebaseUser.uid,
+              postAction,
+            }) ||
+              (!isGuestModeRef.current &&
+                (latestPersonalRef.current.transactions.length > 0 ||
+                  latestPersonalRef.current.budgets.length > 0 ||
+                  latestPersonalRef.current.debts.length > 0 ||
+                  latestPersonalRef.current.goals.length > 0 ||
+                  latestPersonalRef.current.templates.length > 0 ||
+                  (latestPersonalRef.current.moneyCircles || []).length > 0 ||
+                  latestPersonalRef.current.wallets.length > 0)))
+          ) {
+            wipePersonalStateOnAccountSwitch(nextUser, previousLocalUserId);
+          } else {
+            setHasCompletedOnboarding(false);
+            setCloudConflict(null);
+            savePersonalState(
+              { user: nextUser, hasCompletedOnboarding: false },
+              { skipDirty: true, immediate: true }
+            );
+          }
         } else {
           const shouldMarkOnboarded = Boolean(
             snap.hasCompletedOnboarding || profile.hasCompletedOnboarding
@@ -3435,7 +3572,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
 
     return () => unsubscribe();
-  }, [applyCloudBackupLocally, applyVerifiedProState, refreshAdminStatus, refreshScanQuota, savePersonalState]);
+  }, [
+    applyCloudBackupLocally,
+    applyVerifiedProState,
+    refreshAdminStatus,
+    refreshScanQuota,
+    savePersonalState,
+    wipePersonalStateOnAccountSwitch,
+  ]);
 
   // Unified Real-Time Sync + Cloud-First Hydration for users/{uid}/workspaces/{workspaceId}/transactions
   // Keeps localStorage/IndexedDB strictly as an offline cache and syncs immediately in both directions.
@@ -4079,6 +4223,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           avatarUrl: firebaseUser.photoURL || undefined,
           isLoggedIn: true,
         };
+        const didWipeOnUidChange = shouldIsolateStateOnUidChange(
+          previousLocalUserId,
+          firebaseUser.uid
+        );
+        if (didWipeOnUidChange) {
+          wipePersonalStateOnAccountSwitch(nextUser, previousLocalUserId);
+        }
         setFirebaseAuthUser({
           uid: firebaseUser.uid,
           email: resolvedEmail,
@@ -4187,12 +4338,31 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             restored = true;
           }
         } else if (postAction === 'start_onboarding') {
-          setHasCompletedOnboarding(false);
-          setCloudConflict(null);
-          savePersonalState(
-            { user: nextUser, hasCompletedOnboarding: false },
-            { skipDirty: true, immediate: true }
-          );
+          if (
+            !didWipeOnUidChange &&
+            (shouldWipePersonalStateOnAccountSwitch({
+              previousUid: previousLocalUserId,
+              newUid: firebaseUser.uid,
+              postAction,
+            }) ||
+              (!wasActiveGuest &&
+                (latestPersonalRef.current.transactions.length > 0 ||
+                  latestPersonalRef.current.budgets.length > 0 ||
+                  latestPersonalRef.current.debts.length > 0 ||
+                  latestPersonalRef.current.goals.length > 0 ||
+                  latestPersonalRef.current.templates.length > 0 ||
+                  (latestPersonalRef.current.moneyCircles || []).length > 0 ||
+                  latestPersonalRef.current.wallets.length > 0)))
+          ) {
+            wipePersonalStateOnAccountSwitch(nextUser, previousLocalUserId);
+          } else {
+            setHasCompletedOnboarding(false);
+            setCloudConflict(null);
+            savePersonalState(
+              { user: nextUser, hasCompletedOnboarding: false },
+              { skipDirty: true, immediate: true }
+            );
+          }
         } else {
           const shouldMarkOnboarded = Boolean(
             snap.hasCompletedOnboarding || profile.hasCompletedOnboarding
@@ -4237,7 +4407,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         inFlightGoogleSignInPromiseRef.current = null;
       }
     }
-  }, [applyCloudBackupLocally, applyVerifiedProState, refreshAdminStatus, refreshScanQuota, savePersonalState]);
+  }, [
+    applyCloudBackupLocally,
+    applyVerifiedProState,
+    refreshAdminStatus,
+    refreshScanQuota,
+    savePersonalState,
+    wipePersonalStateOnAccountSwitch,
+  ]);
 
   const signOutAndResetDevice = useCallback(
     async (options?: { backupFirst?: boolean }): Promise<{ ok: boolean; error?: string }> => {
@@ -9904,10 +10081,24 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         ...latestPersonalRef.current.settings,
         mainCurrency,
       };
-      setPersonalWallets([firstWallet]);
-      if (nextCategories) {
-        setPersonalCategories(nextCategories);
-      }
+      const cleanOnboardingState = resolveCompleteOnboardingPersonalState({
+        firstWallet,
+        nextCategories,
+        defaultCategories: latestPersonalRef.current.categories.length
+          ? latestPersonalRef.current.categories
+          : DEFAULT_CATEGORIES,
+        updatedSettings,
+      });
+      setPersonalTransactions(cleanOnboardingState.transactions);
+      setPersonalWallets(cleanOnboardingState.wallets);
+      setPersonalCategories(cleanOnboardingState.categories);
+      setPersonalBudgets(cleanOnboardingState.budgets);
+      setPersonalDebts(cleanOnboardingState.debts);
+      setPersonalGoals(cleanOnboardingState.goals);
+      setPersonalTemplates(cleanOnboardingState.templates);
+      setPersonalMoneyCircles(cleanOnboardingState.moneyCircles || []);
+      pendingLocalTxIdsRef.current.clear();
+      locallyDeletedTxIdsRef.current.clear();
       setSettings((prev) => ({ ...prev, mainCurrency }));
       setHasCompletedOnboarding(true);
       setActiveWorkspace('personal');
@@ -9915,15 +10106,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setCloudDiagnosticsError(null);
       setCloudSyncError(null);
 
-      savePersonalState(
-        {
-          wallets: [firstWallet],
-          ...(nextCategories ? { categories: nextCategories } : {}),
-          settings: updatedSettings,
-          hasCompletedOnboarding: true,
-        },
-        { immediate: true }
-      );
+      savePersonalState(cleanOnboardingState, { immediate: true });
 
       if (
         auth.currentUser &&
