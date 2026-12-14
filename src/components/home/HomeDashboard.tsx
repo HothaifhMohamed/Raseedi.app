@@ -25,7 +25,6 @@ import {
   PiggyBank,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { AdBanner } from '../common/AdBanner';
 import { useAdSuppressingOverlay } from '../../hooks/useAdSuppressingOverlay';
 import {
   calculateTotalBalance,
@@ -1118,15 +1117,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
       {/* Reorderable Workspace Home Sections */}
       {sectionOrder.map((sectionId) => renderSection(sectionId))}
-
-      {/* Free-tier calm bottom banner (requires at least 1 active tx OR real non-zero wallet balance) */}
-      <AdBanner
-        variant="banner"
-        hasContent={
-          transactions.some((tx) => !tx.deletedAt) ||
-          wallets.some((w) => !w.isArchived && Number(w.balance) !== 0)
-        }
-      />
 
       <ArrangeSectionsModal
         isOpen={isArrangeOpen}

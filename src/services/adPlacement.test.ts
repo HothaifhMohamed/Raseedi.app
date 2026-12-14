@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   clearAllAdSuppressingOverlaysForTest,
   getActiveAdSuppressingOverlaysCount,
+  isBenignAdSenseNoDivError,
   NEVER_AD_SURFACES,
   resolveScreenHasPublisherContent,
   setAdSuppressingOverlay,
@@ -13,6 +14,14 @@ import {
   type AdPlacementGuardInput,
   type ScreenContentEligibilityInput,
 } from './adPlacement';
+import {
+  getAdConsentChoice,
+  hasAdConsent,
+  hasAdSenseConsent,
+  resetAdConsentChoice,
+  saveAdConsentChoice,
+} from './adConsent';
+import { buildCspDirectives } from './serverSecurity';
 import { shouldLoadMonetagZone } from './monetag';
 import { computeUserSubscriptionSummary, shouldShowAds } from './subscriptionHelpers';
 import type { Budget, Template, Transaction, Wallet } from '../types';
@@ -403,7 +412,7 @@ test('ad-suppressing overlay registry tracks active overlays and notifies subscr
   unsubscribe();
 });
 
-test('App.tsx, AdBanner.tsx, TimedPeriodicAd.tsx, and interactive views wire content and overlay ad suppression', () => {
+test('App.tsx, TimedPeriodicAd.tsx, AdConsentBanner.tsx, and interactive views wire content and overlay ad suppression', () => {
   const read = (rel: string) => fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
 
   const appSrc = read('src/App.tsx');
@@ -417,10 +426,8 @@ test('App.tsx, AdBanner.tsx, TimedPeriodicAd.tsx, and interactive views wire con
   const timedSrc = read('src/components/common/TimedPeriodicAd.tsx');
   assert.ok(timedSrc.includes('screenHasPublisherContent'));
 
-  const bannerSrc = read('src/components/common/AdBanner.tsx');
-  assert.ok(bannerSrc.includes('hasContent = true'));
-  assert.ok(bannerSrc.includes('subscribeAdSuppressingOverlays'));
-  assert.ok(bannerSrc.includes('useShouldShowAds'));
+  const consentBannerSrc = read('src/components/common/AdConsentBanner.tsx');
+  assert.ok(consentBannerSrc.includes('teardownMonetagZoneScript'));
 
   const navbarSrc = read('src/components/Navbar.tsx');
   assert.ok(navbarSrc.includes("useAdSuppressingOverlay(\n    'navbar-popovers-or-org-modals'"));
@@ -428,7 +435,6 @@ test('App.tsx, AdBanner.tsx, TimedPeriodicAd.tsx, and interactive views wire con
 
   const moreSrc = read('src/components/more/MoreMenu.tsx');
   assert.ok(moreSrc.includes("useAdSuppressingOverlay(\n    'more-submodals'"));
-  assert.ok(moreSrc.includes('<AdBanner variant="banner" hasContent={false} />'));
 
   for (const [rel, key] of [
     ['src/components/home/HomeDashboard.tsx', 'home-arrange-modal'],
@@ -443,49 +449,115 @@ test('App.tsx, AdBanner.tsx, TimedPeriodicAd.tsx, and interactive views wire con
   }
 });
 
-test('AdBanner is placed strictly below main content on all 6 hosting screens without flex reversal', () => {
+test('AdBanner is completely removed from all former hosting screens and no Adsterra disclosure copy remains', () => {
   const read = (rel: string) => fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
 
-  const expectations: Array<{ file: string; afterMarker: string }> = [
-    {
-      file: 'src/components/home/HomeDashboard.tsx',
-      afterMarker: 'sectionOrder.map((sectionId) => renderSection(sectionId))',
-    },
-    {
-      file: 'src/components/home/TransactionsTab.tsx',
-      afterMarker: 'Load older transactions from Cloud',
-    },
-    {
-      file: 'src/components/home/StatisticsTab.tsx',
-      afterMarker: 'Wallets Comparison',
-    },
-    {
-      file: 'src/components/budget/BudgetPage.tsx',
-      afterMarker: 'budgetStatuses.map(',
-    },
-    {
-      file: 'src/components/wallets/WalletsPage.tsx',
-      afterMarker: 'displayedWallets.map(',
-    },
-    {
-      file: 'src/components/more/MoreMenu.tsx',
-      afterMarker: 'Quick Footer & About App Card',
-    },
-  ];
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'src/components/common/AdBanner.tsx')), false);
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'src/services/adsterra.ts')), false);
 
-  for (const { file, afterMarker } of expectations) {
+  for (const file of [
+    'src/components/home/HomeDashboard.tsx',
+    'src/components/home/TransactionsTab.tsx',
+    'src/components/home/StatisticsTab.tsx',
+    'src/components/budget/BudgetPage.tsx',
+    'src/components/wallets/WalletsPage.tsx',
+    'src/components/more/MoreMenu.tsx',
+  ]) {
     const src = read(file);
-    const markerIdx = src.indexOf(afterMarker);
-    const bannerIdx = src.indexOf('<AdBanner');
-    assert.ok(markerIdx >= 0, `${file} missing expected content marker: ${afterMarker}`);
-    assert.ok(bannerIdx > markerIdx, `${file} must render <AdBanner> strictly below main content (${afterMarker})`);
+    assert.equal(src.includes('AdBanner'), false, `${file} must not reference deleted AdBanner`);
     assert.equal(src.includes('flex-col-reverse'), false, `${file} must not reverse flex column order`);
   }
 
-  // On MoreMenu, AdBanner must also come after the Privacy Policy link inside the footer card
-  const moreSrc = read('src/components/more/MoreMenu.tsx');
-  assert.ok(
-    moreSrc.indexOf('<AdBanner') > moreSrc.indexOf('Privacy Policy & Terms of Use'),
-    'MoreMenu.tsx must place <AdBanner> after Quick Footer & About App Card'
+  const settingsSrc = read('src/components/more/SettingsModal.tsx');
+  const supportSrc = read('src/components/more/SupportAndLegalModal.tsx');
+  assert.equal(/adsterra/i.test(settingsSrc), false);
+  assert.equal(/adsterra/i.test(supportSrc), false);
+});
+
+test('isBenignAdSenseNoDivError matches only third-party AdSense no_div errors and main.tsx suppresses only benign no_div', () => {
+  assert.equal(
+    isBenignAdSenseNoDivError({
+      message: 'Error: no_div',
+      filename: 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js',
+    }),
+    true
   );
+  assert.equal(
+    isBenignAdSenseNoDivError({
+      message: 'Uncaught Error: no_div',
+      stack: 'at https://googleads.g.doubleclick.net/pagead/managed/js/adsense/m2025/show_ads_impl.js:1:100',
+    }),
+    true
+  );
+  assert.equal(
+    isBenignAdSenseNoDivError({
+      message: 'Error: no_div',
+      filename: 'https://raseedi-app.vercel.app/assets/index.js',
+    }),
+    false
+  );
+  assert.equal(
+    isBenignAdSenseNoDivError({
+      message: 'TypeError: Cannot read properties of undefined',
+      filename: 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js',
+    }),
+    false
+  );
+
+  const mainSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/main.tsx'), 'utf8');
+  assert.ok(mainSrc.includes('isBenignAdSenseNoDivError'));
+});
+
+test('shouldShowAds suppresses ads for PRO/Business/Admin/Active Org and consent defaults/persistence work for Free users', () => {
+  const freeSummary = computeUserSubscriptionSummary({ verifiedPro: null, isAdminUser: false });
+  assert.equal(shouldShowAds(freeSummary), true);
+
+  const proSummary = computeUserSubscriptionSummary({
+    verifiedPro: { isPro: true, planTier: 'personal_pro', billingCycle: 'monthly', expiresAt: Date.now() + 86400000 },
+  });
+  const businessSummary = computeUserSubscriptionSummary({
+    verifiedPro: { isPro: true, planTier: 'business_pro', billingCycle: 'yearly', expiresAt: Date.now() + 86400000 },
+  });
+  const adminSummary = computeUserSubscriptionSummary({ verifiedPro: null, isAdminUser: true });
+
+  assert.equal(shouldShowAds(proSummary), false);
+  assert.equal(shouldShowAds(businessSummary), false);
+  assert.equal(shouldShowAds(adminSummary), false);
+  assert.equal(shouldShowAds(freeSummary, { creditsAdFreeActive: true }), false);
+  assert.equal(
+    shouldShowAds(freeSummary, { activeOrgSubscriptionState: { planTier: 'business_pro', status: 'active', isReadOnly: false } }),
+    false
+  );
+
+  resetAdConsentChoice();
+  assert.equal(getAdConsentChoice(), 'granted');
+  assert.equal(hasAdConsent(), true);
+  assert.equal(hasAdSenseConsent(), true);
+
+  saveAdConsentChoice('denied');
+  assert.equal(getAdConsentChoice(), 'granted');
+  assert.equal(hasAdConsent(), true);
+  assert.equal(hasAdSenseConsent(), true);
+
+  saveAdConsentChoice('granted');
+  assert.equal(hasAdConsent(), true);
+  assert.equal(hasAdSenseConsent(), true);
+  resetAdConsentChoice();
+});
+
+test('Google AdSense head script, ads.txt, CSP, and AuthGate public visitor links remain intact', () => {
+  const read = (rel: string) => fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+  const indexHtml = read('index.html');
+  assert.ok(indexHtml.includes('ca-pub-7802456607447662'));
+
+  const adsTxt = read('public/ads.txt');
+  assert.ok(adsTxt.includes('pub-7802456607447662'));
+
+  const prodCsp = buildCspDirectives({ isProduction: true, allowPreviewFraming: false });
+  assert.ok(prodCsp.scriptSrc.includes('https://pagead2.googlesyndication.com'));
+  assert.ok(prodCsp.frameSrc.includes('https://googleads.g.doubleclick.net'));
+
+  const authGateSrc = read('src/components/auth/AuthGateScreen.tsx');
+  assert.ok(authGateSrc.includes('/privacy'));
+  assert.ok(authGateSrc.includes('/terms'));
 });

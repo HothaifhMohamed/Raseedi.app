@@ -14,7 +14,6 @@ import {
 import { useApp } from '../../context/AppContext';
 import { Wallet, WalletAssetClass, WalletAssetSubtype, WalletType } from '../../types';
 import { IconRenderer } from '../common/IconRenderer';
-import { AdBanner } from '../common/AdBanner';
 import {
   formatCurrencyAmount,
   calculateTotalBalance,
@@ -829,12 +828,6 @@ export const WalletsPage: React.FC = () => {
         })}
       </div>
       )}
-
-      {/* Free-tier calm bottom banner (requires at least one non-archived wallet with a real non-zero balance) */}
-      <AdBanner
-        variant="banner"
-        hasContent={displayedWallets.some((w) => !w.isArchived && Number(w.balance) !== 0)}
-      />
 
       {/* Add / Edit Wallet Modal */}
       {isEditModalOpen && (

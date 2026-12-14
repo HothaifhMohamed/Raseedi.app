@@ -319,7 +319,7 @@ export const SupportAndLegalModal: React.FC<SupportAndLegalModalProps> = ({
                   <div className="space-y-1.5 text-[var(--color-muted)]">
                     <p>
                       تعتمد النسخة المجانية من «رصيدي» على إعلانات خفيفة وغير مزعجة (مثل{' '}
-                      <bdi dir="ltr">Google AdSense</bdi> و<bdi dir="ltr">Adsterra</bdi>) لدعم
+                      <bdi dir="ltr">Google AdSense</bdi> و<bdi dir="ltr">Monetag</bdi>) لدعم
                       استمرارية التطبيق مجاناً للجميع.
                     </p>
                     <p>
@@ -338,7 +338,7 @@ export const SupportAndLegalModal: React.FC<SupportAndLegalModalProps> = ({
                   <div className="space-y-1.5 text-[var(--color-muted)]">
                     <p>
                       The free tier of Raseedi displays lightweight, unobtrusive advertisements
-                      (such as <strong>Google AdSense</strong> and <strong>Adsterra</strong>) to
+                      (such as <strong>Google AdSense</strong> and <strong>Monetag</strong>) to
                       keep core features free for everyone.
                     </p>
                     <p>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { teardownAdsterraBanner320x50 } from '../../services/adsterra';
+import { teardownMonetagZoneScript } from '../../services/monetag';
 import {
   type AdConsentChoice,
   getAdConsentChoice,
@@ -21,7 +21,7 @@ export {
 
 export function saveAdConsentChoice(choice: 'granted' | 'denied'): void {
   saveAdConsentChoiceBase(choice, {
-    onDenied: () => teardownAdsterraBanner320x50(),
+    onDenied: () => teardownMonetagZoneScript(),
   });
 }
 

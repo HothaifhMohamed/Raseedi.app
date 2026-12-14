@@ -1241,12 +1241,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {isRTL ? (
                   <>
                     تعتمد النسخة المجانية من «رصيدي» على إعلانات خفيفة وغير مزعجة (مثل{' '}
-                    <bdi dir="ltr">Adsterra</bdi>) للحفاظ على التطبيق مجانياً للجميع، دون مشاركة أي
+                    <bdi dir="ltr">Google AdSense</bdi> و<bdi dir="ltr">Monetag</bdi>) للحفاظ على التطبيق مجانياً للجميع، دون مشاركة أي
                     بيانات مالية من دفاترك أبداً. لإزالة الإعلانات نهائياً والاستمتاع بتجربة هادئة
                     بنسبة 100%، يمكنك الترقية في أي وقت إلى باقة <bdi dir="ltr">PRO</bdi>.
                   </>
                 ) : (
-                  'The free tier of Raseedi relies on lightweight, unobtrusive ads (such as Adsterra) to keep the app free for everyone. Your financial ledger data is never shared with advertisers. Upgrade anytime to PRO for a 100% ad-free experience.'
+                  'The free tier of Raseedi relies on lightweight, unobtrusive ads (such as Google AdSense and Monetag) to keep the app free for everyone. Your financial ledger data is never shared with advertisers. Upgrade anytime to PRO for a 100% ad-free experience.'
                 )}
               </p>
 

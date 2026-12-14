@@ -24,7 +24,6 @@ import {
 } from '../../services/calculations';
 import { normalizeApprovalStatus } from '../../services/entitlements';
 import { ConfirmationModal } from '../common/ConfirmationModal';
-import { AdBanner } from '../common/AdBanner';
 import { MoneyText } from '../common/MoneyText';
 import { HairlineEmptyState } from '../common/HairlineVisuals';
 import { EmptyStateGuide } from '../common/EmptyStateGuide';
@@ -863,9 +862,6 @@ export const TransactionsTab: React.FC = () => {
           )}
         </div>
       )}
-
-      {/* Free-tier calm bottom banner */}
-      <AdBanner variant="banner" hasContent={dayGroups.length > 0} />
 
       {/* Confirmation Modal for Multi-Delete */}
       <ConfirmationModal

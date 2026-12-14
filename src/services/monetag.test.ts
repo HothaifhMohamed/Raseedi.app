@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  MONETAG_ACTIVE_ZONES,
+  MONETAG_LEGACY_ZONE_IDS,
   MONETAG_META_VERIFICATION,
   MONETAG_SCRIPT_ID,
-  MONETAG_SCRIPT_SRC,
   MONETAG_VIGNETTE_SCRIPT_ID,
   MONETAG_VIGNETTE_SCRIPT_SRC,
   MONETAG_VIGNETTE_ZONE_ID,
@@ -198,13 +199,16 @@ test('shouldLoadMonetagZone allows Free users only and strictly blocks PRO, Busi
   assert.equal(shouldLoadMonetagZone({ ...eligibleFreeBase, isEntitlementResolved: false }), false);
 });
 
-test('syncMonetagZoneScript injects both zones (12339417 & 12336201) once for Free users, cleans bare legacy jhnwr.com scripts, and removes all tags when disabled', () => {
+test('syncMonetagZoneScript injects only zone 12336201 (jhnwr.com) once for Free users, cleans bare/legacy 12339417 scripts & artifacts, and removes all tags when disabled', () => {
   assert.equal(MONETAG_ZONE_ID, '12339417');
-  assert.equal(MONETAG_SCRIPT_SRC, 'https://nap5k.com/tag.min.js');
   assert.equal(MONETAG_SCRIPT_ID, 'raseedi-monetag-zone-12339417');
+  assert.deepEqual(MONETAG_LEGACY_ZONE_IDS, ['12339417']);
   assert.equal(MONETAG_VIGNETTE_ZONE_ID, '12336201');
   assert.equal(MONETAG_VIGNETTE_SCRIPT_SRC, 'https://jhnwr.com/400/12336201');
   assert.equal(MONETAG_VIGNETTE_SCRIPT_ID, 'raseedi-monetag-zone-12336201');
+  assert.equal(MONETAG_ACTIVE_ZONES.length, 1);
+  assert.equal(MONETAG_ACTIVE_ZONES[0].zoneId, '12336201');
+  assert.equal(MONETAG_ACTIVE_ZONES[0].scriptSrc, 'https://jhnwr.com/400/12336201');
 
   const { doc, head, body, metaTag } = createFakeDom();
 
@@ -212,30 +216,37 @@ test('syncMonetagZoneScript injects both zones (12339417 & 12336201) once for Fr
   assert.equal(syncMonetagZoneScript(false, doc), 'idle');
   assert.equal(body.children.length, 0);
 
-  // If a bare legacy jhnwr.com script exists without id/data-zone, syncMonetagZoneScript(false) removes it
+  // If a bare legacy jhnwr.com script or legacy 12339417 script exists, syncMonetagZoneScript(false) removes it
   const bareLegacyScript = doc.createElement('script') as FakeElement;
   bareLegacyScript.setAttribute('src', 'https://jhnwr.com/400/12336201');
   head.appendChild(bareLegacyScript);
+  const legacyZoneScript = doc.createElement('script') as FakeElement;
+  legacyZoneScript.setAttribute('id', MONETAG_SCRIPT_ID);
+  legacyZoneScript.setAttribute('data-zone', MONETAG_ZONE_ID);
+  head.appendChild(legacyZoneScript);
   assert.equal(syncMonetagZoneScript(false, doc), 'removed');
   assert.equal(head.children.filter((el) => el.tagName === 'script').length, 0);
   assert.equal(head.children.includes(metaTag), true);
 
-  // Re-add bare legacy script, then enable for eligible Free user -> replaces with both managed zone tags
+  // Re-add bare legacy script + legacy 12339417 script, then enable for eligible Free user -> replaces with ONLY zone 12336201
   const bareLegacyScript2 = doc.createElement('script') as FakeElement;
   bareLegacyScript2.setAttribute('src', 'https://jhnwr.com/400/12336201');
   body.appendChild(bareLegacyScript2);
+  const legacyZoneScript2 = doc.createElement('script') as FakeElement;
+  legacyZoneScript2.setAttribute('id', MONETAG_SCRIPT_ID);
+  legacyZoneScript2.setAttribute('data-zone', MONETAG_ZONE_ID);
+  body.appendChild(legacyZoneScript2);
 
   assert.equal(syncMonetagZoneScript(true, doc), 'injected');
-  assert.equal(body.children.length, 2);
+  assert.equal(body.children.length, 1);
 
-  const inPagePush = body.children.find((el) => el.id === 'raseedi-monetag-zone-12339417');
   const vignette = body.children.find((el) => el.id === 'raseedi-monetag-zone-12336201');
-  assert.ok(inPagePush, 'Zone 12339417 script must be injected for Free users');
   assert.ok(vignette, 'Zone 12336201 script must be injected for Free users');
-  assert.equal(inPagePush.getAttribute('src'), 'https://nap5k.com/tag.min.js');
-  assert.equal(inPagePush.getAttribute('data-zone'), '12339417');
-  assert.equal(inPagePush.getAttribute('data-cfasync'), 'false');
-  assert.equal(inPagePush.async, true);
+  assert.equal(
+    body.children.some((el) => el.id === 'raseedi-monetag-zone-12339417' || el.getAttribute('data-zone') === '12339417'),
+    false,
+    'Legacy zone 12339417 must not remain active'
+  );
   assert.equal(vignette.getAttribute('src'), 'https://jhnwr.com/400/12336201');
   assert.equal(vignette.getAttribute('data-zone'), '12336201');
   assert.equal(vignette.getAttribute('data-cfasync'), 'false');
@@ -243,19 +254,19 @@ test('syncMonetagZoneScript injects both zones (12339417 & 12336201) once for Fr
 
   // Calling again does NOT duplicate
   assert.equal(syncMonetagZoneScript(true, doc), 'already-loaded');
-  assert.equal(body.children.length, 2);
+  assert.equal(body.children.length, 1);
 
-  // Simulate injected Monetag iframes from nap5k.com / jhnwr.com / rtmark.net
-  const iframe1 = doc.createElement('iframe');
-  iframe1.setAttribute?.('src', 'https://nap5k.com/frame?zone=12339417');
+  // Simulate injected Monetag artifacts from legacy 12339417, jhnwr.com, and rtmark.net
+  const legacyArtifact = doc.createElement('div');
+  legacyArtifact.setAttribute?.('data-monetag-zone', '12339417');
   const iframe2 = doc.createElement('iframe');
   iframe2.setAttribute?.('src', 'https://jhnwr.com/frame?zone=12336201');
   const iframe3 = doc.createElement('iframe');
   iframe3.setAttribute?.('src', 'https://my.rtmark.net/p');
-  body.appendChild(iframe1 as FakeElement);
+  body.appendChild(legacyArtifact as FakeElement);
   body.appendChild(iframe2 as FakeElement);
   body.appendChild(iframe3 as FakeElement);
-  assert.equal(body.children.length, 5);
+  assert.equal(body.children.length, 4);
 
   // Disable (e.g. user upgrades to PRO or disables ads) -> removes ALL scripts & artifacts, keeps meta verification
   assert.equal(teardownMonetagZoneScript(doc), 'removed');
@@ -325,7 +336,7 @@ test('PRO entitlement states never inject any Monetag script element while Free 
     assert.equal(body.children.length, 0, `${scenario.label} must inject zero Monetag scripts`);
   }
 
-  // Free user loads both tags cleanly
+  // Free user loads ONLY zone 12336201 cleanly
   const { doc: freeDoc, body: freeBody } = createFakeDom();
   const freeAllow = shouldLoadMonetagZone({
     subscriptionSummary: computeUserSubscriptionSummary({ verifiedPro: null, isAdminUser: false }),
@@ -336,30 +347,30 @@ test('PRO entitlement states never inject any Monetag script element while Free 
   });
   assert.equal(freeAllow, true);
   assert.equal(syncMonetagZoneScript(freeAllow, freeDoc), 'injected');
-  assert.equal(freeBody.children.length, 2);
+  assert.equal(freeBody.children.length, 1);
+  assert.equal(freeBody.children[0].id, 'raseedi-monetag-zone-12336201');
 });
 
-test('CSP in serverSecurity.ts, server.ts, vercel.json, index.html, AdBanner.tsx, and App.tsx allow nap5k.com + uplcm.com + jhnwr.com and keep index.html free of unconditional ad tags', () => {
+test('CSP in serverSecurity.ts, server.ts, vercel.json, index.html, and App.tsx allow uplcm.com + jhnwr.com, remove Adsterra/deprecated hosts, and keep index.html free of unconditional ad tags', () => {
   const prod = buildCspDirectives({ isProduction: true, allowPreviewFraming: false });
-  for (const host of [
-    'https://nap5k.com',
-    'https://*.nap5k.com',
-    'https://uplcm.com',
-    'https://*.uplcm.com',
-  ]) {
+  for (const host of ['https://uplcm.com', 'https://*.uplcm.com', 'https://jhnwr.com']) {
     assert.ok(prod.scriptSrc.includes(host), `scriptSrc must include ${host}`);
     assert.ok(prod.connectSrc.includes(host), `connectSrc must include ${host}`);
     assert.ok(prod.frameSrc.includes(host), `frameSrc must include ${host}`);
   }
-  assert.ok(prod.scriptSrc.includes('https://jhnwr.com'));
-  assert.ok(prod.connectSrc.includes('https://jhnwr.com'));
-  assert.ok(prod.imgSrc.includes('https://nap5k.com'));
   assert.ok(prod.imgSrc.includes('https://uplcm.com'));
   assert.deepEqual(prod.frameAncestors, ["'self'"]);
-  // Existing domains remain intact
   assert.ok(prod.scriptSrc.includes('https://pagead2.googlesyndication.com'));
-  assert.ok(prod.scriptSrc.includes('https://bauval.org'));
-  assert.ok(prod.scriptSrc.includes('https://araplhn.org'));
+
+  const allCspText = [
+    ...prod.scriptSrc,
+    ...prod.connectSrc,
+    ...prod.frameSrc,
+    ...prod.imgSrc,
+  ].join(' ');
+  for (const forbidden of ['bauval.org', 'araplhn.org', 'nap5k.com', 'adsterratools.com', 'effectivegatecpm.com', 'highperformanceformat.com']) {
+    assert.equal(allCspText.includes(forbidden), false, `CSP must not include ${forbidden}`);
+  }
 
   const vercelConfig = JSON.parse(
     fs.readFileSync(path.resolve(process.cwd(), 'vercel.json'), 'utf8')
@@ -368,34 +379,32 @@ test('CSP in serverSecurity.ts, server.ts, vercel.json, index.html, AdBanner.tsx
     ?.flatMap((rule) => rule.headers || [])
     .find((h) => h.key === 'Content-Security-Policy');
   assert.ok(cspHeader);
-  assert.ok(cspHeader.value.includes('https://nap5k.com'));
-  assert.ok(cspHeader.value.includes('https://*.nap5k.com'));
   assert.ok(cspHeader.value.includes('https://uplcm.com'));
   assert.ok(cspHeader.value.includes('https://*.uplcm.com'));
   assert.ok(cspHeader.value.includes('https://jhnwr.com'));
   assert.ok(cspHeader.value.includes("frame-ancestors 'self'"));
   assert.ok(cspHeader.value.includes('https://pagead2.googlesyndication.com'));
-  assert.ok(cspHeader.value.includes('https://bauval.org'));
-  assert.ok(cspHeader.value.includes('https://araplhn.org'));
+  for (const forbidden of ['bauval.org', 'araplhn.org', 'nap5k.com', 'adsterratools.com', 'effectivegatecpm.com', 'highperformanceformat.com']) {
+    assert.equal(cspHeader.value.includes(forbidden), false, `vercel.json CSP must not include ${forbidden}`);
+  }
 
   const serverSrc = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
   assert.ok(serverSrc.includes('buildCspDirectives('));
 
-  // index.html keeps single <meta name="monetag"> verification and does NOT statically hardcode nap5k.com or jhnwr.com scripts
+  // index.html keeps single <meta name="monetag"> verification and does NOT statically hardcode jhnwr.com scripts
   const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
   const metaMatches =
     indexHtml.match(/<meta\s+name="monetag"\s+content="28dce08c56e1ff333a8ef6b51ff91fe0"\s*\/?>/g) ||
     [];
   assert.equal(metaMatches.length, 1);
-  assert.equal(indexHtml.includes('nap5k.com/tag.min.js'), false);
   assert.equal(indexHtml.includes('jhnwr.com/400/12336201'), false);
 
-  // AdBanner.tsx disables the legacy embedded 320x50 banner so external ads never stack over the UI
-  const adBannerSrc = fs.readFileSync(
-    path.resolve(process.cwd(), 'src/components/common/AdBanner.tsx'),
-    'utf8'
+  // Legacy Adsterra banner component & service are completely removed
+  assert.equal(
+    fs.existsSync(path.resolve(process.cwd(), 'src/components/common/AdBanner.tsx')),
+    false
   );
-  assert.ok(adBannerSrc.includes('EMBEDDED_BANNER_ENABLED = false'));
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'src/services/adsterra.ts')), false);
 
   // App.tsx dynamically gates Monetag via shouldLoadMonetagZone + syncMonetagZoneScript
   const appSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');

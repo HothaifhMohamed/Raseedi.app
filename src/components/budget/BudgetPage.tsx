@@ -25,7 +25,6 @@ import { useModalBackHandler } from '../../hooks/useModalBackHandler';
 import { HairlineEmptyState, HairlineFigure } from '../common/HairlineVisuals';
 import { EmptyStateGuide } from '../common/EmptyStateGuide';
 import { shouldShowPersonalUpgradeUi } from '../../services/subscriptionHelpers';
-import { AdBanner } from '../common/AdBanner';
 import { useAdSuppressingOverlay } from '../../hooks/useAdSuppressingOverlay';
 
 export const BudgetPage: React.FC = () => {
@@ -414,9 +413,6 @@ export const BudgetPage: React.FC = () => {
           ))}
         </div>
       )}
-
-      {/* Free-tier calm bottom banner */}
-      <AdBanner variant="banner" hasContent={budgetStatuses.length > 0} />
 
       {/* Add / Edit Budget Modal */}
       {isModalOpen && (

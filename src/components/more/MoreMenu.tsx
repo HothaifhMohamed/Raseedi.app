@@ -33,7 +33,6 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { sanitizeMerchantRules } from '../../services/merchantRules';
-import { AdBanner } from '../common/AdBanner';
 import { RaseediCreditsCard } from '../rewards/RaseediCreditsCard';
 import { SUPPORT_CONFIG } from '../../constants/support';
 import { useModalBackHandler } from '../../hooks/useModalBackHandler';
@@ -1100,9 +1099,6 @@ export const MoreMenu: React.FC = () => {
           )}
         </button>
       </div>
-
-      {/* Navigation menu screen — never display banner ads on navigation hubs */}
-      <AdBanner variant="banner" hasContent={false} />
 
       {/* Modals (lazy-loaded on demand) */}
       {reportsOpen && (

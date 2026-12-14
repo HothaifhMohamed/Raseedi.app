@@ -7,8 +7,7 @@ import {
 
 export const MONETAG_ZONE_ID = '12339417';
 export const MONETAG_VIGNETTE_ZONE_ID = '12336201';
-export const MONETAG_LEGACY_ZONE_IDS = ['12336201'] as const;
-export const MONETAG_SCRIPT_SRC = 'https://nap5k.com/tag.min.js';
+export const MONETAG_LEGACY_ZONE_IDS = [MONETAG_ZONE_ID] as const;
 export const MONETAG_VIGNETTE_SCRIPT_SRC = 'https://jhnwr.com/400/12336201';
 export const MONETAG_SCRIPT_ID = `raseedi-monetag-zone-${MONETAG_ZONE_ID}`;
 export const MONETAG_VIGNETTE_SCRIPT_ID = `raseedi-monetag-zone-${MONETAG_VIGNETTE_ZONE_ID}`;
@@ -22,12 +21,6 @@ export interface MonetagZoneConfig {
 }
 
 export const MONETAG_ACTIVE_ZONES: readonly MonetagZoneConfig[] = [
-  {
-    zoneId: MONETAG_ZONE_ID,
-    scriptId: MONETAG_SCRIPT_ID,
-    scriptSrc: MONETAG_SCRIPT_SRC,
-    srcMatch: 'nap5k.com/tag.min.js',
-  },
   {
     zoneId: MONETAG_VIGNETTE_ZONE_ID,
     scriptId: MONETAG_VIGNETTE_SCRIPT_ID,
@@ -62,8 +55,8 @@ export interface ResolveMonetagEligibilityParams {
 }
 
 /**
- * Strictly gates Monetag zones `12339417` (`https://nap5k.com/tag.min.js`) and
- * `12336201` (`https://jhnwr.com/400/12336201`) to eligible Free-tier sessions only.
+ * Strictly gates Monetag overlay zone `12336201` (`https://jhnwr.com/400/12336201`)
+ * to eligible Free-tier sessions only.
  *
  * Returns `false` for:
  * - PRO, Business PRO, Admin, and active paid/trial Organization subscribers
@@ -121,7 +114,6 @@ export interface MinimalDocumentLike {
 const MONETAG_SCRIPT_SELECTOR = [
   `script#${MONETAG_SCRIPT_ID}`,
   `script#${MONETAG_VIGNETTE_SCRIPT_ID}`,
-  'script[src*="nap5k.com/tag.min.js"]',
   'script[src*="jhnwr.com/400/"]',
   `script[data-zone="${MONETAG_ZONE_ID}"]`,
   `script[data-zone="${MONETAG_VIGNETTE_ZONE_ID}"]`,
@@ -130,7 +122,6 @@ const MONETAG_SCRIPT_SELECTOR = [
 const MONETAG_ARTIFACT_SELECTOR = [
   `[data-monetag-zone="${MONETAG_ZONE_ID}"]`,
   `[data-monetag-zone="${MONETAG_VIGNETTE_ZONE_ID}"]`,
-  'iframe[src*="nap5k.com"]',
   'iframe[src*="jhnwr.com"]',
   'iframe[src*="rtmark.net"]',
 ].join(', ');
@@ -155,11 +146,11 @@ function isManagedZoneScript(node: MinimalDomNode, zone: MonetagZoneConfig): boo
 }
 
 /**
- * Idempotently injects or tears down both Monetag zones (`12339417` In-Page Push
- * via `https://nap5k.com/tag.min.js` and `12336201` via `https://jhnwr.com/400/12336201`).
- * - Guarantees at most ONE managed `<script>` per active zone in the document
+ * Idempotently injects or tears down the active Monetag overlay zone (`12336201`
+ * via `https://jhnwr.com/400/12336201`) while cleaning up legacy zone `12339417` scripts/artifacts.
+ * - Guarantees at most ONE managed `<script>` in the document
  *   (never duplicates across tab switches or re-renders, and normalizes any bare legacy script).
- * - Immediately removes all Monetag scripts (including bare `<script src="https://jhnwr.com/400/...">`)
+ * - Immediately removes all Monetag scripts (including bare `<script src="https://jhnwr.com/400/...">` and legacy `12339417`)
  *   and any Monetag iframe/zone artifacts whenever `enabled` transitions to `false`
  *   (PRO/Business/Admin/Org/Ad-Free/Logout/Offline), without touching `<meta name="monetag">`.
  */

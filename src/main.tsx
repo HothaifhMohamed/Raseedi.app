@@ -3,7 +3,7 @@ import App from './App.tsx';
 import './index.css';
 import { attemptChunkRecoveryReload, initAppAutoUpdate } from './services/appUpdate';
 import { initPWAInstallCapture } from './services/pwaInstallStore';
-import { isBenignAdSenseNoDivError } from './services/adsterra';
+import { isBenignAdSenseNoDivError } from './services/adPlacement';
 
 if (typeof window !== 'undefined') {
   window.addEventListener('vite:preloadError', (event) => {

@@ -648,19 +648,7 @@ export function resolveTrustProxySetting(
   return 'loopback';
 }
 
-const ADSTERRA_CSP_HOSTS = [
-  'https://bauval.org',
-  'https://*.bauval.org',
-  'https://araplhn.org',
-  'https://*.araplhn.org',
-  'https://*.effectivegatecpm.com',
-  'https://*.highperformanceformat.com',
-  'https://*.adsterratools.com',
-];
-
 const MONETAG_CSP_HOSTS = [
-  'https://nap5k.com',
-  'https://*.nap5k.com',
   'https://uplcm.com',
   'https://*.uplcm.com',
 ];
@@ -690,7 +678,6 @@ export function buildCspDirectives(options: {
     'https://www.googletagservices.com',
     'https://adservice.google.com',
     'https://*.adtrafficquality.google',
-    ...ADSTERRA_CSP_HOSTS,
     ...MONETAG_CSP_HOSTS,
     'https://my.rtmark.net',
     'https://jhnwr.com',
@@ -727,7 +714,6 @@ export function buildCspDirectives(options: {
       'https://www.googletagservices.com',
       'https://*.adtrafficquality.google',
       'https://adservice.google.com',
-      ...ADSTERRA_CSP_HOSTS,
       ...MONETAG_CSP_HOSTS,
       'https://jhnwr.com',
     ],
@@ -737,9 +723,6 @@ export function buildCspDirectives(options: {
       "'self'",
       'data:',
       'blob:',
-      'https://bauval.org',
-      'https://araplhn.org',
-      'https://nap5k.com',
       'https://uplcm.com',
       'https:',
     ],
@@ -753,8 +736,8 @@ export function buildCspDirectives(options: {
       'https://tpc.googlesyndication.com',
       'https://*.googlesyndication.com',
       'https://*.adtrafficquality.google',
-      ...ADSTERRA_CSP_HOSTS,
       ...MONETAG_CSP_HOSTS,
+      'https://jhnwr.com',
     ],
     frameAncestors,
     workerSrc: ["'self'", 'blob:'],

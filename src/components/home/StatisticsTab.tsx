@@ -28,7 +28,6 @@ import {
   getTimeframeStartDate,
 } from '../../services/wealthAnalytics';
 import { MoneyText } from '../common/MoneyText';
-import { AdBanner } from '../common/AdBanner';
 import { HairlineEmptyState, HairlineFigure } from '../common/HairlineVisuals';
 import { EmptyStateGuide } from '../common/EmptyStateGuide';
 import { NetWorthCard } from './NetWorthCard';
@@ -816,8 +815,6 @@ export const StatisticsTab: React.FC = () => {
           </div>
         </div>
       )}
-
-      <AdBanner variant="banner" hasContent={filteredEntries.length > 0} />
     </div>
   );
 };

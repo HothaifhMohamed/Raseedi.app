@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   ACTIVE_REWARDED_AD_PROVIDER,
-  ADSTERRA_SMARTLINK_URL,
   REWARDED_AD_LINK_URL,
   REWARDED_AD_PROVIDERS,
   CREDITS_24H_MS,
@@ -52,7 +51,6 @@ test('Monetag Direct Link URL (swappable config) and initial welcome bonus (15 c
   assert.equal(ACTIVE_REWARDED_AD_PROVIDER, 'monetagDirectLink');
   assert.equal(REWARDED_AD_PROVIDERS.monetagDirectLink, 'https://uplcm.com/4/12339410');
   assert.equal(REWARDED_AD_LINK_URL, 'https://uplcm.com/4/12339410');
-  assert.equal(ADSTERRA_SMARTLINK_URL, 'https://uplcm.com/4/12339410');
 
   const rewardedModalSrc = fs.readFileSync(
     path.resolve(process.cwd(), 'src/components/rewards/RewardedAdModal.tsx'),
@@ -557,16 +555,15 @@ test('mergeRaseediCreditsStates preserves monotonic high-water mark and latest a
   assert.equal(merged.maxObservedNowMs, BASE_DAY_1 + 250_000);
 });
 
-test('CSP directives in serverSecurity.ts and vercel.json allow https://uplcm.com and https://araplhn.org safely without weakening frame-ancestors', () => {
+test('CSP directives in serverSecurity.ts and vercel.json allow https://uplcm.com safely without weakening frame-ancestors or keeping removed ad hosts', () => {
   const prod = buildCspDirectives({ isProduction: true, allowPreviewFraming: false });
   assert.equal(prod.scriptSrc.includes('https://uplcm.com'), true);
   assert.equal(prod.connectSrc.includes('https://uplcm.com'), true);
   assert.equal(prod.frameSrc.includes('https://uplcm.com'), true);
   assert.equal(prod.imgSrc.includes('https://uplcm.com'), true);
-  assert.equal(prod.scriptSrc.includes('https://araplhn.org'), true);
-  assert.equal(prod.connectSrc.includes('https://araplhn.org'), true);
-  assert.equal(prod.frameSrc.includes('https://araplhn.org'), true);
-  assert.equal(prod.imgSrc.includes('https://araplhn.org'), true);
+  assert.equal(prod.scriptSrc.includes('https://araplhn.org'), false);
+  assert.equal(prod.scriptSrc.includes('https://bauval.org'), false);
+  assert.equal(prod.scriptSrc.includes('https://nap5k.com'), false);
   assert.deepEqual(prod.frameAncestors, ["'self'"]);
   assert.equal(prod.connectSrc.includes('ws:'), false);
 
@@ -582,8 +579,9 @@ test('CSP directives in serverSecurity.ts and vercel.json allow https://uplcm.co
   assert.ok(cspHeader.value.includes("frame-ancestors 'self'"));
   assert.ok(cspHeader.value.includes('https://uplcm.com'));
   assert.ok(cspHeader.value.includes('https://*.uplcm.com'));
-  assert.ok(cspHeader.value.includes('https://araplhn.org'));
-  assert.ok(cspHeader.value.includes('https://*.araplhn.org'));
+  assert.equal(cspHeader.value.includes('araplhn.org'), false);
+  assert.equal(cspHeader.value.includes('bauval.org'), false);
+  assert.equal(cspHeader.value.includes('nap5k.com'), false);
 });
 
 function createMockStorage(): CreditsStorageLike & {
