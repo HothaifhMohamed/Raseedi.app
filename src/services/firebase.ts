@@ -362,6 +362,9 @@ export interface CloudUserProfile {
   proExpiresAt?: number | null;
   hasUsedBusinessTrial?: boolean;
   redeemedCouponCode?: string | null;
+  launchOfferSlot?: number | null;
+  launchOfferGrantedAt?: number | null;
+  launchOfferExpiresAt?: number | null;
   lastSyncedAt?: number;
   currencyRates?: {
     base?: string;
@@ -3324,6 +3327,70 @@ export async function startBusinessTrialWithServer(orgId?: string): Promise<{
     billingCycle: payload.billingCycle || 'trial',
     expiresAt: payload.expiresAt ?? null,
   };
+}
+
+export interface LaunchOfferClientResult {
+  ok: boolean;
+  status:
+    | 'granted'
+    | 'already_granted'
+    | 'gate_disabled'
+    | 'pre_announcement'
+    | 'cap_reached'
+    | 'already_subscribed'
+    | 'registration_time_unavailable';
+  grantedNow: boolean;
+  hasLaunchOffer: boolean;
+  isPro: boolean;
+  planTier: PlanTier;
+  billingCycle: BillingCycle;
+  startedAtMs: number | null;
+  expiresAtMs: number | null;
+  slotNumber: number | null;
+}
+
+const inFlightLaunchOfferEvaluations = new Map<string, Promise<LaunchOfferClientResult | null>>();
+
+/**
+ * Silently invokes the authoritative server-side launch offer evaluator after sign-in.
+ * Fails closed: returns `null` when offline or backend Admin SDK is unavailable, and NEVER self-grants on the client.
+ */
+export async function evaluateLaunchOfferForCurrentUser(): Promise<LaunchOfferClientResult | null> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) return null;
+  const uid = currentUser.uid;
+
+  const existing = inFlightLaunchOfferEvaluations.get(uid);
+  if (existing) return existing;
+
+  const task = (async (): Promise<LaunchOfferClientResult | null> => {
+    try {
+      const idToken = await currentUser.getIdToken();
+      const response = await fetch('/api/launch-offer/evaluate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+      });
+      const contentType = response.headers.get('content-type') || '';
+      if (!response.ok || !contentType.toLowerCase().includes('application/json')) {
+        return null;
+      }
+      const payload = (await response.json().catch(() => null)) as LaunchOfferClientResult | null;
+      if (!payload || payload.ok !== true) {
+        return null;
+      }
+      return payload;
+    } catch {
+      return null;
+    } finally {
+      inFlightLaunchOfferEvaluations.delete(uid);
+    }
+  })();
+
+  inFlightLaunchOfferEvaluations.set(uid, task);
+  return task;
 }
 
 let cachedCloudAdminReady: { value: boolean; checkedAt: number } | null = null;

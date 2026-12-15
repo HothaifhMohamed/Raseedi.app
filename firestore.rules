@@ -488,6 +488,9 @@ service cloud.firestore {
         && (!('hasUsedBusinessTrial' in data) || data.hasUsedBusinessTrial == null || data.hasUsedBusinessTrial is bool)
         && (!('activationCodeHash' in data) || data.activationCodeHash == null || (data.activationCodeHash is string && data.activationCodeHash.size() <= 128))
         && (!('redeemedCouponCode' in data) || data.redeemedCouponCode == null || data.redeemedCouponCode == '' || (data.redeemedCouponCode is string && data.redeemedCouponCode.size() <= 128 && data.redeemedCouponCode.matches('^[a-zA-Z0-9_\\-]+$')))
+        && (!('launchOfferSlot' in data) || data.launchOfferSlot == null || (data.launchOfferSlot is int && data.launchOfferSlot >= 1 && data.launchOfferSlot <= 100))
+        && (!('launchOfferGrantedAt' in data) || data.launchOfferGrantedAt == null || data.launchOfferGrantedAt is number || data.launchOfferGrantedAt is timestamp)
+        && (!('launchOfferExpiresAt' in data) || data.launchOfferExpiresAt == null || data.launchOfferExpiresAt is number || data.launchOfferExpiresAt is timestamp)
         && (!('currencyRates' in data) || data.currencyRates == null || (data.currencyRates is map && data.currencyRates.size() <= 250))
         && (!('settings' in data) || data.settings == null || (data.settings is map && data.settings.size() <= 60))
         && (!('lastSyncedAt' in data) || data.lastSyncedAt == null || data.lastSyncedAt is number)
@@ -845,6 +848,22 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /appConfig/{docId} {
+      allow read, write: if false;
+    }
+
+    match /launchOfferGrants/{uid} {
+      allow read, write: if false;
+    }
+
+    match /launchOfferSlots/{slotId} {
+      allow read, write: if false;
+    }
+
+    match /launchOfferEmailClaims/{emailHash} {
+      allow read, write: if false;
+    }
+
     // Global unique @username reservation & exact-lookup directory (no collection listing/scraping)
     match /usernames/{username} {
       allow get: if isSignedIn() && isValidUsername(username);
@@ -920,6 +939,9 @@ service cloud.firestore {
             && incoming().get('proExpiresAt', null) == existing().get('proExpiresAt', null)
             && incoming().get('hasUsedBusinessTrial', false) == existing().get('hasUsedBusinessTrial', false)
             && incoming().get('redeemedCouponCode', null) == existing().get('redeemedCouponCode', null)
+            && incoming().get('launchOfferSlot', null) == existing().get('launchOfferSlot', null)
+            && incoming().get('launchOfferGrantedAt', null) == existing().get('launchOfferGrantedAt', null)
+            && incoming().get('launchOfferExpiresAt', null) == existing().get('launchOfferExpiresAt', null)
             && (
               !('username' in incoming().diff(existing()).affectedKeys())
               || incoming().username == null

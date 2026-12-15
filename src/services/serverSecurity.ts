@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { Buffer } from 'node:buffer';
+import { PRICING_CONFIG } from '../config/pricing';
 import { DAY_MS } from './entitlements';
 import {
   isPrimarySystemAdminEmail,
@@ -854,5 +855,77 @@ const ALLOWED_ORG_SCANNER_ROLES = new Set(['owner', 'admin', 'accountant', 'empl
 
 export function isOrgReceiptScannerRole(role: unknown): boolean {
   return typeof role === 'string' && ALLOWED_ORG_SCANNER_ROLES.has(role);
+}
+
+export function resolveUserEntitlement(
+  userData?: Record<string, unknown>,
+  nowMs: number = Date.now()
+): {
+  isPro: boolean;
+  planTier: ServerSupportedPlanTier;
+  billingCycle: ServerSupportedBillingCycle;
+  expiresAt: number | null;
+  scanLimit: number;
+} {
+  if (!userData || (!userData.isPro && !userData.proActive)) {
+    return {
+      isPro: false,
+      planTier: 'free',
+      billingCycle: 'free',
+      expiresAt: null,
+      scanLimit: PRICING_CONFIG.free.monthlyAiScans,
+    };
+  }
+
+  const expiresAtRaw = userData.proExpiresAt ?? userData.expiresAt;
+  const expiresAt =
+    typeof expiresAtRaw === 'number' && Number.isFinite(expiresAtRaw) && expiresAtRaw > 0
+      ? expiresAtRaw
+      : null;
+  if (expiresAt !== null && expiresAt <= nowMs) {
+    return {
+      isPro: false,
+      planTier: 'free',
+      billingCycle: 'free',
+      expiresAt,
+      scanLimit: PRICING_CONFIG.free.monthlyAiScans,
+    };
+  }
+
+  const rawPlan = String(userData.proPlan || '').trim().toLowerCase();
+  const rawTier = String(userData.planTier || '').trim().toLowerCase();
+  const isBusiness =
+    rawTier === 'business_pro' ||
+    rawTier === 'business' ||
+    rawPlan === 'business_monthly' ||
+    rawPlan === 'business_yearly' ||
+    rawPlan === 'trial';
+
+  const planTier: ServerSupportedPlanTier = isBusiness ? 'business_pro' : 'personal_pro';
+  const billingCycle: ServerSupportedBillingCycle =
+    userData.billingCycle === 'monthly' ||
+    userData.billingCycle === 'yearly' ||
+    userData.billingCycle === 'lifetime' ||
+    userData.billingCycle === 'trial'
+      ? userData.billingCycle
+      : userData.billingCycle === 'code' && expiresAt !== null
+      ? 'code'
+      : rawPlan === 'yearly' || rawPlan === 'business_yearly'
+      ? 'yearly'
+      : rawPlan === 'monthly' || rawPlan === 'business_monthly'
+      ? 'monthly'
+      : rawPlan === 'trial'
+      ? 'trial'
+      : 'lifetime';
+
+  return {
+    isPro: true,
+    planTier,
+    billingCycle,
+    expiresAt,
+    scanLimit: isBusiness
+      ? PRICING_CONFIG.businessPro.monthlyAiScans
+      : PRICING_CONFIG.personalPro.monthlyAiScans,
+  };
 }
 

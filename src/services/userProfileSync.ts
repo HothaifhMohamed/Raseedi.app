@@ -56,6 +56,9 @@ export const PRIVILEGED_PROFILE_FIELDS = new Set([
   'hasUsedBusinessTrial',
   'redeemedCouponCode',
   'activationCodeHash',
+  'launchOfferSlot',
+  'launchOfferGrantedAt',
+  'launchOfferExpiresAt',
   'isAdmin',
   'createdAt',
 ]);

@@ -133,7 +133,29 @@ describe('Firestore Security Rules Static Contract (users/{userId} & Admin Isola
       usersBlock.includes("incoming().get('createdAt', null) == existing().get('createdAt', null)"),
       'createdAt remains immutable on update'
     );
+    assert.ok(!createFn.includes("'launchOfferSlot'"), 'create never allows client-set launchOfferSlot');
+    assert.ok(!createFn.includes("'launchOfferGrantedAt'"), 'create never allows client-set launchOfferGrantedAt');
+    assert.ok(!createFn.includes("'launchOfferExpiresAt'"), 'create never allows client-set launchOfferExpiresAt');
+    assert.ok(
+      usersBlock.includes("incoming().get('launchOfferSlot', null) == existing().get('launchOfferSlot', null)"),
+      'owner cannot modify launchOfferSlot'
+    );
+    assert.ok(
+      usersBlock.includes("incoming().get('launchOfferGrantedAt', null) == existing().get('launchOfferGrantedAt', null)"),
+      'owner cannot modify launchOfferGrantedAt'
+    );
+    assert.ok(
+      usersBlock.includes("incoming().get('launchOfferExpiresAt', null) == existing().get('launchOfferExpiresAt', null)"),
+      'owner cannot modify launchOfferExpiresAt'
+    );
     assert.ok(usersBlock.includes('isAdmin()'), 'admin branch preserved for subscription management');
+  });
+
+  test('launch offer config, grants, slots, and email claim collections remain strictly server-only', () => {
+    for (const coll of ['appConfig', 'launchOfferGrants', 'launchOfferSlots', 'launchOfferEmailClaims']) {
+      const re = new RegExp(`match \\/${coll}\\/\\{[^}]+\\}\\s*\\{\\s*allow read, write: if false;\\s*\\}`);
+      assert.ok(re.test(rulesSource), `${coll} must deny all client reads and writes`);
+    }
   });
 
   test('isAdmin supports verified Custom Claim admin==true and bootstrap primary admin email while legacy code collections remain closed', () => {
@@ -406,6 +428,18 @@ describe('Firestore Security Rules', { skip: SKIP_EMULATOR_REASON }, () => {
   // Server-only collections are strictly blocked from client SDKs
   await assertFails(getDoc(doc(ownerDb, 'activationCodes', 'hash-1')));
   await assertFails(setDoc(doc(ownerDb, 'proLicenses', 'lic-1'), { isPro: true }));
+  await assertFails(getDoc(doc(ownerDb, 'appConfig', 'launchOffer')));
+  await assertFails(setDoc(doc(ownerDb, 'appConfig', 'launchOffer'), { enabled: true, claimedCount: 0 }));
+  await assertFails(setDoc(doc(ownerDb, 'launchOfferGrants', OWNER_UID), { uid: OWNER_UID, slotNumber: 1 }));
+  await assertFails(setDoc(doc(ownerDb, 'launchOfferSlots', '1'), { slotNumber: 1, uid: OWNER_UID }));
+  await assertFails(
+    updateDoc(doc(ownerDb, 'users', OWNER_UID), {
+      launchOfferSlot: 1,
+      launchOfferGrantedAt: Date.now(),
+      launchOfferExpiresAt: Date.now() + 86400000,
+      updatedAt: serverTimestamp(),
+    })
+  );
 });
 
 test('Organization RBAC: outsider blocked, viewer read-only, employee limited by spendingLimit & approval', async () => {

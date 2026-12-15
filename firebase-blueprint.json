@@ -88,6 +88,18 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "launchOfferSlot": {
+          "type": "number",
+          "description": "Server-assigned sequential launch offer slot (1-100) if granted"
+        },
+        "launchOfferGrantedAt": {
+          "type": "number",
+          "description": "Server-assigned launch offer grant timestamp in epoch ms"
+        },
+        "launchOfferExpiresAt": {
+          "type": "number",
+          "description": "Server-assigned launch offer expiry timestamp in epoch ms (+2 calendar months)"
+        },
         "lastSyncedAt": {
           "type": "number",
           "description": "Epoch milliseconds of last cloud backup sync"
@@ -605,6 +617,66 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["emailHash", "uid", "email", "displayName", "updatedAt"]
+    },
+    "LaunchOfferConfig": {
+      "title": "LaunchOfferConfig",
+      "description": "Server-only announcement gate and atomic slot counter for the first 100 registrations offer",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "announcementStartMs": { "type": "number" },
+        "maxSlots": { "type": "number" },
+        "claimedCount": { "type": "number" },
+        "updatedAtMs": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enabled", "maxSlots", "claimedCount"]
+    },
+    "LaunchOfferGrant": {
+      "title": "LaunchOfferGrant",
+      "description": "Server-only per-user audit record for automatic launch offer Personal PRO grant",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 254 },
+        "slotNumber": { "type": "number" },
+        "registeredAtMs": { "type": "number" },
+        "announcementStartMs": { "type": "number" },
+        "grantedAtMs": { "type": "number" },
+        "expiresAtMs": { "type": "number" },
+        "planTier": { "type": "string", "enum": ["personal_pro"] },
+        "billingCycle": { "type": "string", "enum": ["code"] },
+        "durationMonths": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "slotNumber", "registeredAtMs", "announcementStartMs", "grantedAtMs", "expiresAtMs"]
+    },
+    "LaunchOfferSlot": {
+      "title": "LaunchOfferSlot",
+      "description": "Server-only immutable slot ledger document (1..100) guaranteeing unique slot assignment",
+      "type": "object",
+      "properties": {
+        "slotNumber": { "type": "number" },
+        "uid": { "type": "string", "maxLength": 128 },
+        "grantedAtMs": { "type": "number" },
+        "expiresAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slotNumber", "uid", "grantedAtMs", "expiresAtMs"]
+    },
+    "LaunchOfferEmailClaim": {
+      "title": "LaunchOfferEmailClaim",
+      "description": "Server-only SHA-256 email claim ledger preventing duplicate grants across recreated accounts",
+      "type": "object",
+      "properties": {
+        "emailHash": { "type": "string", "maxLength": 64 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "slotNumber": { "type": "number" },
+        "grantedAtMs": { "type": "number" },
+        "expiresAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["emailHash", "uid", "slotNumber", "grantedAtMs", "expiresAtMs"]
     }
   },
   "firestore": {
@@ -675,6 +747,22 @@
     "/joinRateLimits/{uid}": {
       "schema": { "$ref": "#/entities/JoinRateLimit" },
       "description": "Server-only persistent org join rate limiting records"
+    },
+    "/appConfig/{docId}": {
+      "schema": { "$ref": "#/entities/LaunchOfferConfig" },
+      "description": "Server-only launch offer announcement gate and atomic slot counter"
+    },
+    "/launchOfferGrants/{uid}": {
+      "schema": { "$ref": "#/entities/LaunchOfferGrant" },
+      "description": "Server-only launch offer per-user grant audit log"
+    },
+    "/launchOfferSlots/{slotId}": {
+      "schema": { "$ref": "#/entities/LaunchOfferSlot" },
+      "description": "Server-only sequential launch offer slot ledger (1..100)"
+    },
+    "/launchOfferEmailClaims/{emailHash}": {
+      "schema": { "$ref": "#/entities/LaunchOfferEmailClaim" },
+      "description": "Server-only launch offer email idempotency ledger"
     },
     "/organizations/{orgId}": {
       "schema": { "$ref": "#/entities/Organization" },

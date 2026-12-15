@@ -61,6 +61,7 @@ import {
   resolveAdminSessionSecret,
   resolveClientLocalMonthKey,
   resolveTrustProxySetting,
+  resolveUserEntitlement,
   ServerActivationPlan,
   ServerSupportedBillingCycle,
   ServerSupportedPlanTier,
@@ -71,6 +72,21 @@ import {
   verifySignedAdminSessionToken,
   verifyTimingSafePasscode,
 } from './src/services/serverSecurity';
+import {
+  evaluateAndGrantLaunchOffer,
+  LAUNCH_OFFER_CONFIG_COLLECTION,
+  LAUNCH_OFFER_CONFIG_DOC_ID,
+  LAUNCH_OFFER_EMAIL_CLAIMS_COLLECTION,
+  LAUNCH_OFFER_GRANTS_COLLECTION,
+  LAUNCH_OFFER_MAX_SLOTS,
+  LAUNCH_OFFER_SLOTS_COLLECTION,
+  LaunchOfferConfigDoc,
+  LaunchOfferEmailClaimRecord,
+  LaunchOfferGrantRecord,
+  resolveFirebaseAuthCreatedAtMs,
+  resolveLaunchOfferGate,
+  TransactionalLaunchOfferStore,
+} from './src/services/launchOffer';
 
 dotenv.config();
 
@@ -119,6 +135,7 @@ type SupportedActivationPlan = ServerActivationPlan;
 
 interface FirebaseAppletConfig {
   projectId: string;
+  apiKey?: string;
   firestoreDatabaseId?: string;
 }
 
@@ -643,69 +660,6 @@ function generateReadableInviteCode(): string {
   return `RSD-${out.slice(0, 4)}-${out.slice(4, 8)}`;
 }
 
-function resolveUserEntitlement(userData?: Record<string, unknown>): {
-  isPro: boolean;
-  planTier: SupportedPlanTier;
-  billingCycle: SupportedBillingCycle;
-  expiresAt: number | null;
-  scanLimit: number;
-} {
-  if (!userData || !userData.isPro) {
-    return {
-      isPro: false,
-      planTier: 'free',
-      billingCycle: 'free',
-      expiresAt: null,
-      scanLimit: PRICING_CONFIG.free.monthlyAiScans,
-    };
-  }
-
-  const expiresAtRaw = userData.proExpiresAt ?? userData.expiresAt;
-  const expiresAt = typeof expiresAtRaw === 'number' && Number.isFinite(expiresAtRaw) ? expiresAtRaw : null;
-  if (expiresAt !== null && expiresAt <= Date.now()) {
-    return {
-      isPro: false,
-      planTier: 'free',
-      billingCycle: 'free',
-      expiresAt,
-      scanLimit: PRICING_CONFIG.free.monthlyAiScans,
-    };
-  }
-
-  const rawPlan = String(userData.proPlan || '').trim().toLowerCase();
-  const rawTier = String(userData.planTier || '').trim().toLowerCase();
-  const isBusiness =
-    rawTier === 'business_pro' ||
-    rawTier === 'business' ||
-    rawPlan === 'business_monthly' ||
-    rawPlan === 'business_yearly' ||
-    rawPlan === 'trial';
-
-  const planTier: SupportedPlanTier = isBusiness ? 'business_pro' : 'personal_pro';
-  const billingCycle: SupportedBillingCycle =
-    userData.billingCycle === 'monthly' ||
-    userData.billingCycle === 'yearly' ||
-    userData.billingCycle === 'lifetime' ||
-    userData.billingCycle === 'trial'
-      ? userData.billingCycle
-      : rawPlan === 'yearly' || rawPlan === 'business_yearly'
-      ? 'yearly'
-      : rawPlan === 'monthly' || rawPlan === 'business_monthly'
-      ? 'monthly'
-      : rawPlan === 'trial'
-      ? 'trial'
-      : 'lifetime';
-
-  return {
-    isPro: true,
-    planTier,
-    billingCycle,
-    expiresAt,
-    scanLimit: isBusiness
-      ? PRICING_CONFIG.businessPro.monthlyAiScans
-      : PRICING_CONFIG.personalPro.monthlyAiScans,
-  };
-}
 
 async function requireFirebaseAuth(
   req: AuthenticatedRequest,
@@ -907,6 +861,19 @@ export async function createExpressApp(options?: { apiOnly?: boolean }) {
     message: {
       error: 'RATE_LIMITED',
       message: 'محاولات انضمام كثيرة. يرجى المحاولة بعد 15 دقيقة.',
+    },
+  });
+
+  const launchOfferLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) =>
+      (req as AuthenticatedRequest).authUser?.uid || ipKeyGenerator(req.ip || '127.0.0.1'),
+    message: {
+      error: 'RATE_LIMITED',
+      message: 'طلبات متكررة خلال فترة قصيرة. انتظر قليلاً وحاول مجدداً.',
     },
   });
 
@@ -2483,6 +2450,284 @@ Return JSON matching the schema with:
           error: 'TRIAL_START_FAILED',
           message: 'تعذر تفعيل التجربة المجانية حالياً.',
         });
+      }
+    }
+  );
+
+  // ===========================================================================
+  // Server-Side Launch Offer (First 100 post-announcement registrations)
+  // Gate is strictly OFF/UNSET until explicitly enabled by system admin.
+  // ===========================================================================
+  const firestoreLaunchOfferStore: TransactionalLaunchOfferStore = {
+    runTransaction: (fn) =>
+      adminDb.runTransaction(async (tx) => {
+        const configRef = adminDb
+          .collection(LAUNCH_OFFER_CONFIG_COLLECTION)
+          .doc(LAUNCH_OFFER_CONFIG_DOC_ID);
+        return fn({
+          getConfig: async () => {
+            const snap = await tx.get(configRef);
+            return snap.exists ? (snap.data() as LaunchOfferConfigDoc) : null;
+          },
+          getGrantByUid: async (targetUid: string) => {
+            const snap = await tx.get(
+              adminDb.collection(LAUNCH_OFFER_GRANTS_COLLECTION).doc(targetUid)
+            );
+            return snap.exists ? (snap.data() as LaunchOfferGrantRecord) : null;
+          },
+          getGrantByEmailHash: async (emailHash: string) => {
+            const snap = await tx.get(
+              adminDb.collection(LAUNCH_OFFER_EMAIL_CLAIMS_COLLECTION).doc(emailHash)
+            );
+            return snap.exists ? (snap.data() as LaunchOfferEmailClaimRecord) : null;
+          },
+          getUser: async (targetUid: string) => {
+            const snap = await tx.get(adminDb.collection('users').doc(targetUid));
+            return snap.exists ? (snap.data() as Record<string, unknown>) : null;
+          },
+          setConfig: (data) => {
+            tx.set(
+              configRef,
+              {
+                ...data,
+                updatedAt: FieldValue.serverTimestamp(),
+              },
+              { merge: true }
+            );
+          },
+          createSlot: (slotNumber, data) => {
+            tx.create(
+              adminDb.collection(LAUNCH_OFFER_SLOTS_COLLECTION).doc(String(slotNumber)),
+              {
+                ...data,
+                createdAt: FieldValue.serverTimestamp(),
+              }
+            );
+          },
+          createGrant: (targetUid, data) => {
+            tx.create(
+              adminDb.collection(LAUNCH_OFFER_GRANTS_COLLECTION).doc(targetUid),
+              {
+                ...data,
+                createdAt: FieldValue.serverTimestamp(),
+              }
+            );
+          },
+          createEmailClaim: (emailHash, data) => {
+            tx.create(
+              adminDb.collection(LAUNCH_OFFER_EMAIL_CLAIMS_COLLECTION).doc(emailHash),
+              {
+                ...data,
+                createdAt: FieldValue.serverTimestamp(),
+              }
+            );
+          },
+          mergeUser: (targetUid, data, isNewUser) => {
+            const payload: Record<string, unknown> = {
+              ...data,
+              updatedAt: FieldValue.serverTimestamp(),
+            };
+            if (isNewUser) {
+              payload.createdAt = FieldValue.serverTimestamp();
+            }
+            tx.set(adminDb.collection('users').doc(targetUid), payload, { merge: true });
+          },
+        });
+      }),
+  };
+
+  app.post(
+    '/api/launch-offer/evaluate',
+    launchOfferLimiter,
+    requireFirebaseAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!adminDbReady) {
+        respondCloudAdminUnavailable(res);
+        return;
+      }
+
+      const authUser = req.authUser!;
+      const uid = authUser.uid;
+      const email = typeof authUser.email === 'string' ? authUser.email : null;
+      const idToken = extractBearerToken(req);
+
+      try {
+        const authCreatedAtMs = await resolveFirebaseAuthCreatedAtMs({
+          uid,
+          idToken,
+          firebaseApiKey: firebaseConfig.apiKey,
+          getUserRecord: (targetUid) => adminAuth.getUser(targetUid),
+        });
+
+        const result = await evaluateAndGrantLaunchOffer(firestoreLaunchOfferStore, {
+          uid,
+          email,
+          authCreatedAtMs,
+          nowMs: Date.now(),
+          env: {
+            LAUNCH_OFFER_ENABLED: process.env.LAUNCH_OFFER_ENABLED,
+            LAUNCH_OFFER_ANNOUNCEMENT_START: process.env.LAUNCH_OFFER_ANNOUNCEMENT_START,
+          },
+        });
+
+        res.json(result);
+      } catch (err) {
+        if (isFirestorePermissionDeniedError(err)) {
+          adminDbReady = false;
+          respondCloudAdminUnavailable(res);
+          return;
+        }
+        console.error('Launch offer evaluation error:', err);
+        res.status(500).json({
+          ok: false,
+          grantedNow: false,
+          error: 'LAUNCH_OFFER_EVALUATION_FAILED',
+        });
+      }
+    }
+  );
+
+  app.get(
+    '/api/admin/launch-offer',
+    redeemIpLimiter,
+    requireFirebaseAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      const authUser = req.authUser!;
+      if (!isAdminRequestUser(authUser)) {
+        res.status(403).json({ error: 'FORBIDDEN', message: 'صلاحيات مالك النظام مطلوبة.' });
+        return;
+      }
+      if (!(await verifyServerAdminSession(req, authUser.uid))) {
+        res.status(403).json({
+          error: 'ADMIN_SESSION_REQUIRED',
+          message: 'يتطلب التحقق من رمز مرور الإدارة أولاً.',
+        });
+        return;
+      }
+      if (!adminDbReady) {
+        respondCloudAdminUnavailable(res);
+        return;
+      }
+
+      try {
+        const [configSnap, grantsSnap] = await Promise.all([
+          adminDb
+            .collection(LAUNCH_OFFER_CONFIG_COLLECTION)
+            .doc(LAUNCH_OFFER_CONFIG_DOC_ID)
+            .get(),
+          adminDb
+            .collection(LAUNCH_OFFER_GRANTS_COLLECTION)
+            .orderBy('slotNumber', 'asc')
+            .limit(LAUNCH_OFFER_MAX_SLOTS)
+            .get(),
+        ]);
+
+        const configData = configSnap.exists
+          ? (configSnap.data() as LaunchOfferConfigDoc)
+          : null;
+        const gate = resolveLaunchOfferGate(configData, {
+          LAUNCH_OFFER_ENABLED: process.env.LAUNCH_OFFER_ENABLED,
+          LAUNCH_OFFER_ANNOUNCEMENT_START: process.env.LAUNCH_OFFER_ANNOUNCEMENT_START,
+        });
+
+        res.json({
+          ok: true,
+          enabled: gate.enabled,
+          announcementStartMs: gate.announcementStartMs,
+          maxSlots: gate.maxSlots,
+          claimedCount: gate.claimedCount,
+          grants: grantsSnap.docs.map((d) => d.data()),
+        });
+      } catch (err) {
+        if (isFirestorePermissionDeniedError(err)) {
+          adminDbReady = false;
+          respondCloudAdminUnavailable(res);
+          return;
+        }
+        console.error('Admin launch offer fetch error:', err);
+        res.status(500).json({ error: 'ADMIN_LAUNCH_OFFER_FETCH_FAILED' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/launch-offer',
+    redeemIpLimiter,
+    requireFirebaseAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      const authUser = req.authUser!;
+      if (!isAdminRequestUser(authUser)) {
+        res.status(403).json({ error: 'FORBIDDEN', message: 'صلاحيات مالك النظام مطلوبة.' });
+        return;
+      }
+      if (!(await verifyServerAdminSession(req, authUser.uid))) {
+        res.status(403).json({
+          error: 'ADMIN_SESSION_REQUIRED',
+          message: 'يتطلب التحقق من رمز مرور الإدارة أولاً.',
+        });
+        return;
+      }
+      if (!adminDbReady) {
+        respondCloudAdminUnavailable(res);
+        return;
+      }
+
+      const rawEnabled = req.body?.enabled;
+      const rawStart = req.body?.announcementStartMs;
+      if (typeof rawEnabled !== 'boolean') {
+        res.status(400).json({ error: 'INVALID_ENABLED_FLAG' });
+        return;
+      }
+      const cleanStartMs =
+        rawEnabled && typeof rawStart === 'number' && Number.isFinite(rawStart) && rawStart > 0
+          ? Math.floor(rawStart)
+          : rawEnabled
+          ? null
+          : null;
+      if (rawEnabled && cleanStartMs === null) {
+        res.status(400).json({ error: 'INVALID_ANNOUNCEMENT_START' });
+        return;
+      }
+
+      try {
+        const configRef = adminDb
+          .collection(LAUNCH_OFFER_CONFIG_COLLECTION)
+          .doc(LAUNCH_OFFER_CONFIG_DOC_ID);
+        const nowMs = Date.now();
+        await adminDb.runTransaction(async (tx) => {
+          const snap = await tx.get(configRef);
+          const currentClaimed = snap.exists
+            ? Math.max(0, Math.floor(Number(snap.data()?.claimedCount || 0) || 0))
+            : 0;
+          tx.set(
+            configRef,
+            {
+              enabled: rawEnabled,
+              announcementStartMs: rawEnabled ? cleanStartMs : null,
+              maxSlots: LAUNCH_OFFER_MAX_SLOTS,
+              claimedCount: currentClaimed,
+              updatedByUid: authUser.uid,
+              updatedAtMs: nowMs,
+              updatedAt: FieldValue.serverTimestamp(),
+            },
+            { merge: true }
+          );
+        });
+
+        res.json({
+          ok: true,
+          enabled: rawEnabled,
+          announcementStartMs: rawEnabled ? cleanStartMs : null,
+          maxSlots: LAUNCH_OFFER_MAX_SLOTS,
+        });
+      } catch (err) {
+        if (isFirestorePermissionDeniedError(err)) {
+          adminDbReady = false;
+          respondCloudAdminUnavailable(res);
+          return;
+        }
+        console.error('Admin launch offer update error:', err);
+        res.status(500).json({ error: 'ADMIN_LAUNCH_OFFER_UPDATE_FAILED' });
       }
     }
   );
