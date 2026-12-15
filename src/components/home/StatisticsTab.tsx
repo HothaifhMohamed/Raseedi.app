@@ -297,7 +297,7 @@ export const StatisticsTab: React.FC = () => {
       <div className={`grid gap-3 ${isOrgWorkspace ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
         <div className="p-3.5 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--color-muted)]">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-muted)]">
               {cashflowMetrics.cashflowStatus === 'negative' ? (
                 <TrendingDown className="w-3.5 h-3.5 text-[var(--color-expense)]" />
               ) : (
@@ -315,7 +315,7 @@ export const StatisticsTab: React.FC = () => {
                 className="font-extrabold text-base"
               />
               <span
-                className={`text-[11px] font-bold ${
+                className={`text-xs font-bold ${
                   cashflowMetrics.cashflowStatus === 'positive'
                     ? 'text-[var(--color-income)]'
                     : cashflowMetrics.cashflowStatus === 'negative'
@@ -343,7 +343,7 @@ export const StatisticsTab: React.FC = () => {
         {!isOrgWorkspace && (
           <div className="p-3.5 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--color-muted)]">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-muted)]">
                 <PiggyBank className="w-3.5 h-3.5 text-[var(--color-gold-text)]" />
                 <span>{isRTL ? 'معدل الادخار' : 'Savings Rate'}</span>
               </div>
@@ -369,7 +369,7 @@ export const StatisticsTab: React.FC = () => {
                     </bdi>
                   )}
                 </span>
-                <span className="text-[11px] text-[var(--color-muted)]">
+                <span className="text-xs text-[var(--color-muted)]">
                   {cashflowMetrics.savingsRatePct === null
                     ? isRTL
                       ? 'لا يوجد دخل بالفترة'
@@ -698,7 +698,7 @@ export const StatisticsTab: React.FC = () => {
                   style={{ width: `${priorityStats.essential.pct}%` }}
                 />
               </div>
-              <div className="text-[11px] text-[var(--color-muted)]">
+              <div className="text-xs text-[var(--color-muted)]">
                 <MoneyText
                   amount={priorityStats.essential.amount}
                   currency={settings.mainCurrency}
@@ -726,7 +726,7 @@ export const StatisticsTab: React.FC = () => {
                   style={{ width: `${priorityStats.normal.pct}%` }}
                 />
               </div>
-              <div className="text-[11px] text-[var(--color-muted)]">
+              <div className="text-xs text-[var(--color-muted)]">
                 <MoneyText
                   amount={priorityStats.normal.amount}
                   currency={settings.mainCurrency}
@@ -754,7 +754,7 @@ export const StatisticsTab: React.FC = () => {
                   style={{ width: `${priorityStats.leisure.pct}%` }}
                 />
               </div>
-              <div className="text-[11px] text-[var(--color-muted)]">
+              <div className="text-xs text-[var(--color-muted)]">
                 <MoneyText
                   amount={priorityStats.leisure.amount}
                   currency={settings.mainCurrency}

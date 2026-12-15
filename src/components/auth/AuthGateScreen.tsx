@@ -282,7 +282,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
 
   return (
     <div
-      className="min-h-screen w-full overflow-x-hidden bg-[var(--color-bg)] text-[var(--color-ink)] flex flex-col"
+      className="min-h-dvh w-full overflow-x-hidden bg-[var(--color-bg)] text-[var(--color-ink)] flex flex-col"
       dir={isRTL ? 'rtl' : 'ltr'}
       data-testid="auth-gate-screen"
       data-public-section={publicSection}
@@ -704,7 +704,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                     data-testid="auth-gate-google-btn"
                     disabled={isSigningIn}
                     onClick={() => void handleGoogleSignIn()}
-                    className="w-full py-3 px-4 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] font-bold text-sm hover:opacity-95 transition-opacity flex items-center justify-center gap-2 shadow-sm min-h-[48px] disabled:opacity-60"
+                    className="w-full py-3 px-4 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] font-bold text-sm hover:opacity-95 transition-opacity flex items-center justify-center gap-2 shadow-sm min-h-[48px] whitespace-nowrap disabled:opacity-60"
                   >
                     {isSigningIn ? (
                       <Loader2 className="w-4 h-4 animate-spin shrink-0" />
@@ -744,7 +744,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                     data-testid="auth-gate-guest-btn"
                     disabled={isSigningIn}
                     onClick={enterGuestMode}
-                    className="w-full py-3 px-4 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-[var(--color-ink)] font-semibold text-xs flex items-center justify-center gap-2 transition-colors min-h-[48px] disabled:opacity-50"
+                    className="w-full py-3 px-4 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-[var(--color-ink)] font-semibold text-xs flex items-center justify-center gap-2 transition-colors min-h-[48px] whitespace-nowrap disabled:opacity-50"
                   >
                     <UserRound className="w-4 h-4 text-[var(--color-muted)] shrink-0" />
                     <span>

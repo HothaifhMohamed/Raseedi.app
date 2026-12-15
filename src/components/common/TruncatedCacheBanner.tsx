@@ -71,9 +71,9 @@ export const TruncatedCacheBanner: React.FC = () => {
           <AlertTriangle className="w-4 h-4 text-[var(--color-warning)] shrink-0 mt-0.5" />
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="font-bold leading-snug">{titleText}</div>
-            <div className="text-[11px] text-[var(--color-muted)] leading-relaxed">{bodyText}</div>
+            <div className="text-xs text-[var(--color-muted)] leading-relaxed">{bodyText}</div>
             {error && (
-              <div className="text-[11px] font-semibold text-[var(--color-expense)] pt-0.5">
+              <div className="text-xs font-semibold text-[var(--color-expense)] pt-0.5">
                 {error}
               </div>
             )}
@@ -86,7 +86,7 @@ export const TruncatedCacheBanner: React.FC = () => {
             data-testid="truncated-cache-restore-btn"
             disabled={isRestoring}
             onClick={() => void handlePrimaryAction()}
-            className="px-2.5 py-1.5 rounded-md bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[11px] font-bold flex items-center gap-1 min-h-[30px] disabled:opacity-60"
+            className="px-2.5 py-1.5 rounded-md bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold whitespace-nowrap flex items-center gap-1 min-h-[30px] disabled:opacity-60"
           >
             {isRestoring ? (
               <RefreshCw className="w-3 h-3 animate-spin" />

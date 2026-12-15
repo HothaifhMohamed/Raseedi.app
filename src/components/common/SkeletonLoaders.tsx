@@ -33,7 +33,7 @@ export const DashboardSkeleton: React.FC<{ isRTL?: boolean }> = ({ isRTL }) => {
           <p className="text-xs font-bold text-[var(--color-ink)]">
             {rtl ? 'جاري تحميل لوحة التحكم...' : 'Loading dashboard...'}
           </p>
-          <p className="text-[11px] text-[var(--color-muted)]">
+          <p className="text-xs text-[var(--color-muted)]">
             {rtl ? 'يتم تجهيز الأرصدة والتدفق المالي بدقة' : 'Preparing balances and cashflow summary'}
           </p>
         </div>
@@ -59,7 +59,7 @@ export const TransactionsListSkeleton: React.FC<{ isRTL?: boolean }> = ({ isRTL 
           <p className="text-xs font-bold text-[var(--color-ink)]">
             {rtl ? 'جاري تحميل المعاملات...' : 'Loading transactions...'}
           </p>
-          <p className="text-[11px] text-[var(--color-muted)]">
+          <p className="text-xs text-[var(--color-muted)]">
             {rtl ? 'يتم فرز السجل المالي حسب التاريخ' : 'Organizing your financial ledger by date'}
           </p>
         </div>
@@ -86,7 +86,7 @@ export const ModalOverlaySkeleton: React.FC<{ isRTL?: boolean; label?: string }>
           <Loader2 className="w-5 h-5 animate-spin" />
         </div>
         <p className="text-xs font-bold text-[var(--color-ink)]">{title}</p>
-        <p className="text-[11px] text-[var(--color-muted)]">
+        <p className="text-xs text-[var(--color-muted)]">
           {rtl ? 'يرجى الانتظار لحظة' : 'Please wait a moment'}
         </p>
       </div>

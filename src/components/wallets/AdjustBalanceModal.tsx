@@ -202,7 +202,7 @@ export const AdjustBalanceModal: React.FC<AdjustBalanceModalProps> = ({
                 {isRTL ? 'تعديل الرصيد الافتتاحي' : 'Update Opening Balance'}
               </button>
             </div>
-            <p className="text-[11px] text-[var(--color-muted)]">
+            <p className="text-xs text-[var(--color-muted)]">
               {mode === 'transaction'
                 ? isRTL
                   ? 'يسجّل عملية تسوية بالفرق للحفاظ على دقة السجل المالي وتاريخ المعاملات.'

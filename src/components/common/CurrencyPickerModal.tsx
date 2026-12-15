@@ -102,7 +102,7 @@ export const CurrencyPickerModal: React.FC<CurrencyPickerModalProps> = ({
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-2 px-1 text-[11px] text-[var(--color-muted)]">
+          <div className="flex items-center justify-between gap-2 px-1 text-xs text-[var(--color-muted)]">
             <span>
               {settings.useUpdatedExchangeRates
                 ? ratesLastUpdated
@@ -129,7 +129,7 @@ export const CurrencyPickerModal: React.FC<CurrencyPickerModalProps> = ({
             )}
           </div>
           {rateFallbackMsg && (
-            <div className="px-2.5 py-1.5 rounded-lg bg-[var(--color-warning)]/12 border border-[var(--color-warning)]/30 text-[11px] font-medium text-[var(--color-warning-text)]">
+            <div className="px-2.5 py-1.5 rounded-lg bg-[var(--color-warning)]/12 border border-[var(--color-warning)]/30 text-xs font-medium text-[var(--color-warning-text)]">
               {rateFallbackMsg}
             </div>
           )}
@@ -173,7 +173,7 @@ export const CurrencyPickerModal: React.FC<CurrencyPickerModalProps> = ({
                         <span>{isRTL ? curr.nameAr : curr.nameEn}</span>
                       </div>
                       <div
-                        className={`text-[10px] mt-0.5 ${
+                        className={`text-xs mt-0.5 ${
                           isSelected ? 'text-[var(--color-on-accent)]/80' : 'text-[var(--color-muted)]'
                         }`}
                       >

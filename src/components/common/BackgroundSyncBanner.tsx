@@ -46,7 +46,7 @@ export const BackgroundSyncBanner: React.FC = () => {
                     ? `جاري المزامنة مع السحابة: ${formattedProcessed} من ${formattedTotal} معاملة`
                     : `Syncing to Cloud: ${formattedProcessed} / ${formattedTotal} transactions`}
                 </span>
-                <span className="text-[11px] font-bold text-[var(--color-accent)] num-tabular shrink-0">
+                <span className="text-xs font-bold text-[var(--color-accent)] num-tabular shrink-0">
                   {percent}%
                 </span>
               </div>
@@ -75,7 +75,7 @@ export const BackgroundSyncBanner: React.FC = () => {
               type="button"
               data-testid="background-sync-retry-btn"
               onClick={retryBackgroundImportCloudSync}
-              className="px-2.5 py-1 rounded-md bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[11px] font-bold flex items-center gap-1 min-h-[28px]"
+              className="px-2.5 py-1 rounded-md bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold whitespace-nowrap flex items-center gap-1 min-h-[28px]"
             >
               <RefreshCw className="w-3 h-3" />
               <span>{isRTL ? 'إعادة المحاولة' : 'Retry'}</span>
@@ -102,7 +102,7 @@ export const BackgroundSyncBanner: React.FC = () => {
               style={{ width: `${Math.max(3, Math.min(100, percent))}%` }}
             />
           </div>
-          <div className="text-[10px] text-[var(--color-muted)]">
+          <div className="text-xs text-[var(--color-muted)]">
             {isRTL
               ? 'تم الحفظ محلياً بالفعل — يمكنك متابعة العمل والتصفح بحرية أثناء اكتمال الرفع.'
               : 'Already saved locally — you can keep using the app freely while cloud upload finishes.'}

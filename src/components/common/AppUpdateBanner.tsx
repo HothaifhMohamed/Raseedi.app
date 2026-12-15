@@ -47,7 +47,7 @@ export const AppUpdateBanner: React.FC = () => {
           onClick={() => void applyPendingAppUpdate()}
           disabled={updateState.isUpdating}
           data-testid="app-update-now-btn"
-          className="px-2.5 py-1 rounded-lg bg-[var(--color-on-accent)] text-[var(--color-accent)] text-[11px] font-bold flex items-center gap-1 hover:opacity-90 transition disabled:opacity-60 min-h-[32px]"
+          className="px-2.5 py-1 rounded-lg bg-[var(--color-on-accent)] text-[var(--color-accent)] text-xs font-bold whitespace-nowrap flex items-center gap-1 hover:opacity-90 transition disabled:opacity-60 min-h-[32px]"
         >
           <RefreshCw
             className={`w-3.5 h-3.5 ${updateState.isUpdating ? 'animate-spin' : ''}`}

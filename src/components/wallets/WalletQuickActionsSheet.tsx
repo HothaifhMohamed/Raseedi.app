@@ -199,7 +199,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
                 <span className="block text-xs font-bold leading-tight truncate">
                   {isRTL ? 'إضافة رصيد' : 'Add Funds'}
                 </span>
-                <span className="block text-[10px] opacity-80 mt-0.5 truncate">
+                <span className="block text-xs opacity-80 mt-0.5 truncate">
                   {isRTL ? 'إيداع أو دخل' : 'Deposit / Income'}
                 </span>
               </span>
@@ -218,7 +218,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
                 <span className="block text-xs font-bold leading-tight truncate">
                   {isRTL ? 'سحب رصيد' : 'Withdraw'}
                 </span>
-                <span className="block text-[10px] opacity-80 mt-0.5 truncate">
+                <span className="block text-xs opacity-80 mt-0.5 truncate">
                   {isRTL ? 'صرف أو سحب' : 'Expense / Out'}
                 </span>
               </span>
@@ -242,7 +242,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
                   <span className="block text-xs font-bold text-[var(--color-ink)] truncate">
                     {isRTL ? 'تحويل رصيد بين المحافظ' : 'Transfer Between Wallets'}
                   </span>
-                  <span className="block text-[11px] text-[var(--color-muted)] truncate mt-0.5">
+                  <span className="block text-xs text-[var(--color-muted)] truncate mt-0.5">
                     {canTransfer
                       ? isRTL
                         ? 'نقل رصيد من هذه المحفظة إلى محفظة أخرى'
@@ -270,7 +270,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
                   <span className="block text-xs font-bold text-[var(--color-ink)] truncate">
                     {isRTL ? 'عرض المعاملات' : 'View Transactions'}
                   </span>
-                  <span className="block text-[11px] text-[var(--color-muted)] truncate mt-0.5">
+                  <span className="block text-xs text-[var(--color-muted)] truncate mt-0.5">
                     {isRTL ? 'تصفح كشف حساب المحفظة بالكامل' : 'Browse wallet ledger and history'}
                   </span>
                 </span>
@@ -293,7 +293,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
                     <span className="block text-xs font-bold text-[var(--color-ink)] truncate">
                       {isRTL ? 'تعديل الرصيد (تسوية)' : 'Adjust Balance'}
                     </span>
-                    <span className="block text-[11px] text-[var(--color-muted)] truncate mt-0.5">
+                    <span className="block text-xs text-[var(--color-muted)] truncate mt-0.5">
                       {isRTL
                         ? 'ضبط الرصيد الفعلي الحالي بقيد تسوية تلقائي'
                         : 'Reconcile to actual current balance automatically'}
@@ -318,7 +318,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
                   <span className="block text-xs font-bold text-[var(--color-ink)] truncate">
                     {isRTL ? 'تعديل المحفظة' : 'Edit Wallet'}
                   </span>
-                  <span className="block text-[11px] text-[var(--color-muted)] truncate mt-0.5">
+                  <span className="block text-xs text-[var(--color-muted)] truncate mt-0.5">
                     {isRTL
                       ? 'تغيير الاسم، التصنيف، العملة أو الرصيد الافتتاحي'
                       : 'Update name, asset class, currency, or opening balance'}
@@ -343,7 +343,7 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
                     <span className="block text-xs font-bold text-[var(--color-ink)] truncate">
                       {isRTL ? 'إضافة محفظة أو أصل جديد' : 'Add New Wallet / Asset'}
                     </span>
-                    <span className="block text-[11px] text-[var(--color-muted)] truncate mt-0.5">
+                    <span className="block text-xs text-[var(--color-muted)] truncate mt-0.5">
                       {isRTL
                         ? 'إنشاء محفظة للصرف أو أصل ادخاري جديد'
                         : 'Create another spendable wallet or owned asset'}

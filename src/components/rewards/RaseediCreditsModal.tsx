@@ -225,7 +225,7 @@ export const RaseediCreditsModal: React.FC = () => {
               <div className="pt-2 border-t border-[var(--color-line)]/70 flex flex-wrap gap-1.5">
                 {hasActiveProPass && proPassRemaining.active && (
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--color-accent)]/15 border border-[var(--color-accent)]/35 text-[11px] font-bold text-[var(--color-accent)]"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--color-accent)]/15 border border-[var(--color-accent)]/35 text-xs font-bold text-[var(--color-accent)]"
                     data-testid="active-pro-pass-chip"
                   >
                     <Crown className="w-3 h-3 shrink-0" />
@@ -238,7 +238,7 @@ export const RaseediCreditsModal: React.FC = () => {
                 )}
                 {!hasActiveProPass && hasActiveAdFreePass && adFreeRemaining.active && (
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/40 text-[11px] font-bold text-[var(--color-gold-text)]"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/40 text-xs font-bold text-[var(--color-gold-text)]"
                     data-testid="active-adfree-chip"
                   >
                     <Clock className="w-3 h-3 shrink-0" />
@@ -250,7 +250,7 @@ export const RaseediCreditsModal: React.FC = () => {
                   </span>
                 )}
                 {creditsState.bonusReceiptScans > 0 && (
-                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-[11px] font-semibold text-[var(--color-ink)]">
+                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-ink)]">
                     <ScanLine className="w-3 h-3 text-[var(--color-accent)]" />
                     <span>
                       {isRTL
@@ -260,7 +260,7 @@ export const RaseediCreditsModal: React.FC = () => {
                   </span>
                 )}
                 {creditsState.exportPasses > 0 && (
-                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-[11px] font-semibold text-[var(--color-ink)]">
+                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-ink)]">
                     <FileText className="w-3 h-3 text-[var(--color-accent)]" />
                     <span>
                       {isRTL
@@ -282,7 +282,7 @@ export const RaseediCreditsModal: React.FC = () => {
                   {isRTL ? 'سلسلة الدخول اليومي المتتالي' : 'Daily Login Streak'}
                 </span>
               </div>
-              <span className="px-2 py-0.5 rounded-lg bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/35 text-[11px] font-bold text-[var(--color-gold-text)] num-tabular">
+              <span className="px-2 py-0.5 rounded-lg bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/35 text-xs font-bold text-[var(--color-gold-text)] num-tabular">
                 {isRTL
                   ? `${creditsState.streakCount} / ${CREDITS_STREAK_7_DAYS} أيام`
                   : `Day ${creditsState.streakCount} / ${CREDITS_STREAK_7_DAYS}`}
@@ -304,8 +304,8 @@ export const RaseediCreditsModal: React.FC = () => {
                         : 'bg-[var(--color-surface)] border-[var(--color-line)] text-[var(--color-muted)]'
                     }`}
                   >
-                    <div className="text-[10px] font-bold num-tabular">{dayNum}</div>
-                    <div className="text-[9px] font-semibold mt-0.5 leading-none">
+                    <div className="text-[11px] font-bold num-tabular">{dayNum}</div>
+                    <div className="text-[11px] font-semibold mt-0.5 leading-none">
                       {dayNum === CREDITS_STREAK_3_DAYS
                         ? `+${CREDITS_STREAK_3_REWARD}`
                         : dayNum === CREDITS_STREAK_7_DAYS
@@ -318,7 +318,7 @@ export const RaseediCreditsModal: React.FC = () => {
                 );
               })}
             </div>
-            <p className="text-[10px] text-[var(--color-muted)]">
+            <p className="text-xs text-[var(--color-muted)]">
               {isRTL
                 ? `افتح التطبيق يومياً لتحصل على +${CREDITS_STREAK_3_REWARD} نقاط في اليوم 3 و +${CREDITS_STREAK_7_REWARD} نقطة في اليوم 7 تلقائياً.`
                 : `Open Raseedi daily to earn +${CREDITS_STREAK_3_REWARD} credits on Day 3 and +${CREDITS_STREAK_7_REWARD} on Day 7 automatically.`}
@@ -354,12 +354,12 @@ export const RaseediCreditsModal: React.FC = () => {
           </div>
 
           {feedbackError && (
-            <div className="p-2.5 rounded-xl bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/45 text-[11px] font-medium text-[var(--color-ink)] flex items-center justify-between gap-2">
+            <div className="p-2.5 rounded-xl bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/45 text-xs font-medium text-[var(--color-ink)] flex items-center justify-between gap-2">
               <span>{feedbackError}</span>
               <button
                 type="button"
                 onClick={() => setIsRewardedAdModalOpen(true)}
-                className="shrink-0 px-2.5 py-1 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[11px] font-bold"
+                className="shrink-0 px-2.5 py-1 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold"
               >
                 {isRTL ? 'شاهد إعلاناً' : 'Watch Ad'}
               </button>
@@ -385,7 +385,7 @@ export const RaseediCreditsModal: React.FC = () => {
                             {isRTL ? option.titleAr : option.titleEn}
                           </h4>
                         </div>
-                        <p className="text-[11px] text-[var(--color-muted)] leading-snug">
+                        <p className="text-xs text-[var(--color-muted)] leading-snug">
                           {isRTL ? option.descriptionAr : option.descriptionEn}
                         </p>
                       </div>
@@ -404,7 +404,7 @@ export const RaseediCreditsModal: React.FC = () => {
                       <span className="num-tabular font-extrabold">
                         {isRTL ? `${option.cost} نقطة` : `${option.cost} cr`}
                       </span>
-                      <span className="text-[10px] font-semibold opacity-90">
+                      <span className="text-xs font-semibold opacity-90">
                         {canAfford
                           ? isRTL
                             ? 'استبدال'
@@ -425,7 +425,7 @@ export const RaseediCreditsModal: React.FC = () => {
                   setIsCreditsModalOpen(false);
                   setIsUpgradeModalOpen(true);
                 }}
-                className="w-full py-2.5 px-3 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-gold)] text-[11px] font-semibold text-[var(--color-muted)] hover:text-[var(--color-ink)] transition-colors flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 px-3 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-gold)] text-xs font-semibold text-[var(--color-muted)] hover:text-[var(--color-ink)] transition-colors flex items-center justify-center gap-1.5"
               >
                 <Crown className="w-3.5 h-3.5 text-[var(--color-gold-text)]" />
                 <span>

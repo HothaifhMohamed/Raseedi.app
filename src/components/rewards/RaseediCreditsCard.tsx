@@ -64,7 +64,7 @@ export const RaseediCreditsCard: React.FC = () => {
                   </span>
                 </span>
               </div>
-              <p className="text-[11px] text-[var(--color-muted)] mt-0.5">
+              <p className="text-xs text-[var(--color-muted)] mt-0.5">
                 {isRTL
                   ? 'افتح مزايا PRO والتقارير ومسح الفواتير مجاناً بالنقاط'
                   : 'Unlock PRO perks, reports & receipt scans with credits'}
@@ -79,7 +79,7 @@ export const RaseediCreditsCard: React.FC = () => {
             >
               {creditsState.balance}
             </div>
-            <div className="text-[10px] font-bold text-[var(--color-gold-text)]">
+            <div className="text-xs font-bold text-[var(--color-gold-text)]">
               {isRTL ? 'نقطة' : 'Credits'}
             </div>
           </div>
@@ -89,7 +89,7 @@ export const RaseediCreditsCard: React.FC = () => {
         {(hasActiveProPass || hasActiveAdFreePass) && (
           <div className="flex flex-wrap gap-1.5">
             {hasActiveProPass && proPassRemaining.active && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--color-accent)]/15 border border-[var(--color-accent)]/35 text-[11px] font-bold text-[var(--color-accent)]">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--color-accent)]/15 border border-[var(--color-accent)]/35 text-xs font-bold text-[var(--color-accent)]">
                 <Crown className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   {isRTL
@@ -99,7 +99,7 @@ export const RaseediCreditsCard: React.FC = () => {
               </span>
             )}
             {!hasActiveProPass && hasActiveAdFreePass && adFreeRemaining.active && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/40 text-[11px] font-bold text-[var(--color-gold-text)]">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/40 text-xs font-bold text-[var(--color-gold-text)]">
                 <Clock className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   {isRTL
@@ -113,7 +113,7 @@ export const RaseediCreditsCard: React.FC = () => {
 
         {/* Progress bar toward Free 24h PRO Day (50 points) */}
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-[var(--color-muted)] font-medium">
               {isRTL ? 'التقدم نحو يوم PRO مجاني' : 'Free 24h PRO Day Progress'}
             </span>

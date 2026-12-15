@@ -22,9 +22,6 @@
   --color-hero-bg: #08423E;
   --color-hero-income: #7CE0A9;
   --color-hero-expense: #F5A89B;
-  --color-hero-from: #0E5E58;
-  --color-hero-via: #0A4B47;
-  --color-hero-to: #063130;
   --color-fab-from: #0E5E58;
   --color-fab-to: #13766E;
 }
@@ -51,9 +48,6 @@
   --color-hero-bg: #0C3633;
   --color-hero-income: #7CE0A9;
   --color-hero-expense: #F5A89B;
-  --color-hero-from: #124844;
-  --color-hero-via: #0C3633;
-  --color-hero-to: #072322;
   --color-fab-from: #E8BE56;
   --color-fab-to: #C7942A;
 }
@@ -80,6 +74,11 @@
     transition-property: color, background-color, border-color, opacity;
     transition-duration: 180ms;
     transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
 }
 
@@ -124,7 +123,7 @@
 
 .num-tabular {
   font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum';
+  font-feature-settings: 'tnum', 'zero';
 }
 
 /* Preserve connected Arabic glyphs in RTL while keeping code/PIN inputs untouched */

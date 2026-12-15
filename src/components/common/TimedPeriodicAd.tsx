@@ -182,11 +182,11 @@ export const TimedPeriodicAd: React.FC<TimedPeriodicAdProps> = ({
         {/* Top bar: subtle sponsored label + prominent fast Close button */}
         <div className="px-3.5 py-2 bg-[var(--color-bg)]/90 border-b border-[var(--color-line)] flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/35 text-[10px] font-bold text-[var(--color-gold-text)] shrink-0">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/35 text-xs font-bold text-[var(--color-gold-text)] shrink-0">
               <Tag className="w-3 h-3 shrink-0" />
               <span>{isRTL ? 'إعلان' : 'Sponsored'}</span>
             </span>
-            <span className="text-[11px] text-[var(--color-muted)] truncate">
+            <span className="text-xs text-[var(--color-muted)] truncate">
               {isRTL ? 'يدعم استمرار «رصيدي» مجاناً' : 'Helps keep Raseedi free'}
             </span>
           </div>
@@ -211,7 +211,7 @@ export const TimedPeriodicAd: React.FC<TimedPeriodicAdProps> = ({
                   ? 'حوّل مشاهدتك إلى مكافأة أو أزل الإعلانات بالكامل'
                   : 'Turn ad views into rewards or go completely ad-free'}
               </p>
-              <p className="text-[11px] text-[var(--color-muted)] leading-relaxed">
+              <p className="text-xs text-[var(--color-muted)] leading-relaxed">
                 {isRTL
                   ? `اكسب +${CREDITS_AD_REWARD} نقاط رصيدي من إعلان مكافأة سريع، أو استمتع بتجربة خالية تماماً من الإعلانات مع PRO.`
                   : `Earn +${CREDITS_AD_REWARD} Raseedi Credits with a quick rewarded ad, or unlock a 100% ad-free PRO experience.`}
@@ -229,7 +229,7 @@ export const TimedPeriodicAd: React.FC<TimedPeriodicAdProps> = ({
                 handleOpenRewardedCredits();
               }}
               data-testid="timed-ad-reward-cta"
-              className="py-2 px-2.5 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[11px] font-bold flex items-center justify-center gap-1.5 min-h-[38px] hover:opacity-95 transition-opacity truncate"
+              className="py-2 px-2.5 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold flex items-center justify-center gap-1.5 min-h-[38px] hover:opacity-95 transition-opacity truncate"
             >
               <Coins className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">
@@ -242,7 +242,7 @@ export const TimedPeriodicAd: React.FC<TimedPeriodicAdProps> = ({
               type="button"
               onClick={handleOpenUpgrade}
               data-testid="timed-ad-upgrade-cta"
-              className="py-2 px-2.5 rounded-xl bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/45 text-[var(--color-gold-text)] text-[11px] font-bold flex items-center justify-center gap-1.5 min-h-[38px] hover:opacity-95 transition-opacity truncate"
+              className="py-2 px-2.5 rounded-xl bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/45 text-[var(--color-gold-text)] text-xs font-bold flex items-center justify-center gap-1.5 min-h-[38px] hover:opacity-95 transition-opacity truncate"
             >
               <Crown className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">

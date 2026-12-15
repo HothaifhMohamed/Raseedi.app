@@ -80,7 +80,7 @@ export const IOSInstallGuideModal: React.FC<{
                   'Install Raseedi on iOS'
                 )}
               </h3>
-              <p className="text-[11px] text-[var(--color-muted)]">
+              <p className="text-xs text-[var(--color-muted)]">
                 {isRTL ? 'خطوتان سريعتان من متصفح Safari' : 'Two quick steps from Safari'}
               </p>
             </div>
@@ -206,7 +206,7 @@ export const DirectPWAInstallButton: React.FC<{
           type="button"
           onClick={() => void handleInstallClick()}
           data-testid="direct-pwa-install-btn-auth"
-          className="w-full py-2.5 px-4 rounded-xl bg-[var(--color-accent)]/8 hover:bg-[var(--color-accent)]/14 border border-[var(--color-accent)]/35 text-[var(--color-ink)] font-semibold text-xs flex items-center justify-center gap-2 transition-colors min-h-[44px]"
+          className="w-full py-2.5 px-4 rounded-xl bg-[var(--color-accent)]/8 hover:bg-[var(--color-accent)]/14 border border-[var(--color-accent)]/35 text-[var(--color-ink)] font-semibold text-xs flex items-center justify-center gap-2 transition-colors min-h-[44px] whitespace-nowrap"
         >
           <Icon className="w-4 h-4 text-[var(--color-accent)] shrink-0" />
           <span>{t('installApp')}</span>
@@ -228,7 +228,7 @@ export const DirectPWAInstallButton: React.FC<{
           <Icon className="w-5 h-5 text-[var(--color-accent)] shrink-0" />
           <div>
             <div className="font-semibold text-[var(--color-ink)]">{t('installApp')}</div>
-            <div className="text-[11px] text-[var(--color-muted)]">
+            <div className="text-xs text-[var(--color-muted)]">
               {canInstallPWA
                 ? isRTL
                   ? 'تثبيت رَصِيدِي كتطبيق مستقل للوصول السريع'
@@ -264,7 +264,7 @@ export const PWAInstallPrompt: React.FC = () => {
           </div>
           <div>
             <div className="text-xs font-bold text-[var(--color-ink)]">{t('installApp')}</div>
-            <div className="text-[11px] text-[var(--color-muted)]">
+            <div className="text-xs text-[var(--color-muted)]">
               {isRTL ? 'تطبيق رَصِيدِي على الشاشة الرئيسية' : 'Raseedi App on home screen'}
             </div>
           </div>
@@ -354,7 +354,7 @@ export const OfflineIndicator: React.FC = () => {
     <div
       role="status"
       data-testid="offline-banner"
-      className="relative w-full bg-[var(--color-warning)]/95 text-[#1C1A17] text-[11px] font-medium px-3 py-1 border-b border-black/10 flex items-center justify-between gap-2"
+      className="relative w-full bg-[var(--color-warning)]/95 text-[#1C1A17] text-xs font-medium px-3 py-1 border-b border-black/10 flex items-center justify-between gap-2"
     >
       <div className="flex items-center gap-1.5 min-w-0">
         <WifiOff className="w-3.5 h-3.5 shrink-0" />

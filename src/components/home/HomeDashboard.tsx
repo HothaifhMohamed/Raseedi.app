@@ -1052,7 +1052,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <button
               type="button"
               onClick={() => setIsBackupOpen(true)}
-              className="px-3 py-1.5 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] font-semibold text-[11px] min-h-[36px] transition-opacity duration-200 hover:opacity-95"
+              className="px-3 py-1.5 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] font-semibold text-xs min-h-[36px] transition-opacity duration-200 hover:opacity-95"
             >
               {isRTL ? 'نسخ الآن' : 'Backup'}
             </button>
@@ -1083,7 +1083,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 {t('orgHubTitle')} — {activeOrganization.name}
               </span>
             </div>
-            <span className="text-[11px] font-bold text-[var(--color-accent)] shrink-0 flex items-center gap-0.5">
+            <span className="text-xs font-bold text-[var(--color-accent)] shrink-0 flex items-center gap-0.5">
               <span>{isRTL ? 'فتح المركز' : 'Open Hub'}</span>
               <ArrowEnd className="w-3.5 h-3.5" />
             </span>
@@ -1107,7 +1107,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     : `${pendingApprovalsCount} transactions awaiting approval`}
                 </span>
               </div>
-              <span className="text-[11px] font-bold text-[var(--color-gold-text)] shrink-0">
+              <span className="text-xs font-bold text-[var(--color-gold-text)] shrink-0">
                 {isRTL ? 'مراجعة' : 'Review'}
               </span>
             </button>

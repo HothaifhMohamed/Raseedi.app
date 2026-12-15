@@ -114,7 +114,7 @@ export const ArrangeSectionsModal: React.FC<ArrangeSectionsModalProps> = ({
                     <p className="text-sm font-bold text-[var(--color-ink)] truncate">
                       {isRTL ? meta.labelAr : meta.labelEn}
                     </p>
-                    <p className="text-[11px] text-[var(--color-muted)] truncate">
+                    <p className="text-xs text-[var(--color-muted)] truncate">
                       {isRTL ? meta.descriptionAr : meta.descriptionEn}
                     </p>
                   </div>

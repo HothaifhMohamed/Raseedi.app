@@ -633,34 +633,34 @@ export const TransactionsTab: React.FC = () => {
 
                             {/* Approval Status Badge */}
                             {isOrgWorkspace && txStatus === 'pending' && (
-                              <span className="text-[11px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-warning)]/15 text-[var(--color-warning-text)]">
+                              <span className="text-xs px-1.5 py-0.5 rounded font-semibold bg-[var(--color-warning)]/15 text-[var(--color-warning-text)]">
                                 {t('pendingApprovalBadge')}
                               </span>
                             )}
                             {isOrgWorkspace && txStatus === 'rejected' && (
-                              <span className="text-[11px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-expense)]/15 text-[var(--color-expense)]">
+                              <span className="text-xs px-1.5 py-0.5 rounded font-semibold bg-[var(--color-expense)]/15 text-[var(--color-expense)]">
                                 {t('rejectedBadge')}
                               </span>
                             )}
                             {isOrgWorkspace && txStatus === 'paid' && (
-                              <span className="text-[11px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-income)]/15 text-[var(--color-income)]">
+                              <span className="text-xs px-1.5 py-0.5 rounded font-semibold bg-[var(--color-income)]/15 text-[var(--color-income)]">
                                 {t('paidBadge')}
                               </span>
                             )}
                             {isOrgWorkspace && txStatus === 'approved' && tx.reviewedAt && (
-                              <span className="text-[11px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-income)]/15 text-[var(--color-income)]">
+                              <span className="text-xs px-1.5 py-0.5 rounded font-semibold bg-[var(--color-income)]/15 text-[var(--color-income)]">
                                 {t('approvedBadge')}
                               </span>
                             )}
                             {isOrgWorkspace && txStatus === 'draft' && (
-                              <span className="text-[11px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)]">
+                              <span className="text-xs px-1.5 py-0.5 rounded font-semibold bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)]">
                                 {isRTL ? 'مسودة' : 'Draft'}
                               </span>
                             )}
 
                             {isLockedByPeriod && (
                               <span
-                                className="inline-flex items-center gap-0.5 text-[11px] px-1.5 py-0.5 rounded bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)]"
+                                className="inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)]"
                                 title={t('periodLock')}
                               >
                                 <Lock className="w-2.5 h-2.5" />
@@ -670,7 +670,7 @@ export const TransactionsTab: React.FC = () => {
                             {/* Priority badge if not normal */}
                             {!settings.showPrioritiesInStatsOnly && tx.priority !== 'normal' && (
                               <span
-                                className={`text-[11px] px-1.5 py-0.5 rounded font-semibold ${
+                                className={`text-xs px-1.5 py-0.5 rounded font-semibold ${
                                   tx.priority === 'essential'
                                     ? 'bg-[var(--color-expense)]/15 text-[var(--color-expense)]'
                                     : 'bg-[var(--color-warning)]/15 text-[var(--color-warning-text)]'

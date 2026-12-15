@@ -1190,7 +1190,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                     ) : isDone && !isSkippedCloud ? (
                       <CheckCircle2 className="w-3 h-3 shrink-0" />
                     ) : (
-                      <span className="w-3.5 h-3.5 rounded-full border border-current flex items-center justify-center text-[9px] shrink-0">
+                      <span className="w-3.5 h-3.5 rounded-full border border-current flex items-center justify-center text-[11px] shrink-0">
                         {stageMeta.stepNumber}
                       </span>
                     )}
@@ -1616,17 +1616,17 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                                       )}
                                     </span>
                                     {idx === 0 && (
-                                      <span className="text-[9px] font-bold text-[var(--color-accent)]">
+                                      <span className="text-[11px] font-bold text-[var(--color-accent)]">
                                         {isRTL ? '(الأحدث)' : '(Latest)'}
                                       </span>
                                     )}
                                     {isManualEntry && (
-                                      <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[var(--color-gold)]/15 text-[var(--color-gold)] border border-[var(--color-gold)]/30">
+                                      <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-[var(--color-gold)]/15 text-[var(--color-gold)] border border-[var(--color-gold)]/30">
                                         {isRTL ? 'يدوية' : 'Manual'}
                                       </span>
                                     )}
                                     <span
-                                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold truncate max-w-[140px] ${
+                                      className={`px-1.5 py-0.5 rounded text-[11px] font-bold truncate max-w-[140px] ${
                                         resolved.matchesActiveWorkspace
                                           ? 'bg-[var(--color-accent)]/12 text-[var(--color-accent)]'
                                           : 'bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)]'
@@ -2379,7 +2379,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                                 <td className="px-2.5 py-1.5 max-w-[120px] truncate">
                                   <span>{row.categoryLabel}</span>
                                   {row.isNewCategory && (
-                                    <span className="ms-1 text-[9px] font-bold text-[var(--color-accent)]">
+                                    <span className="ms-1 text-[11px] font-bold text-[var(--color-accent)]">
                                       {isRTL ? '(جديد)' : '(new)'}
                                     </span>
                                   )}
@@ -2389,7 +2389,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                                   <td className="px-2.5 py-1.5 max-w-[150px] truncate text-[var(--color-muted)]">
                                     <span>{row.walletName || '—'}</span>
                                     {row.isNewWallet && (
-                                      <span className="ms-1 text-[9px] font-bold text-[var(--color-accent)]">
+                                      <span className="ms-1 text-[11px] font-bold text-[var(--color-accent)]">
                                         {isRTL ? '(جديدة)' : '(new)'}
                                       </span>
                                     )}

@@ -2262,12 +2262,12 @@ export const OrganizationHubModal: React.FC = () => {
                                 </span>
                               )}
                               {isSelf && (
-                                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[var(--color-accent)]/12 text-[var(--color-accent)] font-bold">
+                                <span className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--color-accent)]/12 text-[var(--color-accent)] font-bold">
                                   {isRTL ? 'أنت' : 'You'}
                                 </span>
                               )}
                               {isSuspended && (
-                                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[var(--color-expense)]/15 text-[var(--color-expense)] font-bold">
+                                <span className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--color-expense)]/15 text-[var(--color-expense)] font-bold">
                                   {isRTL ? 'موقوف' : 'Suspended'}
                                 </span>
                               )}

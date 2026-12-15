@@ -453,7 +453,7 @@ export const UpgradeModal: React.FC = () => {
                     <div className="text-xs font-bold text-[var(--color-ink)] truncate">
                       {user.name}
                     </div>
-                    <div className="text-[11px] text-[var(--color-muted)] truncate" dir="ltr">
+                    <div className="text-xs text-[var(--color-muted)] truncate" dir="ltr">
                       {user.email}
                     </div>
                   </div>
@@ -465,7 +465,7 @@ export const UpgradeModal: React.FC = () => {
                     setIsLogoutModalOpen(true);
                   }}
                   aria-label={isRTL ? 'تسجيل الخروج' : 'Sign Out'}
-                  className="px-2.5 py-1.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-[11px] font-semibold text-[var(--color-muted)] hover:text-[var(--color-expense)] flex items-center gap-1 shrink-0 min-h-[34px]"
+                  className="px-2.5 py-1.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-muted)] hover:text-[var(--color-expense)] flex items-center gap-1 shrink-0 min-h-[34px] whitespace-nowrap"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>{isRTL ? 'خروج' : 'Sign Out'}</span>
@@ -477,7 +477,7 @@ export const UpgradeModal: React.FC = () => {
                   <div className="text-xs font-bold text-amber-800 dark:text-amber-300">
                     {isRTL ? 'أنت في وضع الزائر (بدون حساب جوجل)' : 'Guest Mode (Not Signed In)'}
                   </div>
-                  <div className="text-[11px] text-[var(--color-muted)] mt-0.5">
+                  <div className="text-xs text-[var(--color-muted)] mt-0.5">
                     {isRTL
                       ? 'سجّل الدخول بحساب جوجل أولاً ليتمكن الأدمن من تفعيل الاشتراك مباشرة على بريدك الإلكتروني.'
                       : 'Sign in with Google first so Admin can activate PRO directly on your account email.'}
@@ -488,7 +488,7 @@ export const UpgradeModal: React.FC = () => {
                   data-testid="upgrade-google-signin-btn"
                   disabled={isSigningInGoogle}
                   onClick={() => void handleGoogleSignInInline()}
-                  className="px-3 py-2 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold flex items-center gap-1.5 shrink-0 min-h-[38px] disabled:opacity-60"
+                  className="px-3 py-2 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold flex items-center gap-1.5 shrink-0 min-h-[38px] whitespace-nowrap disabled:opacity-60"
                 >
                   {isSigningInGoogle ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -513,7 +513,7 @@ export const UpgradeModal: React.FC = () => {
                     <Crown className="w-5 h-5" />
                   </div>
                   <div>
-                    <div className="text-[11px] font-semibold text-[var(--color-income)]">
+                    <div className="text-xs font-semibold text-[var(--color-income)]">
                       {isRTL ? 'الباقة النشطة حالياً' : 'Current Active Subscription'}
                     </div>
                     <h3 className="font-title text-sm sm:text-base font-bold text-[var(--color-ink)]">
@@ -527,14 +527,14 @@ export const UpgradeModal: React.FC = () => {
                     </h3>
                   </div>
                 </div>
-                <span className="px-2 py-0.5 rounded-md bg-[var(--color-income)] text-white text-[10px] font-bold shrink-0">
+                <span className="px-2 py-0.5 rounded-md bg-[var(--color-income)] text-white text-xs font-bold shrink-0">
                   {cycleHumanLabel}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
                 <div className="p-2.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)]">
-                  <div className="text-[10px] text-[var(--color-muted)] flex items-center gap-1">
+                  <div className="text-xs text-[var(--color-muted)] flex items-center gap-1">
                     <Calendar className="w-3 h-3 shrink-0" />
                     <span>{isRTL ? 'تاريخ البداية' : 'Start Date'}</span>
                   </div>
@@ -544,7 +544,7 @@ export const UpgradeModal: React.FC = () => {
                 </div>
 
                 <div className="p-2.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)]">
-                  <div className="text-[10px] text-[var(--color-muted)] flex items-center gap-1">
+                  <div className="text-xs text-[var(--color-muted)] flex items-center gap-1">
                     <Calendar className="w-3 h-3 shrink-0" />
                     <span>{isRTL ? 'تاريخ الانتهاء' : 'Expiry Date'}</span>
                   </div>
@@ -558,7 +558,7 @@ export const UpgradeModal: React.FC = () => {
                 </div>
 
                 <div className="p-2.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] col-span-2 sm:col-span-1">
-                  <div className="text-[10px] text-[var(--color-muted)] flex items-center gap-1">
+                  <div className="text-xs text-[var(--color-muted)] flex items-center gap-1">
                     <Clock className="w-3 h-3 shrink-0" />
                     <span>{isRTL ? 'الأيام المتبقية' : 'Days Remaining'}</span>
                   </div>
@@ -606,7 +606,7 @@ export const UpgradeModal: React.FC = () => {
                         setTierTab(subscriptionSummary.isBusinessPro ? 'business_pro' : 'personal_pro');
                       }
                     }}
-                    className="flex-1 min-w-[130px] py-2 px-3 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold min-h-[40px]"
+                    className="flex-1 min-w-[130px] py-2 px-3 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold min-h-[40px] whitespace-nowrap"
                   >
                     {isRTL ? 'تجديد الاشتراك' : 'Renew Subscription'}
                   </button>
@@ -620,7 +620,7 @@ export const UpgradeModal: React.FC = () => {
                         setTierTab(subscriptionSummary.isBusinessPro ? 'personal_pro' : 'business_pro');
                       }
                     }}
-                    className="flex-1 min-w-[130px] py-2 px-3 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] text-xs font-bold hover:border-[var(--color-accent)] min-h-[40px]"
+                    className="flex-1 min-w-[130px] py-2 px-3 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] text-xs font-bold hover:border-[var(--color-accent)] min-h-[40px] whitespace-nowrap"
                   >
                     {isRTL ? 'تغيير الباقة' : 'Change Plan'}
                   </button>
@@ -640,7 +640,7 @@ export const UpgradeModal: React.FC = () => {
                 <div className="font-bold">
                   {isRTL ? 'ملاحظة حول تغيير الباقة:' : 'Note about changing plans:'}
                 </div>
-                <div className="text-[11px] leading-relaxed">
+                <div className="text-xs leading-relaxed">
                   {isRTL
                     ? 'التحويل إلى باقة مختلفة يستبدل المدة المتبقية من باقتك الحالية ويبدأ احتساب الباقة الجديدة من تاريخ التفعيل. أما تجديد نفس الباقة فيضيف المدة الجديدة تراكمياً.'
                     : 'Switching to a different plan replaces your remaining days and starts fresh, whereas renewing the same plan stacks cumulatively.'}
@@ -661,7 +661,7 @@ export const UpgradeModal: React.FC = () => {
                   <div className="text-xs font-bold text-[var(--color-ink)]">
                     {isRTL ? 'الترقية إلى باقة المؤسسات والشركات' : 'Upgrade to Business PRO'}
                   </div>
-                  <div className="text-[11px] text-[var(--color-muted)] mt-0.5">
+                  <div className="text-xs text-[var(--color-muted)] mt-0.5">
                     {isRTL
                       ? 'افتح مساحات الشركات، 5 مقاعد فريق، دورة الاعتماد، وضريبة القيمة المضافة.'
                       : 'Unlock multi-org workspaces, 5 team seats, expense approvals & VAT.'}
@@ -675,7 +675,7 @@ export const UpgradeModal: React.FC = () => {
                   setTierTab('business_pro');
                   setSubscriberActionMode('switch');
                 }}
-                className="px-3 py-2 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold shrink-0 min-h-[40px]"
+                className="px-3 py-2 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold shrink-0 min-h-[40px] whitespace-nowrap"
               >
                 {isRTL ? 'عرض الأعمال' : 'View Business'}
               </button>
@@ -696,7 +696,7 @@ export const UpgradeModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setTierTab('personal_pro')}
-                    className={`flex-1 py-2 px-2.5 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors min-h-[38px] ${
+                    className={`flex-1 py-2 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors min-h-[38px] ${
                       tierTab === 'personal_pro'
                         ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-sm'
                         : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -709,7 +709,7 @@ export const UpgradeModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTierTab('business_pro')}
-                  className={`flex-1 py-2 px-2.5 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors min-h-[38px] ${
+                  className={`flex-1 py-2 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors min-h-[38px] ${
                     tierTab === 'business_pro'
                       ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-sm'
                       : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -726,7 +726,7 @@ export const UpgradeModal: React.FC = () => {
                     key={cur}
                     type="button"
                     onClick={() => setCurrencyMode(cur)}
-                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-colors min-h-[34px] ${
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors min-h-[34px] ${
                       currencyMode === cur
                         ? 'bg-[var(--color-surface)] text-[var(--color-accent)] border border-[var(--color-line)]'
                         : 'text-[var(--color-muted)]'
@@ -757,7 +757,7 @@ export const UpgradeModal: React.FC = () => {
                         : 'border-[var(--color-line)] bg-[var(--color-bg)] hover:border-[var(--color-muted)]'
                     }`}
                   >
-                    <span className="text-[11px] font-semibold text-[var(--color-accent)] mb-1">
+                    <span className="text-xs font-semibold text-[var(--color-accent)] mb-1">
                       {cycle === 'monthly'
                         ? isRTL
                           ? 'شهري'
@@ -773,7 +773,7 @@ export const UpgradeModal: React.FC = () => {
                     <span className="text-base sm:text-lg font-bold text-[var(--color-ink)] num-tabular" dir="ltr">
                       {formatPricingMoney(price, currencyMode, lang)}
                     </span>
-                    <span className="text-[10px] text-[var(--color-muted)] mt-0.5">
+                    <span className="text-xs text-[var(--color-muted)] mt-0.5">
                       {cycle === 'monthly'
                         ? isRTL
                           ? '/ شهر'
@@ -828,7 +828,7 @@ export const UpgradeModal: React.FC = () => {
                       <span className="text-xl font-bold text-[var(--color-ink)] num-tabular" dir="ltr">
                         {formatPricingMoney(price, currencyMode, lang)}
                       </span>
-                      <span className="text-[10px] text-[var(--color-muted)] mt-1">
+                      <span className="text-xs text-[var(--color-muted)] mt-1">
                         {isRTL
                           ? `يشمل 5 مقاعد • مقعد إضافي ${formatPricingMoney(
                               currencyMode === 'USD'
@@ -858,7 +858,7 @@ export const UpgradeModal: React.FC = () => {
               {/* Target Cloud Organization selector for Business PRO */}
               {eligibleOrgs.length > 0 && (
                 <div className="p-3 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] space-y-1.5">
-                  <label className="text-[11px] font-semibold text-[var(--color-muted)] block">
+                  <label className="text-xs font-semibold text-[var(--color-muted)] block">
                     {isRTL ? 'المؤسسة المستهدفة للترقية / التجديد:' : 'Target Organization:'}
                   </label>
                   <select
@@ -873,7 +873,7 @@ export const UpgradeModal: React.FC = () => {
                     ))}
                   </select>
                   {activeOrganization?.id === selectedOrgId && activeOrgSubscriptionState && (
-                    <div className="flex items-center justify-between text-[11px] text-[var(--color-muted)] pt-0.5">
+                    <div className="flex items-center justify-between text-xs text-[var(--color-muted)] pt-0.5">
                       <span>
                         {activeOrgSubscriptionState.isReadOnly
                           ? isRTL
@@ -908,7 +908,7 @@ export const UpgradeModal: React.FC = () => {
                       <div className="font-bold text-[var(--color-ink)]">
                         {t('freeTrial14Days')}
                       </div>
-                      <div className="text-[11px] text-[var(--color-muted)]">
+                      <div className="text-xs text-[var(--color-muted)]">
                         {isRTL
                           ? `جرب كامل ميزات الشركات وفريق العمل لمدة ${PRICING_CONFIG.trialDays} يوماً مجاناً.`
                           : `Try full Enterprise accounting & ${PRICING_CONFIG.businessPro.includedSeats} team seats free for ${PRICING_CONFIG.trialDays} days.`}
@@ -919,7 +919,7 @@ export const UpgradeModal: React.FC = () => {
                     type="button"
                     onClick={handleStartTrial}
                     disabled={isStartingTrial}
-                    className="px-3 py-2 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold shrink-0 min-h-[40px] flex items-center gap-1 disabled:opacity-60"
+                    className="px-3 py-2 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold shrink-0 min-h-[40px] flex items-center gap-1 whitespace-nowrap disabled:opacity-60"
                   >
                     {isStartingTrial && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     <span>{isRTL ? 'ابدأ التجربة' : 'Start Trial'}</span>
@@ -929,7 +929,7 @@ export const UpgradeModal: React.FC = () => {
 
               {trialMessage && (
                 <p
-                  className={`text-[11px] font-medium ${
+                  className={`text-xs font-medium ${
                     trialMessage.type === 'ok'
                       ? 'text-[var(--color-income)]'
                       : 'text-[var(--color-expense)]'
@@ -943,7 +943,7 @@ export const UpgradeModal: React.FC = () => {
 
           {/* Tier Limits Comparison Strip (Only shown to Free users, never nagging PRO subscribers) */}
           {!isSubscribedUser && (
-            <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-center text-[11px]">
+            <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-center text-xs">
               <div>
                 <div className="text-[var(--color-muted)]">
                   {isRTL ? 'أفراد مجاني ($0)' : 'Free ($0)'}
@@ -951,7 +951,7 @@ export const UpgradeModal: React.FC = () => {
                 <div className="font-bold text-[var(--color-ink)]">
                   {PRICING_CONFIG.free.monthlyAiScans} {isRTL ? 'مسح/ش' : 'scans'}
                 </div>
-                <div className="text-[10px] text-[var(--color-muted)] mt-0.5">
+                <div className="text-[11px] text-[var(--color-muted)] mt-0.5">
                   {isRTL
                     ? `${PRICING_CONFIG.free.maxWallets} محافظ • ميزانية واحدة`
                     : `${PRICING_CONFIG.free.maxWallets} wallets • 1 budget`}
@@ -962,7 +962,7 @@ export const UpgradeModal: React.FC = () => {
                 <div className="font-bold text-[var(--color-ink)]">
                   {PRICING_CONFIG.personalPro.monthlyAiScans} {isRTL ? 'مسح/ش' : 'scans'}
                 </div>
-                <div className="text-[10px] text-[var(--color-muted)] mt-0.5">
+                <div className="text-[11px] text-[var(--color-muted)] mt-0.5">
                   {isRTL ? 'غير محدود' : 'Unlimited'}
                 </div>
               </div>
@@ -973,7 +973,7 @@ export const UpgradeModal: React.FC = () => {
                   <Users className="w-3 h-3 text-[var(--color-muted)]" />
                   <span>5</span>
                 </div>
-                <div className="text-[10px] text-[var(--color-muted)] mt-0.5">
+                <div className="text-[11px] text-[var(--color-muted)] mt-0.5">
                   {isRTL ? 'شركات + 5 مقاعد' : 'Orgs + 5 seats'}
                 </div>
               </div>
@@ -983,7 +983,7 @@ export const UpgradeModal: React.FC = () => {
           {/* Cloud Backup & Feature List (hidden cleanly on highest Business Lifetime permanent plan) */}
           {!isHighestTierPermanent && (
             <>
-              <div className="p-3 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-[11px] text-[var(--color-muted)] leading-relaxed flex items-start gap-2">
+              <div className="p-3 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs text-[var(--color-muted)] leading-relaxed flex items-start gap-2">
                 <Cloud className="w-4 h-4 text-[var(--color-accent)] shrink-0 mt-0.5" />
                 <span>
                   {isRTL ? (
@@ -1031,7 +1031,7 @@ export const UpgradeModal: React.FC = () => {
                         ? 'تفعيل مباشر وفوري بدون أكواد'
                         : 'Direct Instant Activation — No Codes Needed'}
                     </h4>
-                    <p className="text-[11px] text-[var(--color-muted)] leading-relaxed">
+                    <p className="text-xs text-[var(--color-muted)] leading-relaxed">
                       {isRTL
                         ? 'تواصل مع الإدارة عبر واتساب أو البريد الإلكتروني وزوّدهم ببريد حسابك أدناه ليتم تفعيل الباقة مباشرة على حسابك ومزامنتها سحابياً.'
                         : 'Contact Admin via WhatsApp or Email with your account email below for direct cloud activation — no license codes required.'}
@@ -1042,7 +1042,7 @@ export const UpgradeModal: React.FC = () => {
                 {user?.isLoggedIn && user.email ? (
                   <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)]">
                     <div className="min-w-0">
-                      <div className="text-[10px] font-semibold text-[var(--color-muted)]">
+                      <div className="text-xs font-semibold text-[var(--color-muted)]">
                         {isRTL ? 'بريد حسابك للتفعيل المباشر:' : 'Your account email for activation:'}
                       </div>
                       <code
@@ -1057,7 +1057,7 @@ export const UpgradeModal: React.FC = () => {
                       type="button"
                       data-testid="upgrade-copy-email-btn"
                       onClick={() => void handleCopyAccountEmail()}
-                      className="px-2.5 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-[11px] font-semibold text-[var(--color-ink)] flex items-center gap-1 shrink-0 min-h-[34px]"
+                      className="px-2.5 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-xs font-semibold text-[var(--color-ink)] flex items-center gap-1 shrink-0 min-h-[34px] whitespace-nowrap"
                     >
                       {copiedAccountEmail ? (
                         <>
@@ -1073,7 +1073,7 @@ export const UpgradeModal: React.FC = () => {
                     </button>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-800 dark:text-amber-300">
+                  <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-300">
                     <span>
                       {isRTL
                         ? 'سجّل الدخول بحساب جوجل ليظهر بريد حسابك جاهزاً للتفعيل المباشر.'
@@ -1083,7 +1083,7 @@ export const UpgradeModal: React.FC = () => {
                       type="button"
                       disabled={isSigningInGoogle}
                       onClick={() => void handleGoogleSignInInline()}
-                      className="font-bold text-[var(--color-accent)] hover:underline shrink-0"
+                      className="font-bold text-[var(--color-accent)] hover:underline shrink-0 whitespace-nowrap"
                     >
                       {isRTL ? 'دخول بجوجل' : 'Google Login'}
                     </button>
@@ -1095,7 +1095,7 @@ export const UpgradeModal: React.FC = () => {
 
           {/* Follow Us on Social Media */}
           <div className="p-3 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] space-y-2" data-testid="upgrade-follow-us">
-            <div className="text-[11px] font-semibold text-[var(--color-muted)]">
+            <div className="text-xs font-semibold text-[var(--color-muted)]">
               {t('followUs')}
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -1150,13 +1150,13 @@ export const UpgradeModal: React.FC = () => {
         <div className="p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-[var(--color-line)] bg-[var(--color-bg)] space-y-2.5 shrink-0">
           {!isHighestTierPermanent && (
             <div className="space-y-2">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <a
                   href={whatsappDirectUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="upgrade-contact-whatsapp-btn"
-                  className="py-2.5 px-3 bg-[var(--color-accent)] text-[var(--color-on-accent)] font-semibold text-xs rounded-xl hover:opacity-95 transition-opacity flex items-center justify-center gap-1.5 min-h-[44px]"
+                  className="py-2.5 px-3 bg-[var(--color-accent)] text-[var(--color-on-accent)] font-semibold text-xs rounded-xl hover:opacity-95 transition-opacity flex items-center justify-center gap-1.5 min-h-[44px] whitespace-nowrap"
                 >
                   <MessageCircle className="w-4 h-4 shrink-0" />
                   <span>{isRTL ? 'طلب التفعيل عبر واتساب' : 'Activate via WhatsApp'}</span>
@@ -1164,7 +1164,7 @@ export const UpgradeModal: React.FC = () => {
                 <a
                   href={emailDirectUrl}
                   data-testid="upgrade-contact-email-btn"
-                  className="py-2.5 px-3 bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] font-semibold text-xs rounded-xl hover:border-[var(--color-accent)] transition-colors flex items-center justify-center gap-1.5 min-h-[44px]"
+                  className="py-2.5 px-3 bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] font-semibold text-xs rounded-xl hover:border-[var(--color-accent)] transition-colors flex items-center justify-center gap-1.5 min-h-[44px] whitespace-nowrap"
                 >
                   <Mail className="w-4 h-4 text-[var(--color-accent)] shrink-0" />
                   <span>{isRTL ? 'طلب التفعيل بالبريد' : 'Activate via Email'}</span>
@@ -1175,7 +1175,7 @@ export const UpgradeModal: React.FC = () => {
                   type="button"
                   onClick={handleDevActivate}
                   data-testid="upgrade-dev-preview-btn"
-                  className="w-full py-1.5 px-3 bg-[var(--color-surface)] border border-dashed border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] font-medium text-[11px] rounded-lg transition-colors flex items-center justify-center gap-1.5 min-h-[34px]"
+                  className="w-full py-1.5 px-3 bg-[var(--color-surface)] border border-dashed border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] font-medium text-xs rounded-lg transition-colors flex items-center justify-center gap-1.5 min-h-[34px]"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   <span>
@@ -1197,12 +1197,12 @@ export const UpgradeModal: React.FC = () => {
               type="button"
               onClick={handleRestore}
               disabled={isRestoring}
-              className="hover:text-[var(--color-ink)] transition-colors flex items-center gap-1 min-h-[44px] disabled:opacity-50"
+              className="hover:text-[var(--color-ink)] transition-colors flex items-center gap-1 min-h-[44px] whitespace-nowrap disabled:opacity-50"
             >
               <RotateCcw className={`w-3.5 h-3.5 ${isRestoring ? 'animate-spin' : ''}`} />
               <span>{isRTL ? 'استعادة اشتراك السحابة' : 'Restore Cloud PRO'}</span>
             </button>
-            <span className="flex items-center gap-1 text-[11px]">
+            <span className="flex items-center gap-1 text-xs">
               <Shield className="w-3 h-3 text-[var(--color-accent)]" />
               <span>{isRTL ? 'ربط دائم عبر جوجل' : 'Synced via Google'}</span>
             </span>

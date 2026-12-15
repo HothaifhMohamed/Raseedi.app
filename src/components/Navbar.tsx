@@ -511,7 +511,7 @@ export const Navbar: React.FC = () => {
                       <button
                         type="button"
                         onClick={markAllNotificationsRead}
-                        className="text-[11px] font-semibold text-[var(--color-accent)] hover:underline flex items-center gap-1"
+                        className="text-xs font-semibold text-[var(--color-accent)] hover:underline flex items-center gap-1"
                       >
                         <CheckCheck className="w-3.5 h-3.5" />
                         <span>{t('markAllRead')}</span>
@@ -522,13 +522,13 @@ export const Navbar: React.FC = () => {
                   {/* Browser Push Notification Permission Prompt */}
                   {isWebNotificationSupported() && notifPermission === 'default' && (
                     <div className="p-2.5 bg-[var(--color-accent)]/10 border-b border-[var(--color-line)] flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-[var(--color-ink)]">
+                      <span className="text-xs text-[var(--color-ink)]">
                         {isRTL ? 'تفعيل إشعارات المتصفح للتنبيهات؟' : 'Enable browser alerts?'}
                       </span>
                       <button
                         type="button"
                         onClick={handleRequestBrowserPermission}
-                        className="px-2.5 py-1 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[11px] font-semibold shrink-0"
+                        className="px-2.5 py-1 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-semibold shrink-0"
                       >
                         {isRTL ? 'تفعيل' : 'Enable'}
                       </button>
@@ -546,12 +546,12 @@ export const Navbar: React.FC = () => {
                             <div className="text-xs font-bold text-[var(--color-ink)]">
                               {t('noNotifications')}
                             </div>
-                            <div className="text-[11px] text-[var(--color-muted)]">
+                            <div className="text-xs text-[var(--color-muted)]">
                               {isRTL ? 'كيف يعمل مركز التنبيهات؟' : 'How alerts work'}
                             </div>
                           </div>
                         </div>
-                        <ul className="space-y-1 text-[11px] text-[var(--color-muted)] leading-relaxed">
+                        <ul className="space-y-1 text-xs text-[var(--color-muted)] leading-relaxed">
                           <li>
                             •{' '}
                             {isRTL
@@ -622,7 +622,7 @@ export const Navbar: React.FC = () => {
                 <div
                   data-testid="navbar-overflow-dropdown"
                   onClick={(e) => e.stopPropagation()}
-                  className="pointer-events-auto w-64 sm:w-72 max-h-[calc(100vh-84px)] overflow-y-auto bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl shadow-xl py-1.5 divide-y divide-[var(--color-line)] transition-colors duration-200 raseedi-modal-enter"
+                  className="pointer-events-auto w-64 sm:w-72 max-h-[calc(100dvh-84px)] overflow-y-auto bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl shadow-xl py-1.5 divide-y divide-[var(--color-line)] transition-colors duration-200 raseedi-modal-enter"
                 >
                   {/* Section 1: Filter & Quick Backup */}
                   <div className="py-1">
@@ -826,7 +826,7 @@ export const Navbar: React.FC = () => {
       {orgMigrationSuccessMessage && (
         <div
           dir={isRTL ? 'rtl' : 'ltr'}
-          className="px-3 py-2 bg-[var(--color-income)]/12 border-b border-[var(--color-income)]/30 text-[11px] text-[var(--color-income)] flex items-center justify-between gap-2"
+          className="px-3 py-2 bg-[var(--color-income)]/12 border-b border-[var(--color-income)]/30 text-xs text-[var(--color-income)] flex items-center justify-between gap-2"
         >
           <div className="flex items-center gap-1.5 min-w-0">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
@@ -846,7 +846,7 @@ export const Navbar: React.FC = () => {
       {orgActionError && (
         <div
           dir={isRTL ? 'rtl' : 'ltr'}
-          className="px-3 py-2 bg-[var(--color-expense)]/12 border-b border-[var(--color-expense)]/30 text-[11px] text-[var(--color-expense)] flex items-center justify-between gap-2"
+          className="px-3 py-2 bg-[var(--color-expense)]/12 border-b border-[var(--color-expense)]/30 text-xs text-[var(--color-expense)] flex items-center justify-between gap-2"
         >
           <div className="flex items-center gap-1.5 min-w-0">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
@@ -866,13 +866,13 @@ export const Navbar: React.FC = () => {
       {isOrgWorkspace && isOrgReadOnly && (
         <div
           dir={isRTL ? 'rtl' : 'ltr'}
-          className="px-3 py-2 bg-amber-500/12 border-b border-amber-500/30 text-[11px] text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2"
+          className="px-3 py-2 bg-amber-500/12 border-b border-amber-500/30 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2"
         >
           <span className="font-semibold leading-snug">{t('orgReadOnlyBanner')}</span>
           <button
             type="button"
             onClick={() => setIsUpgradeModalOpen(true)}
-            className="px-2.5 py-1 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[10px] font-bold shrink-0"
+            className="px-2.5 py-1 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold shrink-0 whitespace-nowrap"
           >
             {isRTL ? 'ترقية الباقة' : 'Upgrade'}
           </button>
@@ -885,7 +885,7 @@ export const Navbar: React.FC = () => {
           <div
             data-testid="subscription-expiry-banner"
             dir={isRTL ? 'rtl' : 'ltr'}
-            className="px-3 py-2 bg-amber-500/12 border-b border-amber-500/30 text-[11px] text-amber-800 dark:text-amber-300 flex flex-wrap items-center justify-between gap-2"
+            className="px-3 py-2 bg-amber-500/12 border-b border-amber-500/30 text-xs text-amber-800 dark:text-amber-300 flex flex-wrap items-center justify-between gap-2"
           >
             <div className="flex items-center gap-1.5 min-w-0 font-semibold">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
@@ -899,14 +899,14 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsUpgradeModalOpen(true)}
-                className="px-2.5 py-1 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[10px] font-bold"
+                className="px-2.5 py-1 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold whitespace-nowrap"
               >
                 {isRTL ? 'تجديد الاشتراك' : 'Renew'}
               </button>
               <button
                 type="button"
                 onClick={() => setIsUpgradeModalOpen(true)}
-                className="px-2.5 py-1 rounded-lg bg-[var(--color-surface)] border border-amber-500/40 text-amber-800 dark:text-amber-200 text-[10px] font-bold"
+                className="px-2.5 py-1 rounded-lg bg-[var(--color-surface)] border border-amber-500/40 text-amber-800 dark:text-amber-200 text-xs font-bold whitespace-nowrap"
               >
                 {isRTL ? 'تغيير الباقة' : 'Change Plan'}
               </button>
@@ -917,7 +917,7 @@ export const Navbar: React.FC = () => {
       {!isOrgWorkspace && legacyLocalOrgs.length > 0 && (
         <div
           dir={isRTL ? 'rtl' : 'ltr'}
-          className="px-3 py-2 bg-[var(--color-accent)]/10 border-b border-[var(--color-accent)]/25 text-[11px] text-[var(--color-ink)] flex items-center justify-between gap-2"
+          className="px-3 py-2 bg-[var(--color-accent)]/10 border-b border-[var(--color-accent)]/25 text-xs text-[var(--color-ink)] flex items-center justify-between gap-2"
         >
           <div className="flex items-center gap-1.5 min-w-0">
             <UploadCloud className="w-3.5 h-3.5 text-[var(--color-accent)] shrink-0" />
@@ -930,7 +930,7 @@ export const Navbar: React.FC = () => {
           <button
             type="button"
             onClick={openOrgMigrationModal}
-            className="px-2.5 py-1 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[10px] font-bold shrink-0"
+            className="px-2.5 py-1 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold shrink-0 whitespace-nowrap"
           >
             {isRTL ? 'ترحيل الآن' : 'Migrate'}
           </button>

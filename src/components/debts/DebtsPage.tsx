@@ -292,7 +292,7 @@ export const DebtsPage: React.FC = () => {
         {/* Summary KPI Strip */}
         <div className="grid grid-cols-2 gap-2">
           <div className="p-3 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl">
-            <span className="text-[11px] text-[var(--color-muted)] block">
+            <span className="text-xs text-[var(--color-muted)] block">
               {isRTL ? 'مستحقات على الشركة (موردون AP)' : 'Payables Due (AP)'}
             </span>
             <MoneyText
@@ -302,7 +302,7 @@ export const DebtsPage: React.FC = () => {
             />
           </div>
           <div className="p-3 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl">
-            <span className="text-[11px] text-[var(--color-muted)] block">
+            <span className="text-xs text-[var(--color-muted)] block">
               {isRTL ? 'مستحقات للشركة (عملاء AR)' : 'Receivables Due (AR)'}
             </span>
             <MoneyText
@@ -547,7 +547,7 @@ export const DebtsPage: React.FC = () => {
                         )}
                       </div>
                       {party.notes && (
-                        <p className="text-[11px] text-[var(--color-muted)] mt-1 italic">{party.notes}</p>
+                        <p className="text-xs text-[var(--color-muted)] mt-1 italic">{party.notes}</p>
                       )}
                     </div>
 
@@ -999,7 +999,7 @@ export const DebtsPage: React.FC = () => {
                 </div>
 
                 {debt.notes && (
-                  <p className="text-[11px] text-[var(--color-muted)] mb-3 italic">
+                  <p className="text-xs text-[var(--color-muted)] mb-3 italic">
                     "{debt.notes}"
                   </p>
                 )}

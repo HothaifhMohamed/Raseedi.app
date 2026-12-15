@@ -378,7 +378,7 @@ export const RewardedAdModal: React.FC = () => {
               <h3 className="font-title text-sm font-bold text-[var(--color-ink)] truncate">
                 {isRTL ? 'شاهد إعلاناً واحصل على +10 نقاط' : 'Watch an Ad for +10 Credits'}
               </h3>
-              <p className="text-[11px] text-[var(--color-muted)]">
+              <p className="text-xs text-[var(--color-muted)]">
                 {isRTL
                   ? `المشاهدات اليوم: ${availability.watchedToday} / ${availability.dailyLimit}`
                   : `Today's views: ${availability.watchedToday} / ${availability.dailyLimit}`}
@@ -409,7 +409,7 @@ export const RewardedAdModal: React.FC = () => {
                 <p className="font-bold">
                   {isRTL ? 'لا يوجد اتصال بالإنترنت' : 'No Internet Connection'}
                 </p>
-                <p className="text-[11px] leading-relaxed">
+                <p className="text-xs leading-relaxed">
                   {isRTL
                     ? 'الاتصال بالإنترنت مطلوب لفتح الإعلان وإكمال التحقق واستلام النقاط. سيعود العدّاد للعمل تلقائياً عند عودة الاتصال.'
                     : 'An active internet connection is required to verify the ad and claim credits. Countdown resumes automatically when online.'}
@@ -488,7 +488,7 @@ export const RewardedAdModal: React.FC = () => {
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-[var(--color-muted)]">
+                <div className="flex items-center justify-between text-xs text-[var(--color-muted)]">
                   <span>
                     {isRTL ? 'مدة المشاهدة المطلوبة: 10 ثوانٍ' : 'Required view time: 10s'}
                   </span>
@@ -535,7 +535,7 @@ export const RewardedAdModal: React.FC = () => {
                   data-testid="smartlink-reopen-box"
                   className="p-3 rounded-xl bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/40 space-y-2.5"
                 >
-                  <p className="text-[11px] text-[var(--color-ink)] leading-relaxed">
+                  <p className="text-xs text-[var(--color-ink)] leading-relaxed">
                     {isRTL
                       ? 'لم يفتح تبويب الإعلان أو تم حظره بواسطة المتصفح؟ اضغط الزر بالأسفل لإعادة فتح رابط الإعلان.'
                       : 'Ad tab blocked or failed to open? Tap below to reopen the ad link.'}
@@ -561,7 +561,7 @@ export const RewardedAdModal: React.FC = () => {
                     rel="noopener noreferrer"
                     onClick={handleReopenSmartlink}
                     data-testid="reopen-smartlink-btn"
-                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--color-accent)] hover:underline py-1"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-accent)] hover:underline py-1"
                   >
                     <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                     <span>
@@ -579,7 +579,7 @@ export const RewardedAdModal: React.FC = () => {
                 <p className="font-semibold text-[var(--color-ink)]">
                   {isRTL ? 'كيف تعمل المكافأة؟' : 'How does this reward work?'}
                 </p>
-                <ul className="space-y-1 list-disc list-inside text-[11px]">
+                <ul className="space-y-1 list-disc list-inside text-xs">
                   <li>
                     {isRTL
                       ? 'اضغط الزر بالأسفل لفتح الإعلان في تبويب آمن جديد.'
@@ -652,7 +652,7 @@ export const RewardedAdModal: React.FC = () => {
             <div
               role="alert"
               data-testid="rewarded-ad-error-banner"
-              className="p-2.5 rounded-xl bg-[var(--color-expense)]/10 border border-[var(--color-expense)]/30 text-[11px] font-medium text-[var(--color-expense)]"
+              className="p-2.5 rounded-xl bg-[var(--color-expense)]/10 border border-[var(--color-expense)]/30 text-xs font-medium text-[var(--color-expense)]"
             >
               {statusError}
             </div>

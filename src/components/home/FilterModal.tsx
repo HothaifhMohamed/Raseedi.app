@@ -223,7 +223,7 @@ export const FilterModal: React.FC = () => {
             </label>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <span className="text-[10px] text-[var(--color-muted)] block mb-1">
+                <span className="text-xs text-[var(--color-muted)] block mb-1">
                   {isRTL ? 'من تاريخ:' : 'From:'}
                 </span>
                 <input
@@ -236,7 +236,7 @@ export const FilterModal: React.FC = () => {
                 />
               </div>
               <div>
-                <span className="text-[10px] text-[var(--color-muted)] block mb-1">
+                <span className="text-xs text-[var(--color-muted)] block mb-1">
                   {isRTL ? 'إلى تاريخ:' : 'To:'}
                 </span>
                 <input

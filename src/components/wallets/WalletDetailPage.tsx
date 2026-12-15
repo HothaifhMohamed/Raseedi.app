@@ -401,7 +401,7 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
               </span>
               <button
                 onClick={clearSelectedTransactions}
-                className="text-[var(--color-muted)] hover:text-[var(--color-ink)] underline text-[11px]"
+                className="text-[var(--color-muted)] hover:text-[var(--color-ink)] underline text-xs"
               >
                 {isRTL ? 'إلغاء' : 'Clear'}
               </button>
@@ -447,7 +447,7 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
                 if (isAllSelected) clearSelectedTransactions();
                 else selectAllTransactions(allFilteredIds);
               }}
-              className="flex items-center gap-1 text-[11px] hover:text-[var(--color-ink)] min-h-[36px]"
+              className="flex items-center gap-1 text-xs hover:text-[var(--color-ink)] min-h-[36px]"
             >
               {isAllSelected ? (
                 <>

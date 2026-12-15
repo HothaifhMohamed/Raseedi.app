@@ -857,7 +857,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <div className="text-xs font-bold text-[var(--color-ink)] flex items-center gap-1">
                           <span className="font-mono">{code}</span>
                           {isCustom && (
-                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-[var(--color-accent)]/12 text-[var(--color-accent)] font-semibold">
+                            <span className="text-[11px] px-1.5 py-0.2 rounded bg-[var(--color-accent)]/12 text-[var(--color-accent)] font-semibold">
                               {isRTL ? 'يدوي' : 'Custom'}
                             </span>
                           )}

@@ -53,7 +53,7 @@ export const CreditsContextualPrompt: React.FC<CreditsContextualPromptProps> = (
 
   return (
     <div
-      className={`p-3 rounded-xl bg-gradient-to-l from-[var(--color-gold-soft)]/80 via-[var(--color-bg)] to-[var(--color-accent)]/8 border border-[var(--color-gold)]/45 space-y-2.5 ${className}`}
+      className={`p-3 rounded-xl bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/45 space-y-2.5 ${className}`}
       dir={isRTL ? 'rtl' : 'ltr'}
       data-testid={`credits-contextual-prompt-${redemptionId}`}
     >
@@ -70,7 +70,7 @@ export const CreditsContextualPrompt: React.FC<CreditsContextualPromptProps> = (
                 ? `رصيدك ${creditsState.balance} نقطة (تحتاج ${needed} نقطة إضافية)`
                 : `Balance: ${creditsState.balance} credits (need ${needed} more)`}
             </div>
-            <p className="text-[11px] text-[var(--color-muted)] leading-snug">
+            <p className="text-xs text-[var(--color-muted)] leading-snug">
               {isRTL ? option.descriptionAr : option.descriptionEn}
             </p>
           </div>

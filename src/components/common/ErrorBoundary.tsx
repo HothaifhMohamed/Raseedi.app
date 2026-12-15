@@ -106,7 +106,7 @@ export class ErrorBoundary extends React.Component<
 
     return (
       <div
-        className="min-h-screen bg-[var(--color-bg)] text-[var(--color-ink)] flex items-center justify-center p-4"
+        className="min-h-dvh bg-[var(--color-bg)] text-[var(--color-ink)] flex items-center justify-center p-4"
         dir={isArabic ? 'rtl' : 'ltr'}
       >
         <div className="w-full max-w-sm bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl p-6 space-y-4 text-center shadow-sm">
