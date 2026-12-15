@@ -100,6 +100,26 @@ export const TransactionsTab: React.FC = () => {
   const topRef = useRef<HTMLDivElement>(null);
   const wasAddModalOpenRef = useRef(false);
   const shouldRestoreAfterEditRef = useRef(false);
+  const [searchInput, setSearchInput] = useState(filters.searchQuery);
+  const committedSearchRef = useRef(filters.searchQuery);
+
+  useEffect(() => {
+    if (filters.searchQuery !== committedSearchRef.current) {
+      committedSearchRef.current = filters.searchQuery;
+      setSearchInput(filters.searchQuery);
+    }
+  }, [filters.searchQuery]);
+
+  useEffect(() => {
+    if (searchInput === filters.searchQuery) return;
+    const timer = window.setTimeout(() => {
+      committedSearchRef.current = searchInput;
+      setFilters((prev) =>
+        prev.searchQuery === searchInput ? prev : { ...prev, searchQuery: searchInput }
+      );
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, filters.searchQuery, setFilters]);
 
   const { handleScroll, saveScrollNow, restoreScrollNow } = useScrollRestoration(
     containerRef,
@@ -343,14 +363,18 @@ export const TransactionsTab: React.FC = () => {
           <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 start-3 text-[var(--color-muted)]" />
           <input
             type="text"
-            value={filters.searchQuery}
-            onChange={(e) => setFilters((prev) => ({ ...prev, searchQuery: e.target.value }))}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
             placeholder={t('searchPlaceholder')}
             className="w-full bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl py-2 ps-9 pe-8 text-xs text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none focus:border-[var(--color-accent)] min-h-[44px]"
           />
-          {filters.searchQuery && (
+          {searchInput && (
             <button
-              onClick={() => setFilters((prev) => ({ ...prev, searchQuery: '' }))}
+              onClick={() => {
+                committedSearchRef.current = '';
+                setSearchInput('');
+                setFilters((prev) => (prev.searchQuery ? { ...prev, searchQuery: '' } : prev));
+              }}
               className="absolute top-1/2 -translate-y-1/2 end-3 text-[var(--color-muted)] hover:text-[var(--color-ink)] p-1 min-h-[36px] min-w-[36px] flex items-center justify-center"
             >
               <X className="w-3.5 h-3.5" />
@@ -450,9 +474,14 @@ export const TransactionsTab: React.FC = () => {
           Boolean(filters.contact) ||
           Boolean(filters.startDate) ||
           Boolean(filters.endDate) ||
-          Boolean(filters.searchQuery)) && (
+          Boolean(filters.searchQuery) ||
+          Boolean(searchInput)) && (
           <button
-            onClick={resetFilters}
+            onClick={() => {
+              committedSearchRef.current = '';
+              setSearchInput('');
+              resetFilters();
+            }}
             className="px-3 py-1.5 rounded-xl text-xs text-[var(--color-expense)] bg-[var(--color-expense)]/10 hover:bg-[var(--color-expense)]/20 shrink-0 font-semibold min-h-[40px] transition-colors duration-200"
           >
             {isRTL ? 'مسح التصفية' : 'Reset'}
