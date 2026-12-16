@@ -30,11 +30,14 @@ import {
   KeyRound,
   LogIn,
   Wand2,
+  Bug,
+  Lightbulb,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { sanitizeMerchantRules } from '../../services/merchantRules';
 import { RaseediCreditsCard } from '../rewards/RaseediCreditsCard';
 import { SUPPORT_CONFIG } from '../../constants/support';
+import { buildProblemReportUrl, buildSuggestionUrl } from '../../services/feedback';
 import { useModalBackHandler } from '../../hooks/useModalBackHandler';
 import { useAdSuppressingOverlay } from '../../hooks/useAdSuppressingOverlay';
 import { BrandLogo } from '../common/BrandLogo';
@@ -990,6 +993,32 @@ export const MoreMenu: React.FC = () => {
             <MessageCircle className="w-4 h-4 text-[var(--color-accent)] shrink-0" />
             <span className="truncate font-medium">
               {isRTL ? 'واتساب مباشر' : 'WhatsApp'}
+            </span>
+          </a>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <a
+            href={buildProblemReportUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="report-problem-btn"
+            className="px-3 py-2 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] flex items-center gap-2 text-xs text-[var(--color-ink)] transition-colors min-h-[44px]"
+          >
+            <Bug className="w-4 h-4 text-[var(--color-accent)] shrink-0" />
+            <span className="truncate font-medium">
+              {isRTL ? 'واجهت مشكلة؟' : 'Report a problem'}
+            </span>
+          </a>
+          <a
+            href={buildSuggestionUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="suggest-improvement-btn"
+            className="px-3 py-2 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] flex items-center gap-2 text-xs text-[var(--color-ink)] transition-colors min-h-[44px]"
+          >
+            <Lightbulb className="w-4 h-4 text-[var(--color-accent)] shrink-0" />
+            <span className="truncate font-medium">
+              {isRTL ? 'اقترح تطوير' : 'Suggest an improvement'}
             </span>
           </a>
         </div>

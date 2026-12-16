@@ -4,6 +4,7 @@ import './index.css';
 import { attemptChunkRecoveryReload, initAppAutoUpdate } from './services/appUpdate';
 import { initPWAInstallCapture } from './services/pwaInstallStore';
 import { isBenignAdSenseNoDivError } from './services/adPlacement';
+import { initClientErrorLogging } from './services/feedback';
 
 if (typeof window !== 'undefined') {
   window.addEventListener('vite:preloadError', (event) => {
@@ -29,6 +30,7 @@ if (typeof window !== 'undefined') {
   );
 }
 
+initClientErrorLogging();
 initAppAutoUpdate();
 initPWAInstallCapture();
 
