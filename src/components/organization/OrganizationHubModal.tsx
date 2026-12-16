@@ -991,7 +991,7 @@ export const OrganizationHubModal: React.FC = () => {
                   {t('orgHubTitle')} — {activeOrganization.name}
                 </h2>
                 {activeOrgRole && (
-                  <span className="px-2 py-0.5 rounded-md bg-[var(--color-accent)]/15 text-[var(--color-accent)] text-[10px] font-bold">
+                  <span className="px-2 py-0.5 rounded-md bg-[var(--color-accent)]/15 text-[var(--color-accent)] text-[11px] font-bold">
                     {roleLabel(activeOrgRole)}
                   </span>
                 )}
@@ -1072,7 +1072,7 @@ export const OrganizationHubModal: React.FC = () => {
                 <span>{tab.label}</span>
                 {typeof tab.badge === 'number' && tab.badge > 0 && (
                   <span
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold num-tabular ${
+                    className={`px-1.5 py-0.5 rounded text-[11px] font-bold num-tabular ${
                       active
                         ? 'bg-white/20 text-white'
                         : 'bg-[var(--color-warning)]/25 text-[var(--color-warning-text)]'
@@ -1186,12 +1186,12 @@ export const OrganizationHubModal: React.FC = () => {
                               {isRTL ? cat?.nameAr || 'عام' : cat?.nameEn || 'General'}
                             </span>
                             {tx.voucherNumber && (
-                              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-accent)]">
+                              <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-accent)]">
                                 <bdi dir="ltr">{tx.voucherNumber}</bdi>
                               </span>
                             )}
                             {tx.isReimbursement && (
-                              <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--color-accent)]/12 text-[var(--color-accent)] font-semibold">
+                              <span className="text-[11px] px-2 py-0.5 rounded bg-[var(--color-accent)]/12 text-[var(--color-accent)] font-semibold">
                                 {isRTL ? 'استرداد موظف' : 'Reimbursement'}
                               </span>
                             )}
@@ -1232,7 +1232,7 @@ export const OrganizationHubModal: React.FC = () => {
                             className="text-sm font-bold block"
                           />
                           {typeof tx.taxAmount === 'number' && tx.taxAmount > 0 && (
-                            <span className="text-[10px] text-[var(--color-muted)]">
+                            <span className="text-[11px] text-[var(--color-muted)]">
                               {isRTL ? 'ضريبة:' : 'VAT:'} {tx.taxAmount}
                             </span>
                           )}
@@ -1246,7 +1246,7 @@ export const OrganizationHubModal: React.FC = () => {
                             <span>{tx.notes || (isRTL ? 'بدون وصف' : 'No notes')}</span>
                           </span>
                           {cc && (
-                            <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] shrink-0">
+                            <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] shrink-0">
                               <Briefcase className="w-3 h-3 text-[var(--color-accent)]" />
                               <span>{isRTL ? cc.nameAr : cc.nameEn}</span>
                             </span>
@@ -1474,17 +1474,17 @@ export const OrganizationHubModal: React.FC = () => {
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-accent)]">
+                            <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-accent)]">
                               <bdi dir="ltr">{item.code}</bdi>
                             </span>
-                            <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--color-accent)]/12 text-[var(--color-accent)] font-semibold">
+                            <span className="text-[11px] px-2 py-0.5 rounded bg-[var(--color-accent)]/12 text-[var(--color-accent)] font-semibold">
                               {ccTypeLabel(cc?.type)}
                             </span>
                             <span className="text-xs font-bold text-[var(--color-ink)]">
                               {isRTL ? item.nameAr : item.nameEn}
                             </span>
                           </div>
-                          <div className="text-[10px] text-[var(--color-muted)] mt-1 flex items-center gap-2 flex-wrap">
+                          <div className="text-[11px] text-[var(--color-muted)] mt-1 flex items-center gap-2 flex-wrap">
                             <span>
                               {item.txCount} {isRTL ? 'معاملة' : 'tx'}
                             </span>
@@ -1833,7 +1833,7 @@ export const OrganizationHubModal: React.FC = () => {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
-                            className={`text-[10px] px-2 py-0.5 rounded font-semibold ${
+                            className={`text-[11px] px-2 py-0.5 rounded font-semibold ${
                               party.type === 'vendor'
                                 ? 'bg-[var(--color-expense)]/12 text-[var(--color-expense)]'
                                 : 'bg-[var(--color-income)]/12 text-[var(--color-income)]'
@@ -1991,7 +1991,7 @@ export const OrganizationHubModal: React.FC = () => {
                       </span>
                     </h3>
                     <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold num-tabular ${
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-bold num-tabular ${
                         seatStatus.canAdd
                           ? 'bg-[var(--color-income)]/12 text-[var(--color-income)]'
                           : 'bg-[var(--color-expense)]/12 text-[var(--color-expense)]'
@@ -2137,7 +2137,7 @@ export const OrganizationHubModal: React.FC = () => {
                               <span className="truncate">{lookedUpUser.displayName}</span>
                               {lookedUpUser.username && (
                                 <span
-                                  className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-accent)]"
+                                  className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-accent)]"
                                   dir="ltr"
                                 >
                                   {formatUsernameHandle(lookedUpUser.username)}
@@ -2148,7 +2148,7 @@ export const OrganizationHubModal: React.FC = () => {
                               {lookedUpUser.email}
                             </div>
                           </div>
-                          <span className="text-[10px] font-bold text-[var(--color-income)] shrink-0">
+                          <span className="text-[11px] font-bold text-[var(--color-income)] shrink-0">
                             {isRTL ? 'حساب موثّق' : 'Found'}
                           </span>
                         </div>
@@ -2218,7 +2218,7 @@ export const OrganizationHubModal: React.FC = () => {
                         </button>
                       </div>
 
-                      <p className="text-[10px] text-[var(--color-muted)] leading-relaxed">
+                      <p className="text-[11px] text-[var(--color-muted)] leading-relaxed">
                         {isRTL
                           ? 'تتم الإضافة مباشرة عبر السحابة وتظهر المؤسسة تلقائياً في حساب العضو فور دخوله التطبيق دون الحاجة لأكواد دعوة.'
                           : 'Members are linked instantly via Cloud Firestore and see this organization automatically in their workspace switcher.'}
@@ -2255,7 +2255,7 @@ export const OrganizationHubModal: React.FC = () => {
                               </span>
                               {member.username && (
                                 <span
-                                  className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-accent)]"
+                                  className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-accent)]"
                                   dir="ltr"
                                 >
                                   {formatUsernameHandle(member.username)}
@@ -2276,7 +2276,7 @@ export const OrganizationHubModal: React.FC = () => {
                               {member.email}
                             </div>
                             {(member.department || typeof member.spendingLimit === 'number') && (
-                              <div className="text-[10px] text-[var(--color-muted)] mt-0.5">
+                              <div className="text-[11px] text-[var(--color-muted)] mt-0.5">
                                 {member.department ? `${member.department} ` : ''}
                                 {typeof member.spendingLimit === 'number'
                                   ? `• ${isRTL ? 'سقف الصرف:' : 'Limit:'} ${member.spendingLimit} ${currency}`
@@ -3312,11 +3312,11 @@ export const OrganizationHubModal: React.FC = () => {
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-bold text-[var(--color-ink)]">{entry.summary}</span>
-                            <span className="px-2 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] font-mono text-[10px] text-[var(--color-accent)] shrink-0">
+                            <span className="px-2 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] font-mono text-[11px] text-[var(--color-accent)] shrink-0">
                               {entry.action}
                             </span>
                           </div>
-                          <div className="text-[10px] text-[var(--color-muted)] flex items-center justify-between">
+                          <div className="text-[11px] text-[var(--color-muted)] flex items-center justify-between">
                             <span>{entry.actorName}</span>
                             <span dir="ltr">{new Date(entry.timestamp).toLocaleString()}</span>
                           </div>

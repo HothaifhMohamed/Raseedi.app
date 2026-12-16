@@ -231,7 +231,7 @@ export const MoneyCirclesModal: React.FC<MoneyCirclesModalProps> = ({ isOpen, on
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[10px] text-[var(--color-muted)] mb-1">
+                  <label className="block text-[11px] text-[var(--color-muted)] mb-1">
                     {t('totalMonths')}
                   </label>
                   <input
@@ -245,7 +245,7 @@ export const MoneyCirclesModal: React.FC<MoneyCirclesModalProps> = ({ isOpen, on
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-[var(--color-muted)] mb-1">
+                  <label className="block text-[11px] text-[var(--color-muted)] mb-1">
                     {t('myTurnMonth')}
                   </label>
                   <input
@@ -348,11 +348,11 @@ export const MoneyCirclesModal: React.FC<MoneyCirclesModalProps> = ({ isOpen, on
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="text-sm font-bold text-[var(--color-ink)]">{circle.name}</h3>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--color-accent)]/12 text-[var(--color-accent)] font-semibold">
+                        <span className="text-[11px] px-2 py-0.5 rounded bg-[var(--color-accent)]/12 text-[var(--color-accent)] font-semibold">
                           {isRTL ? `دوري: شهر ${circle.myTurnMonth}` : `My turn: M${circle.myTurnMonth}`}
                         </span>
                         {circle.hasReceivedPayout && (
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--color-income)]/15 text-[var(--color-income)] font-bold inline-flex items-center gap-1">
+                          <span className="text-[11px] px-2 py-0.5 rounded bg-[var(--color-income)]/15 text-[var(--color-income)] font-bold inline-flex items-center gap-1">
                             <CheckCircle2 className="w-3 h-3" />
                             {isRTL ? 'تم القبض' : 'Payout Received'}
                           </span>
@@ -378,7 +378,7 @@ export const MoneyCirclesModal: React.FC<MoneyCirclesModalProps> = ({ isOpen, on
                         </span>
                       </div>
                       {linkedWallet && (
-                        <div className="text-[10px] text-[var(--color-muted)] mt-0.5 flex items-center gap-1">
+                        <div className="text-[11px] text-[var(--color-muted)] mt-0.5 flex items-center gap-1">
                           <WalletIcon className="w-3 h-3 text-[var(--color-accent)]" />
                           <span>{linkedWallet.name}</span>
                         </div>

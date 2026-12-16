@@ -1372,7 +1372,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                     </span>
                   </div>
                   {isPro && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--color-accent)]/15 text-[var(--color-accent)] text-[10px] font-bold shrink-0">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--color-accent)]/15 text-[var(--color-accent)] text-[11px] font-bold shrink-0">
                       <Crown className="w-3 h-3" />
                       <span>PRO</span>
                     </span>
@@ -1421,7 +1421,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                     </div>
 
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between gap-2 text-[10px]">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
                         <span
                           className="text-[var(--color-muted)]"
                           data-testid="backup-last-cloud-sync-time"
@@ -1473,7 +1473,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                             : 'Connected'}
                         </span>
                       </div>
-                      <p className="text-[10px] text-[var(--color-muted)] leading-relaxed">
+                      <p className="text-[11px] text-[var(--color-muted)] leading-relaxed">
                         {isRTL
                           ? 'يتم حفظ نسخة سحابية تلقائياً خلال ثوانٍ بعد كل إضافة أو تعديل أو حذف معاملة أو محفظة عند توفر الإنترنت.'
                           : 'An automatic cloud backup is saved within seconds after every transaction or wallet add, edit, or delete while online.'}
@@ -1549,7 +1549,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                               setIsRefreshingHistory(false);
                             }
                           }}
-                          className="text-[10px] font-semibold text-[var(--color-accent)] hover:underline disabled:opacity-50"
+                          className="text-[11px] font-semibold text-[var(--color-accent)] hover:underline disabled:opacity-50"
                         >
                           {isRefreshingHistory
                             ? isRTL
@@ -1564,7 +1564,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                       {/* Active Workspace Live Scope Summary */}
                       <div
                         data-testid="backup-active-scope-summary"
-                        className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--color-accent)]/8 border border-[var(--color-accent)]/25 text-[10px]"
+                        className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--color-accent)]/8 border border-[var(--color-accent)]/25 text-[11px]"
                       >
                         <span className="font-bold text-[var(--color-ink)] truncate">
                           {isRTL ? `النطاق النشط: ${activeScopeLabel}` : `Active Scope: ${activeScopeLabel}`}
@@ -1577,7 +1577,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                       </div>
 
                       {cloudBackupHistory.length === 0 ? (
-                        <p className="text-[10px] text-[var(--color-muted)]">
+                        <p className="text-[11px] text-[var(--color-muted)]">
                           {isRefreshingHistory
                             ? isRTL
                               ? 'جاري تحميل سجل النسخ...'
@@ -1636,7 +1636,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                                       {resolved.scopeLabel}
                                     </span>
                                   </div>
-                                  <div className="text-[10px] text-[var(--color-muted)] num-tabular">
+                                  <div className="text-[11px] text-[var(--color-muted)] num-tabular">
                                     {isRTL
                                       ? `${resolved.transactionsCount.toLocaleString('en-US')}${txSuffix} معاملة • ${resolved.walletsCount.toLocaleString('en-US')} محفظة`
                                       : `${resolved.transactionsCount.toLocaleString('en-US')}${txSuffix} tx • ${resolved.walletsCount.toLocaleString('en-US')} wallets`}
@@ -1667,7 +1667,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                                       setRestoringHistoryId(null);
                                     }
                                   }}
-                                  className="px-2.5 py-1 rounded-md bg-[var(--color-accent)]/10 hover:bg-[var(--color-accent)]/20 text-[var(--color-accent)] text-[10px] font-bold shrink-0 min-h-[28px] disabled:opacity-50"
+                                  className="px-2.5 py-1 rounded-md bg-[var(--color-accent)]/10 hover:bg-[var(--color-accent)]/20 text-[var(--color-accent)] text-[11px] font-bold shrink-0 min-h-[28px] disabled:opacity-50"
                                 >
                                   {restoringHistoryId === entry.id
                                     ? isRTL
@@ -1768,7 +1768,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                             : 'Force Cloud Sync (Recover Data)'}
                         </span>
                       </div>
-                      <p className="text-[10px] text-[var(--color-muted)] leading-relaxed">
+                      <p className="text-[11px] text-[var(--color-muted)] leading-relaxed">
                         {isRTL
                           ? 'مسح الكاش المحلي للمعاملات على هذا الجهاز وإعادة جلب أحدث نسخة محفوظة مباشرة من السحابة.'
                           : 'Clear local transaction cache on this device and fetch the latest saved copy directly from Cloud.'}
@@ -1799,7 +1799,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                     forceSyncAvailability.reason !== 'syncing' && (
                       <p
                         data-testid="backup-force-cloud-sync-hint"
-                        className="text-[10px] text-[var(--color-muted)] leading-relaxed"
+                        className="text-[11px] text-[var(--color-muted)] leading-relaxed"
                       >
                         {forceSyncAvailability.reason === 'guest'
                           ? isRTL
@@ -2167,7 +2167,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                         onClick={() =>
                           setCsvMapping({ ...autoDetectCsvMapping(csvHeaders), typeIndex: -1 })
                         }
-                        className="text-[10px] font-semibold text-[var(--color-accent)] hover:underline"
+                        className="text-[11px] font-semibold text-[var(--color-accent)] hover:underline"
                       >
                         {isRTL ? 'إعادة التعرف التلقائي' : 'Auto-detect'}
                       </button>

@@ -215,7 +215,7 @@ export const SupportAndLegalModal: React.FC<SupportAndLegalModalProps> = ({
                           <div className="font-bold text-[var(--color-ink)]">
                             {isRTL ? 'صفحة فيسبوك' : 'Facebook Page'}
                           </div>
-                          <div className="text-[10px] text-[var(--color-muted)] truncate" dir="ltr">
+                          <div className="text-[11px] text-[var(--color-muted)] truncate" dir="ltr">
                             {resolvedFacebookUrl.replace(/^https?:\/\//, '')}
                           </div>
                         </div>
@@ -234,7 +234,7 @@ export const SupportAndLegalModal: React.FC<SupportAndLegalModalProps> = ({
                           <div className="font-bold text-[var(--color-ink)]">
                             {isRTL ? 'حساب إنستقرام' : 'Instagram'}
                           </div>
-                          <div className="text-[10px] text-[var(--color-muted)] truncate" dir="ltr">
+                          <div className="text-[11px] text-[var(--color-muted)] truncate" dir="ltr">
                             {resolvedInstagramUrl.replace(/^https?:\/\//, '')}
                           </div>
                         </div>

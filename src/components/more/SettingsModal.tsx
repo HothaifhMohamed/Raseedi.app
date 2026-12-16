@@ -391,7 +391,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       setCopiedUsername(true);
                       setTimeout(() => setCopiedUsername(false), 1800);
                     }}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--color-accent)]/12 text-[var(--color-accent)] text-[10px] font-mono font-bold"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--color-accent)]/12 text-[var(--color-accent)] text-[11px] font-mono font-bold"
                     dir="ltr"
                   >
                     <span>{formatUsernameHandle(user.username)}</span>
@@ -768,7 +768,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <Coins className="w-3.5 h-3.5 text-[var(--color-accent)]" />
                 <span>{isRTL ? 'أسعار الصرف والعملات' : 'Exchange Rates & Currencies'}</span>
               </h4>
-              <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-muted)]">
+              <span className="text-[11px] px-2 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-muted)]">
                 {liveRuntimeRates && settings.useUpdatedExchangeRates
                   ? isRTL
                     ? 'متزامنة مباشرة'
@@ -829,7 +829,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="button"
                   onClick={handleResetAllCustomRates}
-                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--color-accent)] hover:underline"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--color-accent)] hover:underline"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>{isRTL ? 'استعادة التلقائي' : 'Reset All'}</span>
@@ -865,7 +865,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             </span>
                           )}
                         </div>
-                        <div className="text-[10px] text-[var(--color-muted)] truncate">
+                        <div className="text-[11px] text-[var(--color-muted)] truncate">
                           {isRTL ? cur.nameAr : cur.nameEn}
                         </div>
                       </div>
@@ -1010,7 +1010,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             )}
 
-            <p className="text-[10px] text-[var(--color-muted)] leading-relaxed">
+            <p className="text-[11px] text-[var(--color-muted)] leading-relaxed">
               {isRTL
                 ? 'تنويه: قفل التطبيق وقفل المحافظ يهدفان لخصوصية الواجهة محلياً فقط لمنع التصفح العابر ولا يشفّران ملفات التخزين المحلية؛ لتشفير ملفاتك استخدم خيار «النسخ الاحتياطي المشفر».'
                 : 'Note: App Lock and Wallet PIN are local UI convenience locks against casual access and do not encrypt browser storage. Use Encrypted JSON Backup for AES-GCM file encryption.'}
@@ -1025,7 +1025,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <span>{t('notificationSettings')}</span>
               </h4>
               {isWebNotificationSupported() && (
-                <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-muted)]">
+                <span className="text-[11px] px-2 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-muted)]">
                   {notifPerm === 'granted'
                     ? isRTL
                       ? 'إشعارات المتصفح مفعّلة'
@@ -1087,7 +1087,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <Building2 className="w-3.5 h-3.5 text-[var(--color-accent)]" />
                   <span>{isRTL ? 'إعدادات المؤسسة والضرائب' : 'Organization & Accounting'}</span>
                 </h4>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-accent)]">
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-accent)]">
                   {activeOrganization.currency}
                 </span>
               </div>
@@ -1174,7 +1174,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </button>
                     </div>
                     {activeOrganization.lockedUntilDate && (
-                      <p className="text-[10px] text-[var(--color-warning-text)]">
+                      <p className="text-[11px] text-[var(--color-warning-text)]">
                         {isRTL
                           ? `الدفاتر مقفلة حتى تاريخ ${activeOrganization.lockedUntilDate}`
                           : `Books locked through ${activeOrganization.lockedUntilDate}`}
@@ -1193,7 +1193,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <ShieldCheck className="w-4 h-4 text-[var(--color-accent)] shrink-0" />
                   <span>{isRTL ? 'إدارة النظام الحصرية' : 'Exclusive System Administration'}</span>
                 </h4>
-                <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-income)]/15 text-[var(--color-income)]">
+                <span className="text-[11px] px-1.5 py-0.5 rounded font-semibold bg-[var(--color-income)]/15 text-[var(--color-income)]">
                   {isRTL ? 'مالك النظام' : 'System Admin'}
                 </span>
               </div>
@@ -1235,7 +1235,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       : 'Free-Tier Ads & Privacy'}
                   </span>
                 </h4>
-                <span className="text-[10px] px-2 py-0.5 rounded font-semibold bg-[var(--color-gold-soft)] text-[var(--color-gold-text)]">
+                <span className="text-[11px] px-2 py-0.5 rounded font-semibold bg-[var(--color-gold-soft)] text-[var(--color-gold-text)]">
                   {isRTL ? 'النسخة المجانية' : 'Free Tier'}
                 </span>
               </div>
@@ -1298,7 +1298,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </button>
 
             {!forceSyncAvailability.canExecute && forceSyncAvailability.reason !== 'syncing' && (
-              <p className="text-[10px] text-[var(--color-muted)] leading-relaxed">
+              <p className="text-[11px] text-[var(--color-muted)] leading-relaxed">
                 {forceSyncAvailability.reason === 'guest'
                   ? isRTL
                     ? 'متاح فقط بعد تسجيل الدخول بحساب Google (معطّل في وضع الضيف).'

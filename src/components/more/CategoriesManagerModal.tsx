@@ -174,7 +174,7 @@ export const CategoriesManagerModal: React.FC<CategoriesManagerModalProps> = ({ 
                   <div className="font-semibold text-[var(--color-ink)]">
                     {isRTL ? c.nameAr : c.nameEn}
                   </div>
-                  <div className="text-[10px] text-[var(--color-muted)]">
+                  <div className="text-[11px] text-[var(--color-muted)]">
                     {c.type === 'expense'
                       ? (isRTL ? 'مصروف' : 'Expense')
                       : c.type === 'income'

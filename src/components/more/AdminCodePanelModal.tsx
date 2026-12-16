@@ -1314,7 +1314,7 @@ export const AdminCodePanelModal: React.FC = () => {
                   {/* Stats Summary */}
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="p-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
-                      <div className="text-[10px] text-[var(--color-muted)]">
+                      <div className="text-[11px] text-[var(--color-muted)]">
                         {isRTL ? 'إجمالي الحسابات' : 'Total Accounts'}
                       </div>
                       <div className="text-sm font-bold text-[var(--color-ink)] num-tabular">
@@ -1322,7 +1322,7 @@ export const AdminCodePanelModal: React.FC = () => {
                       </div>
                     </div>
                     <div className="p-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
-                      <div className="text-[10px] text-[var(--color-muted)]">
+                      <div className="text-[11px] text-[var(--color-muted)]">
                         {isRTL ? 'مشتركون نشطون' : 'Active Paid'}
                       </div>
                       <div className="text-sm font-bold text-[var(--color-income)] num-tabular">
@@ -1330,7 +1330,7 @@ export const AdminCodePanelModal: React.FC = () => {
                       </div>
                     </div>
                     <div className="p-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
-                      <div className="text-[10px] text-[var(--color-muted)]">
+                      <div className="text-[11px] text-[var(--color-muted)]">
                         {isRTL ? 'أعمال Business' : 'Business PRO'}
                       </div>
                       <div className="text-sm font-bold text-amber-600 dark:text-amber-400 num-tabular">
@@ -1449,7 +1449,7 @@ export const AdminCodePanelModal: React.FC = () => {
                                 <div className="text-[11px] text-[var(--color-muted)] truncate mt-0.5" dir="ltr">
                                   {account.email || account.uid}
                                 </div>
-                                <div className="text-[10px] text-[var(--color-muted)] mt-1">
+                                <div className="text-[11px] text-[var(--color-muted)] mt-1">
                                   {isRTL ? 'الانتهاء: ' : 'Expires: '}
                                   <span className="font-semibold text-[var(--color-ink)]">
                                     {formatExpiry(account)}
@@ -1534,7 +1534,7 @@ export const AdminCodePanelModal: React.FC = () => {
                               >
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                   <div>
-                                    <label className="block text-[10px] font-semibold text-[var(--color-muted)] mb-1">
+                                    <label className="block text-[11px] font-semibold text-[var(--color-muted)] mb-1">
                                       {isRTL ? 'نوع الباقة' : 'Plan Tier'}
                                     </label>
                                     <select
@@ -1562,7 +1562,7 @@ export const AdminCodePanelModal: React.FC = () => {
 
                                   {editTier !== 'free' && (
                                     <div>
-                                      <label className="block text-[10px] font-semibold text-[var(--color-muted)] mb-1">
+                                      <label className="block text-[11px] font-semibold text-[var(--color-muted)] mb-1">
                                         {isRTL ? 'دورة الفوترة / المدة' : 'Billing Cycle'}
                                       </label>
                                       <select
@@ -1609,7 +1609,7 @@ export const AdminCodePanelModal: React.FC = () => {
 
                                     {editDurationMode === 'days' ? (
                                       <div>
-                                        <label className="block text-[10px] font-semibold text-[var(--color-muted)] mb-1">
+                                        <label className="block text-[11px] font-semibold text-[var(--color-muted)] mb-1">
                                           {isRTL
                                             ? 'أيام مخصصة (اختياري — اتركه فارغاً للافتراضي)'
                                             : 'Custom Days (optional — blank for default)'}
@@ -1628,7 +1628,7 @@ export const AdminCodePanelModal: React.FC = () => {
                                       </div>
                                     ) : (
                                       <div>
-                                        <label className="block text-[10px] font-semibold text-[var(--color-muted)] mb-1">
+                                        <label className="block text-[11px] font-semibold text-[var(--color-muted)] mb-1">
                                           {isRTL
                                             ? 'اختر تاريخ انتهاء الاشتراك'
                                             : 'Pick exact subscription expiry date'}
@@ -1681,7 +1681,7 @@ export const AdminCodePanelModal: React.FC = () => {
                   {/* Org Stats Summary */}
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="p-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
-                      <div className="text-[10px] text-[var(--color-muted)]">
+                      <div className="text-[11px] text-[var(--color-muted)]">
                         {isRTL ? 'إجمالي المؤسسات' : 'Total Orgs'}
                       </div>
                       <div className="text-sm font-bold text-[var(--color-ink)] num-tabular">
@@ -1689,7 +1689,7 @@ export const AdminCodePanelModal: React.FC = () => {
                       </div>
                     </div>
                     <div className="p-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
-                      <div className="text-[10px] text-[var(--color-muted)]">
+                      <div className="text-[11px] text-[var(--color-muted)]">
                         {isRTL ? 'نشطة Business' : 'Active Business'}
                       </div>
                       <div className="text-sm font-bold text-amber-600 dark:text-amber-400 num-tabular">
@@ -1697,7 +1697,7 @@ export const AdminCodePanelModal: React.FC = () => {
                       </div>
                     </div>
                     <div className="p-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
-                      <div className="text-[10px] text-[var(--color-muted)]">
+                      <div className="text-[11px] text-[var(--color-muted)]">
                         {isRTL ? 'منتهية / مجانية' : 'Expired / Free'}
                       </div>
                       <div className="text-sm font-bold text-[var(--color-muted)] num-tabular">
@@ -1812,7 +1812,7 @@ export const AdminCodePanelModal: React.FC = () => {
                                   {ownerEmail || org.ownerId} • {org.currency} • {org.seatLimit}{' '}
                                   {isRTL ? 'مقاعد' : 'seats'}
                                 </div>
-                                <div className="text-[10px] text-[var(--color-muted)] mt-1">
+                                <div className="text-[11px] text-[var(--color-muted)] mt-1">
                                   {isRTL ? 'الانتهاء: ' : 'Expires: '}
                                   <span className="font-semibold text-[var(--color-ink)]">
                                     {formatOrgExpiry(org)}
@@ -1885,7 +1885,7 @@ export const AdminCodePanelModal: React.FC = () => {
                               >
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                   <div>
-                                    <label className="block text-[10px] font-semibold text-[var(--color-muted)] mb-1">
+                                    <label className="block text-[11px] font-semibold text-[var(--color-muted)] mb-1">
                                       {isRTL ? 'باقة المؤسسة' : 'Organization Plan'}
                                     </label>
                                     <select
@@ -1910,7 +1910,7 @@ export const AdminCodePanelModal: React.FC = () => {
 
                                   {editOrgTier !== 'free' && (
                                     <div>
-                                      <label className="block text-[10px] font-semibold text-[var(--color-muted)] mb-1">
+                                      <label className="block text-[11px] font-semibold text-[var(--color-muted)] mb-1">
                                         {isRTL ? 'دورة الفوترة / المدة' : 'Billing Cycle'}
                                       </label>
                                       <select
@@ -2029,7 +2029,7 @@ export const AdminCodePanelModal: React.FC = () => {
                         : 'Admin panel access and direct subscription management for accounts & organizations are strictly locked to this verified account via Firebase Auth. Your PIN is stored exclusively as a salted cryptographic hash in adminConfig/security.'}
                     </p>
                     {pinUpdatedAtMs && (
-                      <p className="text-[10px] text-[var(--color-muted)]">
+                      <p className="text-[11px] text-[var(--color-muted)]">
                         {isRTL ? 'آخر تحديث للرمز السري: ' : 'Last PIN update: '}
                         <span className="font-semibold text-[var(--color-ink)]">
                           {new Date(pinUpdatedAtMs).toLocaleString(isRTL ? 'ar-EG' : 'en-US')}
@@ -2037,7 +2037,7 @@ export const AdminCodePanelModal: React.FC = () => {
                       </p>
                     )}
                     {pinSource === 'env' && (
-                      <p className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">
+                      <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
                         {isRTL
                           ? 'تستخدم حالياً رمز البيئة الافتراضي — يمكنك تغييره أدناه لحفظ رمز خاص بك مشفراً في السحابة.'
                           : 'Currently using server environment bootstrap passcode — change it below to store a cloud hashed PIN.'}

@@ -448,7 +448,7 @@ export const MoreMenu: React.FC = () => {
                   <div className="font-semibold text-[var(--color-ink)] flex items-center gap-2">
                     <span>{t('approvalsQueue')}</span>
                     {pendingApprovalsCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded bg-[var(--color-warning)]/20 text-[var(--color-warning-text)] text-[10px] font-bold num-tabular">
+                      <span className="px-1.5 py-0.5 rounded bg-[var(--color-warning)]/20 text-[var(--color-warning-text)] text-[11px] font-bold num-tabular">
                         {pendingApprovalsCount}
                       </span>
                     )}
@@ -1022,7 +1022,7 @@ export const MoreMenu: React.FC = () => {
                   <div className="font-semibold text-[var(--color-ink)] truncate">
                     {t('facebookPage')}
                   </div>
-                  <div className="text-[10px] text-[var(--color-muted)] truncate">
+                  <div className="text-[11px] text-[var(--color-muted)] truncate">
                     {isRTL ? 'الصفحة الرسمية على فيسبوك' : 'Official Facebook Page'}
                   </div>
                 </div>
@@ -1052,7 +1052,7 @@ export const MoreMenu: React.FC = () => {
                   <div className="font-semibold text-[var(--color-ink)] truncate">
                     {t('instagramPage')}
                   </div>
-                  <div className="text-[10px] text-[var(--color-muted)] truncate">
+                  <div className="text-[11px] text-[var(--color-muted)] truncate">
                     <bdi dir="ltr">@raseedi.app</bdi>
                   </div>
                 </div>
@@ -1079,7 +1079,7 @@ export const MoreMenu: React.FC = () => {
             <div className="font-title text-xs font-bold text-[var(--color-ink)]">
               {isRTL ? 'عن تطبيق رَصِيدِي' : 'About Raseedi'}
             </div>
-            <div className="text-[10px] text-[var(--color-muted)]">
+            <div className="text-[11px] text-[var(--color-muted)]">
               {isRTL ? 'الإدارة المالية للأفراد والشركات' : 'Personal & Business Finance'}
             </div>
           </div>

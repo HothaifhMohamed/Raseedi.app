@@ -378,7 +378,7 @@ export const OrgMigrationWizardModal: React.FC = () => {
                       {isRTL ? 'مورد/عميل' : 'parties'}
                     </div>
                     {extras.hasUnmigratedExtras && (
-                      <div className="text-[10px] text-[var(--color-gold-text)] mt-0.5 leading-snug">
+                      <div className="text-[11px] text-[var(--color-gold-text)] mt-0.5 leading-snug">
                         {formatUnmigratedOrgExtrasNotice(extras, isRTL)}
                       </div>
                     )}

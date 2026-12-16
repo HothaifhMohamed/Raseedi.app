@@ -317,7 +317,7 @@ export const ReportsModal: React.FC<ReportsModalProps> = ({ isOpen, onClose }) =
                 </div>
               </div>
               <div className="text-end">
-                <span className="text-[10px] text-[var(--color-accent)] print:text-black font-mono">
+                <span className="text-[11px] text-[var(--color-accent)] print:text-black font-mono">
                   {reportEntries.length} {isRTL ? 'بند مسجل' : 'entries'}
                 </span>
               </div>
@@ -412,7 +412,7 @@ export const ReportsModal: React.FC<ReportsModalProps> = ({ isOpen, onClose }) =
                         <div className="font-semibold text-[var(--color-ink)] print:text-black truncate">
                           {isRTL ? cat?.nameAr : cat?.nameEn || tx.notes}
                         </div>
-                        <div className="text-[10px] text-[var(--color-muted)] print:text-gray-500 truncate">
+                        <div className="text-[11px] text-[var(--color-muted)] print:text-gray-500 truncate">
                           {entry.date}
                           {entry.isDelta
                             ? isRTL
