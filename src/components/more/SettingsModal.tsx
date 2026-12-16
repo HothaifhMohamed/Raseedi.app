@@ -39,6 +39,7 @@ import { ConfirmationModal } from '../common/ConfirmationModal';
 import { hashPin } from '../../services/security';
 import { auth, resolveFirebaseUserEmail } from '../../services/firebase';
 import { canUserAccessAdminPanelUi } from '../../services/adminAuth';
+import type { AccountDeletionStatus } from '../../services/accountDeletion';
 import { getForceCloudSyncAvailability } from '../../services/workspaceSync';
 import {
   CURRENCIES,
@@ -139,6 +140,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     isCloudSyncing,
   });
   const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null);
+  const [deleteAccountStatus, setDeleteAccountStatus] =
+    useState<AccountDeletionStatus | null>(null);
   const [needsRecentReauth, setNeedsRecentReauth] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [showPinInput, setShowPinInput] = useState(false);
@@ -1376,22 +1379,60 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               disabled={isDeletingAccount}
               onClick={() => {
                 setDeleteAccountError(null);
+                setDeleteAccountStatus(null);
                 setNeedsRecentReauth(false);
                 setConfirmDeleteAccount(true);
               }}
               className="w-full py-2.5 px-3 bg-[var(--color-surface)] border border-[var(--color-expense)]/40 text-[var(--color-expense)] hover:bg-[var(--color-expense)]/10 font-semibold rounded-lg text-xs flex items-center justify-center gap-2 transition-colors min-h-[44px] disabled:opacity-50"
             >
-              <UserX className="w-4 h-4" />
+              {isDeletingAccount ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <UserX className="w-4 h-4" />
+              )}
               <span>
-                {isRTL ? 'حذف حسابي وبياناتي السحابية' : 'Delete my account and cloud data'}
+                {isDeletingAccount
+                  ? isRTL
+                    ? 'جاري حذف الحساب من الخادم...'
+                    : 'Deleting account from server...'
+                  : user?.isLoggedIn
+                  ? isRTL
+                    ? 'حذف حسابي وبياناتي السحابية'
+                    : 'Delete my account and cloud data'
+                  : isRTL
+                  ? 'مسح بيانات هذا الجهاز فقط'
+                  : 'Wipe this device data only'}
               </span>
             </button>
 
             {deleteAccountError && (
-              <div className="p-2.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-expense)]/40 space-y-2">
-                <p className="text-[11px] text-[var(--color-expense)] font-medium">
-                  {deleteAccountError}
-                </p>
+              <div
+                role="alert"
+                data-testid="account-deletion-error"
+                className="p-3 rounded-lg bg-[var(--color-surface)] border border-[var(--color-expense)]/40 space-y-2.5"
+              >
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-[var(--color-expense)] shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <p className="text-xs font-bold text-[var(--color-expense)]">
+                      {deleteAccountStatus === 'reauth_required'
+                        ? isRTL
+                          ? 'مطلوب إعادة تأكيد الهوية قبل حذف الحساب'
+                          : 'Re-authentication required before deletion'
+                        : deleteAccountStatus === 'blocked_org_ownership'
+                        ? isRTL
+                          ? 'يجب نقل ملكية المؤسسة قبل حذف الحساب'
+                          : 'Organization ownership transfer required'
+                        : isRTL
+                        ? 'لم يكتمل حذف الحساب — البيانات السحابية ما زالت محفوظة'
+                        : 'Account deletion incomplete — server data may still exist'}
+                    </p>
+                    <p className="text-[11px] text-[var(--color-ink)] leading-relaxed">
+                      {deleteAccountError}
+                    </p>
+                  </div>
+                </div>
+
                 {needsRecentReauth && (
                   <button
                     type="button"
@@ -1402,30 +1443,83 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       const reauthed = await reauthenticateGoogleAccount();
                       if (!reauthed) {
                         setIsDeletingAccount(false);
+                        setDeleteAccountStatus('reauth_required');
                         setDeleteAccountError(
                           isRTL
-                            ? 'تعذر تأكيد الهوية عبر جوجل. حاول مرة أخرى.'
-                            : 'Google re-authentication cancelled or failed.'
+                            ? 'لم يكتمل حذف الحساب — تعذر تأكيد الهوية عبر جوجل، وما زالت بياناتك السحابية محفوظة على الخادم. حاول مرة أخرى.'
+                            : 'Account deletion was not completed — Google re-authentication failed, and your server data remains intact. Please try again.'
                         );
                         return;
                       }
                       const retry = await deleteAccountAndData();
                       setIsDeletingAccount(false);
                       if (retry.ok) {
+                        setDeleteAccountStatus(null);
                         setNeedsRecentReauth(false);
                         onClose();
                       } else {
-                        setNeedsRecentReauth(retry.errorCode === 'RECENT_AUTH_REQUIRED');
+                        setDeleteAccountStatus(retry.status);
+                        setNeedsRecentReauth(
+                          retry.status === 'reauth_required' ||
+                            retry.errorCode === 'RECENT_AUTH_REQUIRED'
+                        );
                         setDeleteAccountError(
                           retry.errorMessage ||
-                            (isRTL ? 'تعذر حذف الحساب حالياً.' : 'Failed to delete account.')
+                            (isRTL
+                              ? 'لم يكتمل حذف الحساب على الخادم حالياً — قد تظل بياناتك محفوظة. أعد المحاولة لاحقاً.'
+                              : 'Server account deletion failed — your data may still exist on the server.')
                         );
                       }
                     }}
-                    className="w-full py-2 px-3 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-semibold min-h-[38px] disabled:opacity-50"
+                    className="w-full py-2 px-3 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-semibold min-h-[40px] disabled:opacity-50"
                   >
                     {isRTL ? 'تأكيد الهوية عبر جوجل ثم الحذف النهائي' : 'Re-verify with Google & Delete'}
                   </button>
+                )}
+
+                {deleteAccountStatus === 'failed_server_pending' && (
+                  <div className="space-y-2 pt-0.5">
+                    <button
+                      type="button"
+                      disabled={isDeletingAccount}
+                      onClick={async () => {
+                        setIsDeletingAccount(true);
+                        setDeleteAccountError(null);
+                        const retry = await deleteAccountAndData();
+                        setIsDeletingAccount(false);
+                        if (retry.ok) {
+                          setDeleteAccountStatus(null);
+                          setNeedsRecentReauth(false);
+                          onClose();
+                        } else {
+                          setDeleteAccountStatus(retry.status);
+                          setNeedsRecentReauth(
+                            retry.status === 'reauth_required' ||
+                              retry.errorCode === 'RECENT_AUTH_REQUIRED'
+                          );
+                          setDeleteAccountError(
+                            retry.errorMessage ||
+                              (isRTL
+                                ? 'لم يكتمل حذف الحساب على الخادم — قد تظل بياناتك محفوظة على الخادم.'
+                                : 'Account deletion did not complete on the server.')
+                          );
+                        }
+                      }}
+                      className="w-full py-2 px-3 rounded-lg bg-[var(--color-expense)] text-white text-xs font-semibold min-h-[40px] disabled:opacity-50"
+                    >
+                      {isRTL ? 'إعادة محاولة حذف الحساب من الخادم' : 'Retry Server Account Deletion'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDeletingAccount}
+                      onClick={() => setConfirmDeleteAll(true)}
+                      className="w-full py-2 px-3 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] text-[11px] font-semibold min-h-[38px] disabled:opacity-50"
+                    >
+                      {isRTL
+                        ? 'مسح بيانات هذا الجهاز فقط (لا يحذف الحساب السحابي)'
+                        : 'Wipe this device only (keeps cloud account)'}
+                    </button>
+                  </div>
                 )}
               </div>
             )}
@@ -1465,6 +1559,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         onConfirm={async () => {
           setIsDeletingAccount(true);
           setDeleteAccountError(null);
+          setDeleteAccountStatus(null);
           setNeedsRecentReauth(false);
           const res = await deleteAccountAndData();
           setIsDeletingAccount(false);
@@ -1472,10 +1567,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             setConfirmDeleteAccount(false);
             onClose();
           } else {
-            setNeedsRecentReauth(res.errorCode === 'RECENT_AUTH_REQUIRED');
+            setDeleteAccountStatus(res.status);
+            setNeedsRecentReauth(
+              res.status === 'reauth_required' || res.errorCode === 'RECENT_AUTH_REQUIRED'
+            );
             setDeleteAccountError(
               res.errorMessage ||
-                (isRTL ? 'تعذر حذف الحساب حالياً.' : 'Failed to delete account right now.')
+                (isRTL
+                  ? 'لم يكتمل حذف الحساب — قد تظل بياناتك السحابية محفوظة على الخادم. أعد المحاولة لاحقاً.'
+                  : 'Account deletion was not completed — your data may still exist on the server.')
             );
           }
         }}

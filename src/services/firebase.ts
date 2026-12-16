@@ -3674,84 +3674,53 @@ export async function deleteOrgOnServer(orgId: string, confirmName: string): Pro
   }
 }
 
-async function cleanupUserCloudDataBestEffort(uid: string): Promise<void> {
-  if (!uid) return;
-  try {
-    const metaRef = doc(db, 'users', uid, 'backup', 'meta');
-    let chunkCount = 0;
-    try {
-      const metaSnap = await getDoc(metaRef);
-      if (metaSnap.exists()) {
-        chunkCount = Math.max(0, Math.min(100, Number(metaSnap.data()?.chunkCount || 0)));
-      }
-    } catch {
-      // Ignore read errors (offline or missing permissions)
-    }
-
-    const deleteTasks: Promise<unknown>[] = [];
-    for (let i = 0; i < chunkCount; i++) {
-      deleteTasks.push(
-        deleteDoc(doc(db, 'users', uid, 'backupChunks', `chunk_${i}`)).catch(() => {})
-      );
-    }
-    deleteTasks.push(deleteDoc(metaRef).catch(() => {}));
-    deleteTasks.push(deleteDoc(doc(db, 'users', uid, 'backups', 'latest')).catch(() => {}));
-    await Promise.all(deleteTasks);
-
-    await deleteDoc(doc(db, 'users', uid)).catch(() => {});
-  } catch {
-    // Best-effort cleanup only; never block local deletion + signOut
-  }
-}
-
-export async function deleteAccountFromServer(): Promise<{ mode: 'server' | 'local_fallback' }> {
+export async function deleteAccountFromServer(): Promise<{
+  mode: 'server';
+  serverDeleted: true;
+}> {
   const currentUser = auth.currentUser;
   if (!currentUser) {
-    return { mode: 'local_fallback' };
+    const authErr = new Error('RECENT_AUTH_REQUIRED') as Error & { code?: string };
+    authErr.code = 'RECENT_AUTH_REQUIRED';
+    throw authErr;
   }
 
-  const uid = currentUser.uid;
-  const adminReady = await isCloudAdminReady();
-
-  if (adminReady) {
-    try {
-      const idToken = await getRequiredIdToken();
-      const response = await fetch('/api/delete-account', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-        },
-      });
-
-      if (response.ok) {
-        return { mode: 'server' };
-      }
-
-      const payload = (await response.json().catch(() => ({}))) as {
-        message?: string;
-        error?: string;
-      };
-      const serverErr = new Error(
-        payload.message || payload.error || 'DELETE_ACCOUNT_FAILED'
-      ) as Error & { code?: string };
-      serverErr.code = payload.error;
-
-      if (!shouldFallbackAccountDeleteError(serverErr)) {
-        throw serverErr;
-      }
-    } catch (err) {
-      if (!shouldFallbackAccountDeleteError(err)) {
-        throw err;
-      }
-      console.warn('Server account delete unavailable, falling back to local wipe + signOut:', err);
-    }
+  const adminReady = await isCloudAdminReady(true);
+  if (!adminReady) {
+    const unavailableErr = new Error('CLOUD_ADMIN_UNAVAILABLE') as Error & { code?: string };
+    unavailableErr.code = 'CLOUD_ADMIN_UNAVAILABLE';
+    throw unavailableErr;
   }
 
-  // Smart Local-first / Offline-first fallback:
-  // Best-effort client Firestore cleanup + clean Firebase signOut(auth)
-  await cleanupUserCloudDataBestEffort(uid);
-  await signOutGoogle().catch(() => {});
-  return { mode: 'local_fallback' };
+  const idToken = await getRequiredIdToken();
+  const response = await fetch('/api/delete-account', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+    },
+  });
+
+  const payload = (await response.json().catch(() => ({}))) as {
+    ok?: boolean;
+    message?: string;
+    error?: string;
+  };
+
+  if (response.ok && payload?.ok === true) {
+    return { mode: 'server', serverDeleted: true };
+  }
+
+  const fallbackCode =
+    response.status === 404 ? 'CLOUD_ADMIN_UNAVAILABLE' : 'DELETE_ACCOUNT_FAILED';
+  const serverErr = new Error(
+    payload.message || payload.error || fallbackCode
+  ) as Error & { code?: string };
+  serverErr.code = payload.error || fallbackCode;
+  if (shouldFallbackAccountDeleteError(serverErr)) {
+    // Defense in depth: policy forbids silent local fallback for server deletion
+    throw serverErr;
+  }
+  throw serverErr;
 }
 
 // ---------------------------------------------------------------------------

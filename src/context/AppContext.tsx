@@ -261,7 +261,10 @@ import {
   computeUserSubscriptionSummary,
   resolvePostGoogleSignInAction,
 } from '../services/subscriptionHelpers';
-import { extractAccountDeleteErrorCode, shouldFallbackAccountDeleteError } from '../services/accountDeletion';
+import {
+  AccountDeletionResult,
+  resolveAccountDeletionOutcome,
+} from '../services/accountDeletion';
 import {
   canUserAccessAdminPanelUi,
   isAuthorizedPrimaryAdminUser,
@@ -672,7 +675,7 @@ interface AppContextType {
   resolveCloudConflictOverwrite: () => Promise<boolean>;
   clearCloudConflict: () => void;
   reauthenticateGoogleAccount: () => Promise<boolean>;
-  deleteAccountAndData: () => Promise<{ ok: boolean; errorCode?: string; errorMessage?: string }>;
+  deleteAccountAndData: () => Promise<AccountDeletionResult>;
 
   // Backup Pre-Restore Snapshot Safety
   preRestoreSnapshotDate: number | null;
@@ -5495,24 +5498,64 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, []);
 
   const deleteAccountAndData = useCallback(
-    async (): Promise<{ ok: boolean; errorCode?: string; errorMessage?: string }> => {
+    async (): Promise<AccountDeletionResult> => {
       const deletedUid =
         auth.currentUser?.uid || latestPersonalRef.current.user?.id || null;
+      const hadCloudAccount = Boolean(
+        auth.currentUser || latestPersonalRef.current.user?.isLoggedIn
+      );
+      const isAr = latestPersonalRef.current.settings?.language !== 'en';
+      const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+      let confirmedServerDeleted = false;
+
       try {
-        if (auth.currentUser) {
-          try {
-            await deleteAccountFromServer();
-          } catch (err) {
-            if (!shouldFallbackAccountDeleteError(err)) {
-              const errorCode = extractAccountDeleteErrorCode(err) || undefined;
-              const msg = err instanceof Error ? err.message : 'Account deletion failed';
-              setCloudSyncError(msg);
-              return { ok: false, errorCode, errorMessage: msg };
-            }
-            console.warn('Account delete fallback triggered:', err);
+        if (hadCloudAccount) {
+          if (!auth.currentUser) {
+            const reauthErr = Object.assign(new Error('RECENT_AUTH_REQUIRED'), {
+              code: 'RECENT_AUTH_REQUIRED',
+            });
+            const outcome = resolveAccountDeletionOutcome({
+              hadCloudAccount: true,
+              localCleared: false,
+              error: reauthErr,
+              isRTL: isAr,
+              isOnline,
+            });
+            setCloudSyncError(outcome.errorMessage || null);
+            return outcome;
           }
+
+          let serverResponse: { mode: 'server'; serverDeleted: true };
+          try {
+            serverResponse = await deleteAccountFromServer();
+          } catch (err) {
+            const outcome = resolveAccountDeletionOutcome({
+              hadCloudAccount: true,
+              localCleared: false,
+              error: err,
+              isRTL: isAr,
+              isOnline,
+            });
+            setCloudSyncError(outcome.errorMessage || null);
+            return outcome;
+          }
+
+          if (!serverResponse?.serverDeleted) {
+            const outcome = resolveAccountDeletionOutcome({
+              hadCloudAccount: true,
+              serverResponse,
+              localCleared: false,
+              isRTL: isAr,
+              isOnline,
+            });
+            setCloudSyncError(outcome.errorMessage || null);
+            return outcome;
+          }
+
+          confirmedServerDeleted = true;
           await signOutGoogle().catch(() => {});
         }
+
         await clearLocalAppStorageAndDb();
         removeCreditsStateFromStorage(deletedUid);
         const resetCredits = createInitialCreditsState(Date.now());
@@ -5560,11 +5603,36 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setIsGuestMode(false);
         setHasUnsyncedLocalChanges(false);
         setHasCompletedOnboarding(false);
-        return { ok: true };
+        return resolveAccountDeletionOutcome({
+          hadCloudAccount,
+          serverResponse: confirmedServerDeleted
+            ? { mode: 'server', serverDeleted: true }
+            : undefined,
+          localCleared: true,
+          isRTL: isAr,
+          isOnline,
+        });
       } catch (err) {
-        // Even on unexpected local error, still reset session cleanly
+        if (hadCloudAccount && !confirmedServerDeleted) {
+          const outcome = resolveAccountDeletionOutcome({
+            hadCloudAccount: true,
+            localCleared: false,
+            error: err,
+            isRTL: isAr,
+            isOnline,
+          });
+          setCloudSyncError(outcome.errorMessage || null);
+          return outcome;
+        }
+        // Only reset local session when there was no cloud account OR server deletion already succeeded
         await signOutGoogle().catch(() => {});
-        await clearLocalAppStorageAndDb().catch(() => {});
+        let localClearedInCatch = false;
+        try {
+          await clearLocalAppStorageAndDb();
+          localClearedInCatch = true;
+        } catch {
+          localClearedInCatch = false;
+        }
         removeCreditsStateFromStorage(deletedUid);
         const resetCredits = createInitialCreditsState(Date.now());
         latestCreditsStateRef.current = resetCredits;
@@ -5573,7 +5641,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setVerifiedPro(null);
         setCloudSyncStatus('idle');
         setCloudSyncError(null);
-        return { ok: true };
+        return resolveAccountDeletionOutcome({
+          hadCloudAccount,
+          serverResponse: confirmedServerDeleted
+            ? { mode: 'server', serverDeleted: true }
+            : undefined,
+          localCleared: localClearedInCatch,
+          isRTL: isAr,
+          isOnline,
+        });
       }
     },
     []
