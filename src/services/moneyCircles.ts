@@ -185,10 +185,11 @@ export function toggleMoneyCircleMonthPaidState(
   if (storedTxId) {
     txToReverse = transactions.find((t) => t.id === storedTxId && !t.deletedAt);
   } else if (target.walletId) {
-    // Legacy compatibility for circles paid prior to paidMonthTxIds tracking
+    // Legacy compatibility for circles paid prior to paidMonthTxIds tracking:
+    // reliably match and reverse only when there is a single unambiguous candidate.
     const arNote = formatMoneyCircleInstallmentNotes(target.name, monthNumber, 'ar');
     const enNote = formatMoneyCircleInstallmentNotes(target.name, monthNumber, 'en');
-    txToReverse = transactions.find(
+    const legacyMatches = transactions.filter(
       (t) =>
         !t.deletedAt &&
         t.id.startsWith('tx-mc-') &&
@@ -198,6 +199,9 @@ export function toggleMoneyCircleMonthPaidState(
         t.currency === target.currency &&
         (t.notes === arNote || t.notes === enNote)
     );
+    if (legacyMatches.length === 1) {
+      txToReverse = legacyMatches[0];
+    }
   }
 
   const nextCircles = moneyCircles.map((c) => {

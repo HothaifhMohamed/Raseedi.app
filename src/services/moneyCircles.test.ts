@@ -178,6 +178,97 @@ test('toggleMoneyCircleMonthPaidState reverses cross-currency installments and a
   assert.equal(normalUnpay.transactions.length, 0);
 });
 
+test('toggleMoneyCircleMonthPaidState handles legacy paid months without paidMonthTxIds gracefully (no phantom reversal, unambiguous match only)', () => {
+  // Case A: Legacy paid month with no paidMonthTxIds and no matching tx (e.g., paid without wallet sync)
+  const walletA = makeWallet({ balance: 5000, balanceMinor: 500000 });
+  const legacyNoTxCircle = makeCircle({ paidMonths: ['1'] }); // no paidMonthTxIds
+  const noTxUnpay = toggleMoneyCircleMonthPaidState({
+    circleId: legacyNoTxCircle.id,
+    monthNumber: 1,
+    logWalletTx: true,
+    moneyCircles: [legacyNoTxCircle],
+    transactions: [],
+    wallets: [walletA],
+    categories: TEST_CATEGORIES,
+    nowMs: 1700000020000,
+  });
+
+  assert.equal(noTxUnpay.found, true);
+  assert.deepEqual(noTxUnpay.moneyCircles[0].paidMonths, []);
+  assert.equal(noTxUnpay.deletedTxId, null);
+  assert.equal(noTxUnpay.wallets[0].balance, 5000);
+  assert.equal(noTxUnpay.transactions.length, 0);
+
+  // Case B: Legacy paid month with no paidMonthTxIds and ONE unambiguous legacy tx -> reverses tx, restores balance, re-pay charges once
+  const legacyTxId = 'tx-mc-legacy-1';
+  const legacyTx = {
+    id: legacyTxId,
+    type: 'expense' as const,
+    amount: 1000,
+    currency: 'EGP',
+    date: '2026-11-01',
+    time: '12:00',
+    categoryId: 'cat-bills',
+    walletId: 'w-main',
+    workspaceId: 'personal',
+    deletedAt: null,
+    notes: 'قسط جمعية "جمعية العائلة" (الشهر 1)',
+    priority: 'essential' as const,
+    doesNotAffectBalance: false,
+    createdAt: 1690000000000,
+    updatedAt: 1690000000000,
+  };
+  const walletB = makeWallet({ balance: 4000, balanceMinor: 400000 });
+  const legacySingleMatchUnpay = toggleMoneyCircleMonthPaidState({
+    circleId: legacyNoTxCircle.id,
+    monthNumber: 1,
+    logWalletTx: true,
+    moneyCircles: [legacyNoTxCircle],
+    transactions: [legacyTx],
+    wallets: [walletB],
+    categories: TEST_CATEGORIES,
+    nowMs: 1700000021000,
+  });
+
+  assert.equal(legacySingleMatchUnpay.deletedTxId, legacyTxId);
+  assert.deepEqual(legacySingleMatchUnpay.moneyCircles[0].paidMonths, []);
+  assert.equal(legacySingleMatchUnpay.transactions.length, 0);
+  assert.equal(legacySingleMatchUnpay.wallets[0].balance, 5000);
+
+  const repayAfterLegacy = toggleMoneyCircleMonthPaidState({
+    circleId: legacyNoTxCircle.id,
+    monthNumber: 1,
+    logWalletTx: true,
+    moneyCircles: legacySingleMatchUnpay.moneyCircles,
+    transactions: legacySingleMatchUnpay.transactions,
+    wallets: legacySingleMatchUnpay.wallets,
+    categories: TEST_CATEGORIES,
+    nowMs: 1700000022000,
+  });
+
+  assert.ok(repayAfterLegacy.createdTx);
+  assert.equal(repayAfterLegacy.wallets[0].balance, 4000);
+  assert.ok(repayAfterLegacy.moneyCircles[0].paidMonthTxIds?.['1']);
+
+  // Case C: Legacy paid month with ambiguous duplicate matches -> does not guess or delete either tx
+  const legacyDupTx = { ...legacyTx, id: 'tx-mc-legacy-2' };
+  const ambiguousUnpay = toggleMoneyCircleMonthPaidState({
+    circleId: legacyNoTxCircle.id,
+    monthNumber: 1,
+    logWalletTx: true,
+    moneyCircles: [legacyNoTxCircle],
+    transactions: [legacyTx, legacyDupTx],
+    wallets: [makeWallet({ balance: 3000, balanceMinor: 300000 })],
+    categories: TEST_CATEGORIES,
+    nowMs: 1700000023000,
+  });
+
+  assert.deepEqual(ambiguousUnpay.moneyCircles[0].paidMonths, []);
+  assert.equal(ambiguousUnpay.deletedTxId, null);
+  assert.equal(ambiguousUnpay.transactions.length, 2);
+  assert.equal(ambiguousUnpay.wallets[0].balance, 3000);
+});
+
 test('AppContext toggleMoneyCircleMonthPaid delegates to toggleMoneyCircleMonthPaidState and syncs deletes', () => {
   const appCtx = readFileSync('src/context/AppContext.tsx', 'utf8');
   assert.ok(appCtx.includes('toggleMoneyCircleMonthPaidState'));
