@@ -1,5 +1,17 @@
-import { AppDatabaseData } from './db';
-import { OrgWorkspaceData, Transaction, Wallet } from '../types';
+import { AppDatabaseData, mergeSettingsWithDefaults } from './db';
+import {
+  AppSettings,
+  Budget,
+  Category,
+  Debt,
+  MoneyCircle,
+  OrgWorkspaceData,
+  SavingsGoal,
+  Template,
+  Transaction,
+  UserAccount,
+  Wallet,
+} from '../types';
 import {
   isFirestoreMissingIndexError,
   mergeTransactionsById,
@@ -8,14 +20,18 @@ import {
 import {
   mergeSettingsPreservingTheme,
   readStoredThemePreference,
+  tagTransactionsWithWorkspace,
+  tagWalletsWithWorkspace,
 } from './workspaceSync';
 import {
   filterDeletedOrgWorkspaces,
   loadDeletedOrgIds,
   resolveSafeActiveWorkspace,
 } from './workspaceCleanup';
+import { sortWalletsByOrder } from './walletOrder';
 
 const PENDING_WALLET_MUTATIONS_KEY = 'raseedi_pending_wallet_mutations_v1';
+const LOCAL_RESTORE_MARKER_KEY = 'raseedi_local_restore_marker_v1';
 
 export interface PendingWalletMutations {
   mutatedIds: string[];
@@ -96,6 +112,163 @@ export function clearPendingWalletMutations(snapshot?: PendingWalletMutations): 
 
 export function clearAllPendingWalletMutations(): void {
   savePendingWalletMutations({ mutatedIds: [], deletedIds: [] });
+}
+
+export interface LocalRestoreMarkerRecord {
+  uid?: string | null;
+  restoredAtMs: number;
+}
+
+export function loadLocalRestoreMarkerSync(uid?: string | null): number {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+    return 0;
+  }
+  try {
+    const raw = localStorage.getItem(LOCAL_RESTORE_MARKER_KEY);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw) as Partial<LocalRestoreMarkerRecord> | null;
+    const restoredAtMs = Number(parsed?.restoredAtMs || 0);
+    if (!Number.isFinite(restoredAtMs) || restoredAtMs <= 0) return 0;
+    const markerUid = typeof parsed?.uid === 'string' && parsed.uid ? parsed.uid : null;
+    const targetUid = typeof uid === 'string' && uid ? uid : null;
+    if (markerUid && targetUid && markerUid !== targetUid) {
+      return 0;
+    }
+    return restoredAtMs;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveLocalRestoreMarkerSync(restoredAtMs: number, uid?: string | null): void {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+  try {
+    const safeTs = Number(restoredAtMs);
+    if (!Number.isFinite(safeTs) || safeTs <= 0) {
+      localStorage.removeItem(LOCAL_RESTORE_MARKER_KEY);
+      return;
+    }
+    localStorage.setItem(
+      LOCAL_RESTORE_MARKER_KEY,
+      JSON.stringify({
+        uid: typeof uid === 'string' && uid ? uid : null,
+        restoredAtMs: Math.floor(safeTs),
+      })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function clearLocalRestoreMarkerSync(
+  syncedCloudUpdatedAtMs?: number,
+  uid?: string | null
+): void {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+  try {
+    if (syncedCloudUpdatedAtMs === undefined) {
+      localStorage.removeItem(LOCAL_RESTORE_MARKER_KEY);
+      return;
+    }
+    const current = loadLocalRestoreMarkerSync(uid);
+    if (current > 0 && syncedCloudUpdatedAtMs >= current) {
+      localStorage.removeItem(LOCAL_RESTORE_MARKER_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function isLocalRestoreNewerThanCloud(params: {
+  localRestoreAtMs?: number | null;
+  cloudUpdatedAtMs?: number | null;
+}): boolean {
+  const localTs = Number(params.localRestoreAtMs || 0);
+  if (!Number.isFinite(localTs) || localTs <= 0) return false;
+  const cloudTs = Number(params.cloudUpdatedAtMs || 0);
+  return localTs > (Number.isFinite(cloudTs) && cloudTs > 0 ? cloudTs : 0);
+}
+
+export interface BuildRestoredPersonalBackupInput {
+  parsed: {
+    transactions?: Transaction[];
+    wallets?: Wallet[];
+    categories?: Category[];
+    budgets?: Budget[];
+    debts?: Debt[];
+    goals?: SavingsGoal[];
+    templates?: Template[];
+    moneyCircles?: MoneyCircle[];
+    settings?: Partial<AppSettings>;
+  };
+  fallbackCategories: Category[];
+  fallbackSettings: AppSettings;
+  currentUser: UserAccount | null;
+  restoredAtMs?: number;
+}
+
+/**
+ * Builds an authoritative personal database snapshot from a validated JSON backup,
+ * stamping wallets and settings with the restore timestamp so subsequent syncs and
+ * startup merges preserve exact restored balances and records.
+ */
+export function buildRestoredPersonalDatabaseState(
+  input: BuildRestoredPersonalBackupInput
+): AppDatabaseData {
+  const restoredAtMs =
+    typeof input.restoredAtMs === 'number' &&
+    Number.isFinite(input.restoredAtMs) &&
+    input.restoredAtMs > 0
+      ? Math.floor(input.restoredAtMs)
+      : Date.now();
+
+  const rawTxs = Array.isArray(input.parsed.transactions) ? input.parsed.transactions : [];
+  const taggedTransactions = sortTransactionsDescending(
+    tagTransactionsWithWorkspace(rawTxs, 'personal')
+  );
+
+  const rawWallets = Array.isArray(input.parsed.wallets) ? input.parsed.wallets : [];
+  const restoredWallets = sortWalletsByOrder(
+    tagWalletsWithWorkspace(rawWallets, 'personal').map((w) => ({
+      ...w,
+      updatedAt: Math.max(Number(w.updatedAt || 0), restoredAtMs),
+    }))
+  );
+
+  const baseSettings = mergeSettingsWithDefaults(input.parsed.settings || input.fallbackSettings);
+  const restoredSettings: AppSettings = {
+    ...baseSettings,
+    lastLocalRestoreAtMs: restoredAtMs,
+    lastKnownCloudUpdatedAtMs: undefined,
+  };
+
+  return {
+    transactions: taggedTransactions,
+    wallets: restoredWallets,
+    categories: Array.isArray(input.parsed.categories)
+      ? input.parsed.categories
+      : input.fallbackCategories,
+    budgets: Array.isArray(input.parsed.budgets) ? input.parsed.budgets : [],
+    debts: Array.isArray(input.parsed.debts) ? input.parsed.debts : [],
+    goals: Array.isArray(input.parsed.goals) ? input.parsed.goals : [],
+    templates: Array.isArray(input.parsed.templates) ? input.parsed.templates : [],
+    moneyCircles: Array.isArray(input.parsed.moneyCircles) ? input.parsed.moneyCircles : [],
+    settings: restoredSettings,
+    user: input.currentUser || null,
+    hasCompletedOnboarding: true,
+  };
+}
+
+/**
+ * Selects the explicit override snapshot (e.g. a freshly restored JSON payload) when provided
+ * instead of falling back to an older React ref snapshot; normal syncs without an override
+ * continue reading `refSnapshot` unchanged.
+ */
+export function resolvePersonalSyncSnapshot<T extends AppDatabaseData>(
+  refSnapshot: T,
+  explicitSnapshot?: T | null
+): T {
+  return explicitSnapshot ?? refSnapshot;
 }
 
 export interface ReconcileWalletsStateInput {
@@ -183,6 +356,7 @@ export interface CloudStartupCheckInput {
   hasCloudBackup: boolean;
   cloudUpdatedAtMs: number;
   localLastKnownCloudUpdatedAtMs?: number;
+  localRestoreAtMs?: number;
 }
 
 /**
@@ -190,9 +364,22 @@ export interface CloudStartupCheckInput {
  * Restores/merges from Cloud Firestore whenever a cloud backup exists AND either:
  * - local transactions are empty (e.g. fresh cache / cleared localStorage), OR
  * - cloud snapshot is strictly newer than the last known synced timestamp on this device.
+ * Exception: when a local JSON backup restore is strictly newer than the cloud snapshot
+ * (`localRestoreAtMs > cloudUpdatedAtMs`) and local data exists, never let stale cloud overwrite it.
  */
 export function shouldRestoreCloudOnStartup(input: CloudStartupCheckInput): boolean {
   if (!input.hasCloudBackup) return false;
+  const hasRestoredLocalState =
+    input.localTransactionsCount > 0 || Number(input.localWalletsCount || 0) > 0;
+  if (
+    hasRestoredLocalState &&
+    isLocalRestoreNewerThanCloud({
+      localRestoreAtMs: input.localRestoreAtMs,
+      cloudUpdatedAtMs: input.cloudUpdatedAtMs,
+    })
+  ) {
+    return false;
+  }
   if (input.localTransactionsCount === 0) return true;
   const localSyncedAt = Number(input.localLastKnownCloudUpdatedAtMs || 0);
   return input.cloudUpdatedAtMs > localSyncedAt;
@@ -230,6 +417,7 @@ export interface MergeCloudAndLocalInput {
   pendingMutatedWalletIds?: Iterable<string>;
   pendingDeletedWalletIds?: Iterable<string>;
   cloudUpdatedAtMs?: number;
+  localRestoreAtMs?: number;
 }
 
 export function mergeCloudAndLocalState(params: MergeCloudAndLocalInput): Omit<AppDatabaseData, 'user'> & {
@@ -244,9 +432,67 @@ export function mergeCloudAndLocalState(params: MergeCloudAndLocalInput): Omit<A
     pendingMutatedWalletIds,
     pendingDeletedWalletIds,
     cloudUpdatedAtMs = 0,
+    localRestoreAtMs,
   } = params;
   const effectiveDeletedIds =
     deletedOrgIds !== undefined ? Array.from(deletedOrgIds) : loadDeletedOrgIds();
+
+  const effectiveLocalRestoreAtMs = Math.max(
+    Number(localRestoreAtMs || 0),
+    Number(localData.settings?.lastLocalRestoreAtMs || 0)
+  );
+  const cloudTxs = Array.isArray(cloudData.transactions) ? cloudData.transactions : [];
+  const localTxs = Array.isArray(localData.transactions) ? localData.transactions : [];
+  const cloudWallets = Array.isArray(cloudData.wallets) ? cloudData.wallets : [];
+  const localWallets = Array.isArray(localData.wallets) ? localData.wallets : [];
+  const localCategories = Array.isArray(localData.categories) ? localData.categories : [];
+
+  const mergedOrgWorkspaces = filterDeletedOrgWorkspaces(
+    {
+      ...(localData.orgWorkspaces || {}),
+      ...(cloudData.orgWorkspaces || {}),
+    },
+    effectiveDeletedIds
+  );
+
+  // If a JSON restore happened locally more recently than the cloud backup timestamp,
+  // startup merge MUST honor the just-restored snapshot (especially wallet balances)
+  // rather than reverting to stale cloud data.
+  if (
+    isLocalRestoreNewerThanCloud({
+      localRestoreAtMs: effectiveLocalRestoreAtMs,
+      cloudUpdatedAtMs,
+    }) &&
+    (localTxs.length > 0 || localWallets.length > 0)
+  ) {
+    const localSettingsWithTheme = mergeSettingsPreservingTheme(
+      localData.settings,
+      null,
+      false,
+      readStoredThemePreference()
+    ).settings;
+    return {
+      transactions: sortTransactionsDescending(localTxs),
+      wallets: localWallets,
+      categories: localCategories,
+      budgets: localData.budgets || [],
+      debts: localData.debts || [],
+      goals: localData.goals || [],
+      templates: localData.templates || [],
+      moneyCircles: localData.moneyCircles || [],
+      orgWorkspaces: mergedOrgWorkspaces,
+      activeWorkspace: resolveSafeActiveWorkspace(
+        localData.activeWorkspace || cloudData.activeWorkspace,
+        effectiveDeletedIds
+      ),
+      settings: {
+        ...localSettingsWithTheme,
+        lastLocalRestoreAtMs: effectiveLocalRestoreAtMs,
+      },
+      hasCompletedOnboarding: Boolean(localData.hasCompletedOnboarding ?? true),
+    };
+  }
+
   const storedPendingWallets = loadPendingWalletMutations();
   const effectiveMutatedWalletIds =
     pendingMutatedWalletIds !== undefined
@@ -257,15 +503,10 @@ export function mergeCloudAndLocalState(params: MergeCloudAndLocalInput): Omit<A
       ? Array.from(pendingDeletedWalletIds)
       : storedPendingWallets.deletedIds;
 
-  const cloudTxs = Array.isArray(cloudData.transactions) ? cloudData.transactions : [];
-  const localTxs = Array.isArray(localData.transactions) ? localData.transactions : [];
-
   const mergedTransactions: Transaction[] = preferCloud
     ? mergeTransactionsById(cloudTxs, localTxs)
     : mergeTransactionsById(localTxs, cloudTxs);
 
-  const cloudWallets = Array.isArray(cloudData.wallets) ? cloudData.wallets : [];
-  const localWallets = Array.isArray(localData.wallets) ? localData.wallets : [];
   const mergedWallets =
     effectiveMutatedWalletIds.length > 0 || effectiveDeletedWalletIds.length > 0 || !preferCloud
       ? reconcileWalletsState({
@@ -279,28 +520,29 @@ export function mergeCloudAndLocalState(params: MergeCloudAndLocalInput): Omit<A
       : mergeArrayById(cloudWallets, localWallets);
 
   const cloudCategories = Array.isArray(cloudData.categories) ? cloudData.categories : [];
-  const localCategories = Array.isArray(localData.categories) ? localData.categories : [];
   const mergedCategories = preferCloud
     ? mergeArrayById(cloudCategories, localCategories)
     : mergeArrayById(localCategories, cloudCategories);
-
-  const mergedOrgWorkspaces = filterDeletedOrgWorkspaces(
-    {
-      ...(localData.orgWorkspaces || {}),
-      ...(cloudData.orgWorkspaces || {}),
-    },
-    effectiveDeletedIds
-  );
 
   return {
     transactions: sortTransactionsDescending(mergedTransactions),
     wallets: mergedWallets,
     categories: mergedCategories,
-    budgets: mergeArrayById(cloudData.budgets || [], localData.budgets || []),
-    debts: mergeArrayById(cloudData.debts || [], localData.debts || []),
-    goals: mergeArrayById(cloudData.goals || [], localData.goals || []),
-    templates: mergeArrayById(cloudData.templates || [], localData.templates || []),
-    moneyCircles: mergeArrayById(cloudData.moneyCircles || [], localData.moneyCircles || []),
+    budgets: preferCloud
+      ? mergeArrayById(cloudData.budgets || [], localData.budgets || [])
+      : mergeArrayById(localData.budgets || [], cloudData.budgets || []),
+    debts: preferCloud
+      ? mergeArrayById(cloudData.debts || [], localData.debts || [])
+      : mergeArrayById(localData.debts || [], cloudData.debts || []),
+    goals: preferCloud
+      ? mergeArrayById(cloudData.goals || [], localData.goals || [])
+      : mergeArrayById(localData.goals || [], cloudData.goals || []),
+    templates: preferCloud
+      ? mergeArrayById(cloudData.templates || [], localData.templates || [])
+      : mergeArrayById(localData.templates || [], cloudData.templates || []),
+    moneyCircles: preferCloud
+      ? mergeArrayById(cloudData.moneyCircles || [], localData.moneyCircles || [])
+      : mergeArrayById(localData.moneyCircles || [], cloudData.moneyCircles || []),
     orgWorkspaces: mergedOrgWorkspaces,
     activeWorkspace: resolveSafeActiveWorkspace(
       cloudData.activeWorkspace || localData.activeWorkspace,

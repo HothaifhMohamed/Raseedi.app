@@ -24,11 +24,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ConfirmationModal } from '../common/ConfirmationModal';
-import {
-  mergeSettingsWithDefaults,
-  persistData,
-  validateBackupSchema,
-} from '../../services/db';
+import { validateBackupSchema } from '../../services/db';
 import {
   encryptBackupJson,
   decryptBackupJson,
@@ -55,8 +51,8 @@ import { formatLocalDate } from '../../services/calculations';
 import {
   getForceCloudSyncAvailability,
   tagTransactionsWithWorkspace,
-  tagWalletsWithWorkspace,
 } from '../../services/workspaceSync';
+import { buildRestoredPersonalDatabaseState } from '../../services/safeRecovery';
 import { sanitizeMerchantRules } from '../../services/merchantRules';
 import {
   isManualBackupHistoryEntry,
@@ -100,6 +96,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
     preRestoreSnapshotDate,
     createPreRestoreSnapshot,
     revertPreRestoreSnapshot,
+    applyRestoredPersonalBackup,
     signInWithGoogleAccount,
     setIsLogoutModalOpen,
     syncToCloudNow,
@@ -486,19 +483,17 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
       await yieldToMainThread();
       await createPreRestoreSnapshot();
 
-      await persistData({
-        transactions: taggedTransactions,
-        wallets: tagWalletsWithWorkspace(parsed.wallets || [], 'personal'),
-        categories: parsed.categories || categories,
-        budgets: parsed.budgets || [],
-        debts: parsed.debts || [],
-        goals: parsed.goals || [],
-        templates: parsed.templates || [],
-        moneyCircles: parsed.moneyCircles || [],
-        settings: mergeSettingsWithDefaults(parsed.settings || settings),
-        user: user || null,
-        hasCompletedOnboarding: true,
+      const restoredPayload = buildRestoredPersonalDatabaseState({
+        parsed: {
+          ...parsed,
+          transactions: taggedTransactions,
+        },
+        fallbackCategories: categories,
+        fallbackSettings: settings,
+        currentUser: user || null,
       });
+
+      await applyRestoredPersonalBackup(restoredPayload);
 
       setImportProgress(
         buildImportProgressState({
@@ -520,18 +515,24 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
             hasCloudSync: true,
           })
         );
-        const cloudRes = await syncWorkspaceBackupNow('personal', taggedTransactions, {
-          onProgress: (processed, total) => {
-            setImportProgress(
-              buildImportProgressState({
-                stage: 'syncing_cloud',
-                processed,
-                total: Math.max(1, total),
-                hasCloudSync: true,
-              })
-            );
-          },
-        });
+        const cloudRes = await syncWorkspaceBackupNow(
+          'personal',
+          restoredPayload.transactions,
+          {
+            overridePersonalData: restoredPayload,
+            isJsonRestore: true,
+            onProgress: (processed, total) => {
+              setImportProgress(
+                buildImportProgressState({
+                  stage: 'syncing_cloud',
+                  processed,
+                  total: Math.max(1, total),
+                  hasCloudSync: true,
+                })
+              );
+            },
+          }
+        );
         cloudSynced = cloudRes.ok;
       }
 

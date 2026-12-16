@@ -204,13 +204,19 @@ import {
 import { isFirestoreMissingIndexError } from '../services/orgTransactionQuery';
 import {
   clearAllPendingWalletMutations,
+  clearLocalRestoreMarkerSync,
   clearPendingWalletMutations,
   formatFirestoreErrorForDisplay,
+  isLocalRestoreNewerThanCloud,
+  loadLocalRestoreMarkerSync,
   loadPendingWalletMutations,
   markWalletLocallyDeleted,
   markWalletLocallyMutated,
   mergeCloudAndLocalState,
   reconcileWalletsState,
+  resolvePersonalSyncSnapshot,
+  saveLocalRestoreMarkerSync,
+  savePendingWalletMutations,
   shouldRestoreCloudOnStartup,
 } from '../services/safeRecovery';
 import {
@@ -654,7 +660,8 @@ interface AppContextType {
     username?: string;
     error?: string;
   }>;
-  syncToCloudNow: (forceOverwrite?: boolean) => Promise<boolean>;
+  syncToCloudNow: (forceOverwrite?: boolean, explicitData?: AppDatabaseData) => Promise<boolean>;
+  applyRestoredPersonalBackup: (restoredData: AppDatabaseData) => Promise<void>;
   restoreFromCloudNow: () => Promise<boolean>;
   emergencyCloudRecovery: () => Promise<{
     ok: boolean;
@@ -711,6 +718,8 @@ interface AppContextType {
     extraTransactions?: Transaction[],
     options?: {
       onProgress?: (processed: number, total: number) => void;
+      overridePersonalData?: AppDatabaseData;
+      isJsonRestore?: boolean;
     }
   ) => Promise<{ ok: boolean; error?: string }>;
   backgroundImportSync: BackgroundImportSyncState;
@@ -2360,9 +2369,95 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       };
     });
     setHasCompletedOnboarding(restoredData.hasCompletedOnboarding);
-    await persistData({ ...restoredData, user: latestPersonalRef.current.user });
+    const nextSnapshot: AppDatabaseData = {
+      ...restoredData,
+      user: latestPersonalRef.current.user,
+    };
+    latestPersonalRef.current = nextSnapshot;
+    await persistData(nextSnapshot);
     return true;
   }, []);
+
+  const applyRestoredPersonalBackup = useCallback(
+    async (restoredData: AppDatabaseData): Promise<void> => {
+      const prevSnap = latestPersonalRef.current;
+      const prevWallets = prevSnap.wallets || [];
+      const prevTxs = prevSnap.transactions || [];
+      const restoredAtMs =
+        Number(restoredData.settings?.lastLocalRestoreAtMs || 0) || Date.now();
+      const restoredWalletIds = new Set((restoredData.wallets || []).map((w) => w.id));
+      const removedWalletIds = prevWallets
+        .map((w) => w.id)
+        .filter((id) => Boolean(id) && !restoredWalletIds.has(id));
+      const restoredTxIds = new Set(
+        (restoredData.transactions || []).filter((t) => Boolean(t?.id)).map((t) => t.id)
+      );
+
+      // Update latestPersonalRef synchronously BEFORE any cloud sync reads it
+      latestPersonalRef.current = restoredData;
+      skipNextAutoSyncRef.current = true;
+      workspaceSyncEpochRef.current += 1;
+      isTruncatedCacheActiveRef.current = false;
+      setTruncatedCachePrompt(null);
+
+      pendingLocalTxIdsRef.current.clear();
+      for (const tx of restoredData.transactions || []) {
+        if (tx?.id) pendingLocalTxIdsRef.current.add(tx.id);
+      }
+      locallyDeletedTxIdsRef.current.clear();
+      for (const oldTx of prevTxs) {
+        if (
+          oldTx?.id &&
+          isActiveWorkspaceTransaction(oldTx, 'personal') &&
+          !restoredTxIds.has(oldTx.id)
+        ) {
+          locallyDeletedTxIdsRef.current.add(oldTx.id);
+        }
+      }
+
+      savePendingWalletMutations({
+        mutatedIds: Array.from(restoredWalletIds),
+        deletedIds: removedWalletIds,
+      });
+      saveLocalRestoreMarkerSync(
+        restoredAtMs,
+        restoredData.user?.id || auth.currentUser?.uid || null
+      );
+      saveUnsyncedDirtyFlag(true);
+      setHasUnsyncedLocalChanges(true);
+
+      setPersonalTransactions(restoredData.transactions || []);
+      setPersonalWallets(restoredData.wallets || []);
+      setPersonalCategories(restoredData.categories || DEFAULT_CATEGORIES);
+      setPersonalBudgets(restoredData.budgets || []);
+      setPersonalDebts(restoredData.debts || []);
+      setPersonalGoals(restoredData.goals || []);
+      setPersonalTemplates(restoredData.templates || []);
+      setPersonalMoneyCircles(restoredData.moneyCircles || []);
+      setSettings((prev) => {
+        const merged = mergeSettingsWithDefaults(restoredData.settings);
+        const reconciledTheme = reconcileThemeSettings(
+          prev,
+          merged,
+          readStoredThemePreference()
+        );
+        if (reconciledTheme.adoptedIncoming) {
+          writeStoredThemePreference(reconciledTheme.theme, reconciledTheme.themeUpdatedAt);
+          applyThemeToDocument(reconciledTheme.theme);
+        }
+        return {
+          ...merged,
+          theme: reconciledTheme.theme,
+          ...(reconciledTheme.themeUpdatedAt > 0
+            ? { themeUpdatedAt: reconciledTheme.themeUpdatedAt }
+            : {}),
+        };
+      });
+      setHasCompletedOnboarding(true);
+      await persistData(restoredData);
+    },
+    []
+  );
 
   const applyCloudBackupLocally = useCallback(
     (
@@ -3477,6 +3572,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           (loadUnsyncedDirtyFlag() ||
             pendingWalletsOnStartup.mutatedIds.length > 0 ||
             pendingWalletsOnStartup.deletedIds.length > 0);
+        const localRestoreAtMs = !switchAction.isUidChanged
+          ? Math.max(
+              Number(snap.settings?.lastLocalRestoreAtMs || 0),
+              loadLocalRestoreMarkerSync(firebaseUser.uid)
+            )
+          : 0;
+        const cloudBackupUpdatedAtMs = Number(cloudMeta?.updatedAtMs || 0);
+        const localRestoreWinsOnStartup =
+          isLocalRestoreNewerThanCloud({
+            localRestoreAtMs,
+            cloudUpdatedAtMs: cloudBackupUpdatedAtMs,
+          }) && (snap.transactions.length > 0 || (snap.wallets || []).length > 0);
         const postAction = resolvePostGoogleSignInAction({
           hasCloudBackup: hasCloudData,
           wasActiveGuest: isGuestModeRef.current,
@@ -3491,17 +3598,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
         // Cloud-First hydration prioritizing unified workspace path as single source of truth
         const needsCloudFirstHydration =
-          postAction === 'restore_cloud_and_enter' ||
-          shouldRestoreCloudOnStartup({
-            localTransactionsCount: snap.transactions.length,
-            localWalletsCount: (snap.wallets || []).length,
-            hasCloudBackup: hasCloudData,
-            cloudUpdatedAtMs:
-              cloudMeta?.updatedAtMs || (unifiedPersonalTxs.length > 0 ? Date.now() : 0),
-            localLastKnownCloudUpdatedAtMs: snap.settings.lastKnownCloudUpdatedAtMs,
-          });
+          !localRestoreWinsOnStartup &&
+          (postAction === 'restore_cloud_and_enter' ||
+            shouldRestoreCloudOnStartup({
+              localTransactionsCount: snap.transactions.length,
+              localWalletsCount: (snap.wallets || []).length,
+              hasCloudBackup: hasCloudData,
+              cloudUpdatedAtMs:
+                cloudMeta?.updatedAtMs || (unifiedPersonalTxs.length > 0 ? Date.now() : 0),
+              localLastKnownCloudUpdatedAtMs: snap.settings.lastKnownCloudUpdatedAtMs,
+              localRestoreAtMs,
+            }));
 
-        if (needsCloudFirstHydration) {
+        if (localRestoreWinsOnStartup) {
+          saveUnsyncedDirtyFlag(true);
+          setHasUnsyncedLocalChanges(true);
+          setHasCompletedOnboarding(true);
+          setCloudConflict(null);
+          savePersonalState({ user: nextUser, hasCompletedOnboarding: true }, { skipDirty: true });
+        } else if (needsCloudFirstHydration) {
           let cloudBackup = await fetchCloudBackup(firebaseUser.uid, { forceServer: false }).catch(
             (err) => {
               console.error('[Cloud Startup] fetchCloudBackup failed:', err);
@@ -3572,6 +3687,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                 cloudData: cloudPayloadWithUnified,
                 preferCloud: preferCloudOnMerge,
                 cloudUpdatedAtMs: cloudBackup.updatedAtMs || 0,
+                localRestoreAtMs,
                 pendingMutatedWalletIds: pendingWalletsOnStartup.mutatedIds,
                 pendingDeletedWalletIds: pendingWalletsOnStartup.deletedIds,
               });
@@ -3622,7 +3738,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           } else if (!isTruncatedCacheActiveRef.current) {
             savePersonalState({ user: nextUser }, { skipDirty: true });
           }
-        } else if (unifiedPersonalTxs.length > 0) {
+        } else if (unifiedPersonalTxs.length > 0 && !localRestoreWinsOnStartup) {
           const reconciled = reconcileWorkspaceTransactions(
             unifiedPersonalTxs,
             snap.transactions,
@@ -3818,6 +3934,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
       if (activeWsId === 'personal') {
         const localCurrent = latestPersonalRef.current.transactions;
+        const activeRestoreAtMs = Math.max(
+          Number(latestPersonalRef.current.settings?.lastLocalRestoreAtMs || 0),
+          loadLocalRestoreMarkerSync(uid)
+        );
+        const lastSyncedCloudMs = Number(
+          latestPersonalRef.current.settings?.lastKnownCloudUpdatedAtMs || 0
+        );
+        if (
+          isLocalRestoreNewerThanCloud({
+            localRestoreAtMs: activeRestoreAtMs,
+            cloudUpdatedAtMs: lastSyncedCloudMs,
+          }) &&
+          (localCurrent.length > 0 || (latestPersonalRef.current.wallets || []).length > 0)
+        ) {
+          return;
+        }
+
         const priority = resolveWorkspaceSyncPriority({
           cloudTransactions: cloudTxs,
           localTransactions: localCurrent,
@@ -4471,6 +4604,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
         const sameSignedInUser = previousLocalUserId === firebaseUser.uid;
         const preserveLocalWalletMutations = switchAction.preserveLocalWalletMutations;
+        const localRestoreAtMs = !switchAction.isUidChanged
+          ? Math.max(
+              Number(snap.settings?.lastLocalRestoreAtMs || 0),
+              loadLocalRestoreMarkerSync(firebaseUser.uid)
+            )
+          : 0;
+        const localRestoreWinsOnSignIn =
+          isLocalRestoreNewerThanCloud({
+            localRestoreAtMs,
+            cloudUpdatedAtMs: Number(cloudMeta?.updatedAtMs || 0),
+          }) && (snap.transactions.length > 0 || (snap.wallets || []).length > 0);
         const postAction = resolvePostGoogleSignInAction({
           hasCloudBackup: hasCloudData,
           wasActiveGuest,
@@ -4484,7 +4628,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setIsGuestMode(false);
 
         let restored = false;
-        if (postAction === 'restore_cloud_and_enter') {
+        if (postAction === 'restore_cloud_and_enter' && !localRestoreWinsOnSignIn) {
           const cloudBackup = await fetchCloudBackup(firebaseUser.uid, {
             forceServer: false,
           }).catch(() => null);
@@ -4816,13 +4960,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   }, []);
 
-  const syncToCloudNow = useCallback(async (_forceOverwrite = false): Promise<boolean> => {
+  const syncToCloudNow = useCallback(async (
+    _forceOverwrite = false,
+    explicitData?: AppDatabaseData
+  ): Promise<boolean> => {
     if (!auth.currentUser) return false;
     autoBackupSchedulerRef.current?.cancel();
     setIsCloudSyncing(true);
     setCloudSyncStatus('syncing');
     setCloudSyncError(null);
-    const snap = latestPersonalRef.current;
+    if (explicitData) {
+      latestPersonalRef.current = explicitData;
+    }
+    const snap = resolvePersonalSyncSnapshot(latestPersonalRef.current, explicitData);
 
     try {
       await ensureUserProfile(auth.currentUser);
@@ -4858,7 +5008,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           {
             source: 'manual',
             recordHistory: true,
-            allowEmptyOverwrite: false,
+            allowEmptyOverwrite: Boolean(_forceOverwrite),
             activeCloudOrgCounts,
           }
         );
@@ -4869,6 +5019,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
 
       clearPendingWalletMutations(pendingWalletsSnap);
+      clearLocalRestoreMarkerSync(undefined, auth.currentUser.uid);
       cloudHasNonEmptyTxRef.current =
         cloudHasNonEmptyTxRef.current || snap.transactions.length > 0;
 
@@ -4895,19 +5046,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setHasUnsyncedLocalChanges(false);
       void refreshCloudBackupHistory();
       skipNextAutoSyncRef.current = true;
-      setSettings((prev) => {
-        const next = {
-          ...prev,
-          lastCloudSyncAt: syncedAt,
-          lastKnownCloudUpdatedAtMs: updatedAtMs,
-          lastBackupAt: syncedAt,
-        };
-        persistDataDebounced(
-          { ...latestPersonalRef.current, settings: next },
-          handleLocalPersistError
-        );
-        return next;
-      });
+      const nextSettings: AppSettings = {
+        ...snap.settings,
+        lastLocalRestoreAtMs: undefined,
+        lastCloudSyncAt: syncedAt,
+        lastKnownCloudUpdatedAtMs: updatedAtMs,
+        lastBackupAt: syncedAt,
+      };
+      const updatedSnap: AppDatabaseData = {
+        ...latestPersonalRef.current,
+        ...snap,
+        settings: nextSettings,
+      };
+      latestPersonalRef.current = updatedSnap;
+      setSettings(nextSettings);
+      if (explicitData) {
+        await persistData(updatedSnap);
+      } else {
+        persistDataDebounced(updatedSnap, handleLocalPersistError);
+      }
       return true;
     } catch (err: unknown) {
       const isAr = snap.settings.language !== 'en';
@@ -4925,6 +5082,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     isUsingLocalOrgMode,
     activeCloudTransactions,
     activeCloudWallets,
+    handleLocalPersistError,
   ]);
 
   const restoreFromCloudNow = useCallback(async (): Promise<boolean> => {
@@ -4971,6 +5129,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
         if (cloudBackup) {
           clearAllPendingWalletMutations();
+          clearLocalRestoreMarkerSync(undefined, uid);
           applyCloudBackupLocally(
             { ...cloudBackup, transactions: mergedPersonal },
             latestPersonalRef.current.user,
@@ -5209,6 +5368,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
         if (currentWsId === 'personal') {
           recoveredPersonalCount = recoveredForWorkspace.length;
+          clearLocalRestoreMarkerSync(undefined, uid);
           if (cloudBackup) {
             applyCloudBackupLocally(
               { ...cloudBackup, transactions: recoveredForWorkspace },
@@ -5304,6 +5464,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           return false;
         }
         clearAllPendingWalletMutations();
+        clearLocalRestoreMarkerSync(undefined, auth.currentUser.uid);
         applyCloudBackupLocally(entryBackup, latestPersonalRef.current.user, {
           preserveLocalWalletMutations: false,
         });
@@ -5516,6 +5677,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
 
       clearPendingWalletMutations(pendingWalletsSnap);
+      clearLocalRestoreMarkerSync(undefined, auth.currentUser.uid);
       cloudHasNonEmptyTxRef.current =
         cloudHasNonEmptyTxRef.current || snap.transactions.length > 0;
       setCloudSkippedAttachmentsWarning(skippedAttachmentsCount);
@@ -5530,6 +5692,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setSettings((prev) => {
         const next = {
           ...prev,
+          lastLocalRestoreAtMs: undefined,
           lastCloudSyncAt: syncedAt,
           lastBackupAt: syncedAt,
           lastKnownCloudUpdatedAtMs: updatedAtMs,
@@ -7762,11 +7925,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       extraTransactions?: Transaction[],
       options?: {
         onProgress?: (processed: number, total: number) => void;
+        overridePersonalData?: AppDatabaseData;
+        isJsonRestore?: boolean;
       }
     ): Promise<{ ok: boolean; error?: string }> => {
-      const isAr = latestPersonalRef.current.settings.language !== 'en';
+      const preRestoreSnap = latestPersonalRef.current;
+      if (options?.overridePersonalData) {
+        latestPersonalRef.current = options.overridePersonalData;
+      }
+      const snapSource = resolvePersonalSyncSnapshot(
+        latestPersonalRef.current,
+        options?.overridePersonalData
+      );
+      const isAr = snapSource.settings.language !== 'en';
       const uid = auth.currentUser?.uid;
-      if (!uid || !latestPersonalRef.current.user?.isLoggedIn) {
+      if (!uid || !snapSource.user?.isLoggedIn) {
         return {
           ok: false,
           error: isAr
@@ -7821,7 +7994,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           }
 
           // Also refresh backup history snapshot with accurate active cloud org counts
-          const snap = latestPersonalRef.current;
+          const snap = resolvePersonalSyncSnapshot(
+            latestPersonalRef.current,
+            options?.overridePersonalData
+          );
           const activeOrgTxCount = Math.max(
             activeCloudTransactions.filter((t) => !t.deletedAt).length,
             extraTransactions?.length || 0
@@ -7883,7 +8059,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             });
           }
 
-          const snap = latestPersonalRef.current;
+          const snap = resolvePersonalSyncSnapshot(
+            latestPersonalRef.current,
+            options?.overridePersonalData
+          );
           const backupRes = await saveCloudBackup(
             uid,
             {
@@ -7950,7 +8129,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         }
 
         // Case 3: Personal Workspace — upload all transactions in 425-op WriteBatches + full chunked backup
-        const snap = latestPersonalRef.current;
+        const snap = resolvePersonalSyncSnapshot(
+          latestPersonalRef.current,
+          options?.overridePersonalData
+        );
         const personalScoped = snap.transactions.filter((tx) =>
           isActiveWorkspaceTransaction(tx, 'personal')
         );
@@ -7960,6 +8142,34 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             : personalScoped;
         const totalUploadCount = Math.max(1, txsForUnified.length);
 
+        if (options?.isJsonRestore) {
+          const restoredIds = new Set(personalScoped.map((tx) => tx.id));
+          const staleUnifiedIdSet = new Set<string>(
+            Array.from(locallyDeletedTxIdsRef.current).filter((id) => !restoredIds.has(id))
+          );
+          for (const oldTx of preRestoreSnap.transactions || []) {
+            if (
+              oldTx?.id &&
+              isActiveWorkspaceTransaction(oldTx, 'personal') &&
+              !restoredIds.has(oldTx.id)
+            ) {
+              staleUnifiedIdSet.add(oldTx.id);
+            }
+          }
+          const existingCloudUnified = await fetchWorkspaceTransactionsCloud(uid, 'personal', {
+            forceServer: false,
+          }).catch(() => []);
+          for (const cloudTx of existingCloudUnified) {
+            if (cloudTx?.id && !restoredIds.has(cloudTx.id)) {
+              staleUnifiedIdSet.add(cloudTx.id);
+            }
+          }
+          const staleIds = Array.from(staleUnifiedIdSet);
+          if (staleIds.length > 0) {
+            await batchDeleteWorkspaceTransactionsCloud(uid, 'personal', staleIds);
+          }
+        }
+
         if (txsForUnified.length > 0) {
           await batchUpsertWorkspaceTransactionsCloud(uid, 'personal', txsForUnified, {
             onProgress: (processed, total) => {
@@ -7968,6 +8178,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           });
         }
 
+        const pendingWalletsSnap = loadPendingWalletMutations();
         const backupRes = await saveCloudBackup(
           uid,
           {
@@ -7987,7 +8198,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           {
             source: 'manual',
             recordHistory: true,
-            allowEmptyOverwrite: false,
+            allowEmptyOverwrite: Boolean(options?.isJsonRestore),
             onProgress: (processed, total) => {
               const ratio = total > 0 ? processed / total : 1;
               onProgress?.(
@@ -8004,9 +8215,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           );
         }
 
+        clearPendingWalletMutations(pendingWalletsSnap);
+        clearLocalRestoreMarkerSync(
+          options?.isJsonRestore ? undefined : backupRes.updatedAtMs,
+          uid
+        );
         for (const tx of txsForUnified) {
           pendingLocalTxIdsRef.current.delete(tx.id);
         }
+        locallyDeletedTxIdsRef.current.clear();
         onProgress?.(totalUploadCount, totalUploadCount);
         setCloudSkippedAttachmentsWarning(backupRes.skippedAttachmentsCount);
         setLastCloudBackupExists(true);
@@ -8017,19 +8234,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setHasUnsyncedLocalChanges(false);
         void refreshCloudBackupHistory();
         skipNextAutoSyncRef.current = true;
-        setSettings((prev) => {
-          const next = {
-            ...prev,
-            lastCloudSyncAt: backupRes.syncedAt,
-            lastKnownCloudUpdatedAtMs: backupRes.updatedAtMs,
-            lastBackupAt: backupRes.syncedAt,
-          };
-          persistDataDebounced(
-            { ...latestPersonalRef.current, settings: next },
-            handleLocalPersistError
-          );
-          return next;
-        });
+        const nextSettings: AppSettings = {
+          ...snap.settings,
+          ...(options?.isJsonRestore ? { lastLocalRestoreAtMs: undefined } : {}),
+          lastCloudSyncAt: backupRes.syncedAt,
+          lastKnownCloudUpdatedAtMs: backupRes.updatedAtMs,
+          lastBackupAt: backupRes.syncedAt,
+        };
+        const persistedRestoredSnap: AppDatabaseData = {
+          ...latestPersonalRef.current,
+          ...snap,
+          settings: nextSettings,
+        };
+        latestPersonalRef.current = persistedRestoredSnap;
+        setSettings(nextSettings);
+        if (options?.overridePersonalData || options?.isJsonRestore) {
+          await persistData(persistedRestoredSnap);
+        } else {
+          persistDataDebounced(persistedRestoredSnap, handleLocalPersistError);
+        }
         return { ok: true };
       } catch (err) {
         const formatted = formatFirestoreErrorForDisplay(err, isAr);
@@ -8059,6 +8282,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       settings.customExchangeRates,
       refreshCloudBackupHistory,
       showToast,
+      handleLocalPersistError,
     ]
   );
 
@@ -10788,6 +11012,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       checkUsernameAvailable,
       updateUsername,
       syncToCloudNow,
+      applyRestoredPersonalBackup,
       restoreFromCloudNow,
       emergencyCloudRecovery,
       resolveCloudConflictOverwrite,
@@ -11051,6 +11276,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       checkUsernameAvailable,
       updateUsername,
       syncToCloudNow,
+      applyRestoredPersonalBackup,
       restoreFromCloudNow,
       emergencyCloudRecovery,
       resolveCloudConflictOverwrite,

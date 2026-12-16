@@ -483,6 +483,7 @@ export interface AppSettings {
   lastBackupAt?: number;
   lastCloudSyncAt?: number;
   lastKnownCloudUpdatedAtMs?: number;
+  lastLocalRestoreAtMs?: number;
   backupReminderDismissedAt?: number;
   socialLinks?: {
     facebookUrl?: string;
