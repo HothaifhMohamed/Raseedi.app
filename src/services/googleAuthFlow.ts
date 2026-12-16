@@ -13,6 +13,10 @@ export type GoogleAuthErrorKind =
   | 'popup_closed'
   | 'popup_blocked'
   | 'popup_cancelled'
+  | 'operation_not_supported'
+  | 'redirect_cancelled'
+  | 'redirect_failed'
+  | 'web_storage_unsupported'
   | 'network'
   | 'unauthorized_domain'
   | 'too_many_requests'
@@ -77,6 +81,31 @@ export function classifyGoogleAuthError(err: unknown): GoogleAuthErrorKind {
     return 'popup_cancelled';
   }
   if (
+    code === 'auth/operation-not-supported-in-this-environment' ||
+    combined.includes('operation-not-supported-in-this-environment')
+  ) {
+    return 'operation_not_supported';
+  }
+  if (
+    code === 'auth/redirect-cancelled-by-user' ||
+    combined.includes('redirect-cancelled-by-user')
+  ) {
+    return 'redirect_cancelled';
+  }
+  if (
+    code === 'auth/web-storage-unsupported' ||
+    combined.includes('web-storage-unsupported')
+  ) {
+    return 'web_storage_unsupported';
+  }
+  if (
+    code === 'google_redirect_failed' ||
+    code === 'auth/redirect-operation-pending' ||
+    combined.includes('redirect-operation-pending')
+  ) {
+    return 'redirect_failed';
+  }
+  if (
     code === 'auth/network-request-failed' ||
     combined.includes('network-request-failed') ||
     combined.includes('failed to fetch') ||
@@ -124,6 +153,42 @@ export function classifyGoogleAuthError(err: unknown): GoogleAuthErrorKind {
   return 'unknown';
 }
 
+const IN_APP_WEBVIEW_UA_REGEX =
+  /\b(?:FBAN|FBAV|FB_IAB|FBIOS|FB4A|Instagram|WhatsApp|BytedanceWebview|ByteLocale|TikTok|musical_ly|Snapchat|LinkedInApp|MicroMessenger|Pinterest|Twitter(?:Android)?|Telegram)\b|\bLine\/|;\s*wv\)/i;
+
+/**
+ * Detects embedded in-app browsers (WhatsApp, Facebook, Instagram, LINE, TikTok, Android WebView)
+ * where popup OAuth windows dead-end, without misclassifying normal Chrome, Safari, Edge, or Firefox.
+ */
+export function isInAppWebviewUserAgent(userAgent?: string | null): boolean {
+  if (typeof userAgent !== 'string' || !userAgent.trim()) {
+    return false;
+  }
+  return IN_APP_WEBVIEW_UA_REGEX.test(userAgent);
+}
+
+export function selectGoogleAuthTransport(userAgent?: string | null): 'popup' | 'redirect' {
+  return isInAppWebviewUserAgent(userAgent) ? 'redirect' : 'popup';
+}
+
+export function shouldFallbackToRedirectOnPopupError(
+  err: unknown,
+  options?: { isWebView?: boolean }
+): boolean {
+  const kind = classifyGoogleAuthError(err);
+  if (
+    kind === 'popup_blocked' ||
+    kind === 'operation_not_supported' ||
+    kind === 'popup_cancelled'
+  ) {
+    return true;
+  }
+  if (options?.isWebView && (kind === 'popup_closed' || kind === 'unknown')) {
+    return true;
+  }
+  return false;
+}
+
 export function isTransientProfileSyncError(err: unknown): boolean {
   const kind = classifyGoogleAuthError(err);
   return kind === 'network' || kind === 'permission_denied' || kind === 'transient';
@@ -131,7 +196,7 @@ export function isTransientProfileSyncError(err: unknown): boolean {
 
 export function shouldAttemptCurrentUserRecovery(err: unknown): boolean {
   const kind = classifyGoogleAuthError(err);
-  // Popup blocked / unauthorized domain / account conflict never produce a signed-in user
+  // Popup blocked / unsupported env / unauthorized domain / account conflict never produce a signed-in user
   return (
     kind === 'popup_cancelled' ||
     kind === 'popup_closed' ||
@@ -180,6 +245,22 @@ export function formatDetailedGoogleAuthError(err: unknown, isRTL: boolean): str
       return isRTL
         ? 'تم إلغاء طلب تسجيل الدخول السابق بحساب جوجل. اضغط مرة أخرى للمتابعة.'
         : 'Previous Google sign-in request was cancelled. Please click again to continue.';
+    case 'operation_not_supported':
+      return isRTL
+        ? 'هذا المتصفح لا يدعم نافذة تسجيل الدخول وتعذر إكمال التحويل إلى جوجل. افتح الرابط في متصفح Chrome أو Safari ثم أعد المحاولة.'
+        : 'This browser does not support popup sign-in and redirect could not complete. Open the link in Chrome or Safari and try again.';
+    case 'redirect_cancelled':
+      return isRTL
+        ? 'تم إلغاء تسجيل الدخول عبر جوجل قبل إتمامه. يمكنك المحاولة مرة أخرى أو فتح الموقع في متصفح Chrome أو Safari.'
+        : 'Google redirect sign-in was cancelled before completing. Please try again or open in Chrome or Safari.';
+    case 'redirect_failed':
+      return isRTL
+        ? 'تعذر إتمام تسجيل الدخول عبر التحويل في هذا المتصفح. جرّب فتح رَصِيدِي في متصفح Chrome أو Safari أو أعد المحاولة.'
+        : 'Could not complete Google redirect sign-in in this browser. Try opening Raseedi in Chrome or Safari or retry.';
+    case 'web_storage_unsupported':
+      return isRTL
+        ? 'هذا المتصفح الداخلي يمنع حفظ جلسة تسجيل الدخول. افتح رَصِيدِي في متصفح Chrome أو Safari ثم سجّل الدخول بحساب جوجل.'
+        : 'This in-app browser blocks sign-in session storage. Open Raseedi in Chrome or Safari to sign in with Google.';
     case 'network':
       return isRTL
         ? 'تعذر الاتصال بالإنترنت أثناء تسجيل الدخول. تحقق من الشبكة وحاول مرة أخرى.'
@@ -235,6 +316,54 @@ export interface GoogleSignInRecoveryResult<TUser extends AuthUserLike, TProfile
 
 const defaultDelay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+export async function completeAuthenticatedGoogleUser<
+  TUser extends AuthUserLike,
+  TProfile
+>(
+  firebaseUser: TUser,
+  deps: Pick<
+    GoogleSignInRecoveryDeps<TUser, TProfile>,
+    'ensureUserProfile' | 'buildFallbackProfile' | 'scheduleDeferredProfileSync' | 'delay'
+  >
+): Promise<{ profile: TProfile; profileSyncDeferred: boolean }> {
+  const delay = deps.delay ?? defaultDelay;
+
+  // Ensure the newly minted ID token is settled before Firestore executes initial reads/writes
+  if (typeof firebaseUser.getIdToken === 'function') {
+    await firebaseUser.getIdToken(false).catch(() => {});
+  }
+
+  let profile: TProfile;
+  let profileSyncDeferred = false;
+
+  try {
+    profile = await deps.ensureUserProfile(firebaseUser);
+  } catch (firstProfileErr) {
+    // Retry once on transient token/network/permission propagation blips
+    if (isTransientProfileSyncError(firstProfileErr)) {
+      await delay(300);
+      if (typeof firebaseUser.getIdToken === 'function') {
+        await firebaseUser.getIdToken(false).catch(() => {});
+      }
+      try {
+        profile = await deps.ensureUserProfile(firebaseUser);
+      } catch {
+        // Google OAuth already succeeded; never trap the authenticated user on AuthGateScreen
+        profile = deps.buildFallbackProfile(firebaseUser);
+        profileSyncDeferred = true;
+        deps.scheduleDeferredProfileSync?.(firebaseUser);
+      }
+    } else {
+      // Even on unexpected profile error, Google Auth already succeeded; degrade gracefully
+      profile = deps.buildFallbackProfile(firebaseUser);
+      profileSyncDeferred = true;
+      deps.scheduleDeferredProfileSync?.(firebaseUser);
+    }
+  }
+
+  return { profile, profileSyncDeferred };
+}
+
 /**
  * Executes Google popup sign-in with:
  * 1) Recovery if Firebase Auth actually completed sign-in (`auth.currentUser`) despite a popup race error
@@ -275,44 +404,197 @@ export async function executeGoogleSignInWithRecovery<
     }
   }
 
-  // Ensure the newly minted ID token is settled before Firestore executes initial reads/writes
-  if (typeof firebaseUser.getIdToken === 'function') {
-    await firebaseUser.getIdToken(false).catch(() => {});
-  }
-
-  let profile: TProfile;
-  let profileSyncDeferred = false;
-
-  try {
-    profile = await deps.ensureUserProfile(firebaseUser);
-  } catch (firstProfileErr) {
-    // Retry once on transient token/network/permission propagation blips
-    if (isTransientProfileSyncError(firstProfileErr)) {
-      await delay(300);
-      if (typeof firebaseUser.getIdToken === 'function') {
-        await firebaseUser.getIdToken(false).catch(() => {});
-      }
-      try {
-        profile = await deps.ensureUserProfile(firebaseUser);
-      } catch {
-        // Google OAuth already succeeded; never trap the authenticated user on AuthGateScreen
-        profile = deps.buildFallbackProfile(firebaseUser);
-        profileSyncDeferred = true;
-        deps.scheduleDeferredProfileSync?.(firebaseUser);
-      }
-    } else {
-      // Even on unexpected profile error, Google Auth already succeeded; degrade gracefully
-      profile = deps.buildFallbackProfile(firebaseUser);
-      profileSyncDeferred = true;
-      deps.scheduleDeferredProfileSync?.(firebaseUser);
-    }
-  }
+  const { profile, profileSyncDeferred } = await completeAuthenticatedGoogleUser(
+    firebaseUser,
+    deps
+  );
 
   return {
     firebaseUser,
     profile,
     profileSyncDeferred,
     recoveredFromCurrentUser,
+  };
+}
+
+const GOOGLE_REDIRECT_PENDING_KEY = 'raseedi_google_redirect_pending_v1';
+const GOOGLE_REDIRECT_PENDING_TTL_MS = 10 * 60 * 1000;
+
+export function markGoogleRedirectPendingSync(nowMs: number = Date.now()): void {
+  if (typeof window === 'undefined') return;
+  const payload = JSON.stringify({ startedAtMs: nowMs });
+  try {
+    window.sessionStorage?.setItem(GOOGLE_REDIRECT_PENDING_KEY, payload);
+  } catch {
+    // Ignore storage errors in restricted webviews
+  }
+  try {
+    window.localStorage?.setItem(GOOGLE_REDIRECT_PENDING_KEY, payload);
+  } catch {
+    // Ignore storage errors in restricted webviews
+  }
+}
+
+export function clearGoogleRedirectPendingSync(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage?.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
+  } catch {
+    // Ignore
+  }
+  try {
+    window.localStorage?.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+export function hasGoogleRedirectPendingSync(nowMs: number = Date.now()): boolean {
+  if (typeof window === 'undefined') return false;
+  const readFrom = (storage: Storage | undefined): number => {
+    if (!storage) return 0;
+    try {
+      const raw = storage.getItem(GOOGLE_REDIRECT_PENDING_KEY);
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw) as { startedAtMs?: number } | null;
+      const ts = Number(parsed?.startedAtMs || 0);
+      return Number.isFinite(ts) && ts > 0 ? ts : 0;
+    } catch {
+      return 0;
+    }
+  };
+  const startedAt =
+    readFrom(window.sessionStorage) || readFrom(window.localStorage);
+  if (!startedAt) return false;
+  if (nowMs - startedAt > GOOGLE_REDIRECT_PENDING_TTL_MS) {
+    clearGoogleRedirectPendingSync();
+    return false;
+  }
+  return true;
+}
+
+export interface InteractiveGoogleSignInDeps<TUser extends AuthUserLike, TProfile>
+  extends GoogleSignInRecoveryDeps<TUser, TProfile> {
+  userAgent?: string | null;
+  signInWithRedirect: () => Promise<void>;
+  markRedirectPending?: () => void;
+  clearRedirectPending?: () => void;
+}
+
+export type InteractiveGoogleSignInResult<TUser extends AuthUserLike, TProfile> =
+  | {
+      status: 'completed';
+      authMethod: 'popup';
+      firebaseUser: TUser;
+      profile: TProfile;
+      profileSyncDeferred: boolean;
+      recoveredFromCurrentUser: boolean;
+    }
+  | {
+      status: 'redirect_started';
+      authMethod: 'redirect';
+    };
+
+/**
+ * Coordinates interactive Google sign-in:
+ * - Normal browsers use popup first (existing flow preserved).
+ * - In-app webviews (WhatsApp, Facebook, Instagram, LINE, etc.) or browsers where popup is
+ *   blocked/unsupported fall back cleanly to `signInWithRedirect`.
+ */
+export async function executeInteractiveGoogleSignIn<
+  TUser extends AuthUserLike,
+  TProfile
+>(
+  deps: InteractiveGoogleSignInDeps<TUser, TProfile>
+): Promise<InteractiveGoogleSignInResult<TUser, TProfile>> {
+  const isWebView = isInAppWebviewUserAgent(deps.userAgent);
+  const startRedirect = async (): Promise<InteractiveGoogleSignInResult<TUser, TProfile>> => {
+    deps.markRedirectPending?.();
+    try {
+      await deps.signInWithRedirect();
+      return { status: 'redirect_started', authMethod: 'redirect' };
+    } catch (redirectErr) {
+      deps.clearRedirectPending?.();
+      throw redirectErr;
+    }
+  };
+
+  if (selectGoogleAuthTransport(deps.userAgent) === 'redirect') {
+    return startRedirect();
+  }
+
+  try {
+    const popupResult = await executeGoogleSignInWithRecovery(deps);
+    return {
+      status: 'completed',
+      authMethod: 'popup',
+      ...popupResult,
+    };
+  } catch (popupErr) {
+    if (shouldFallbackToRedirectOnPopupError(popupErr, { isWebView })) {
+      return startRedirect();
+    }
+    throw popupErr;
+  }
+}
+
+export interface ResolveGoogleRedirectOnLoadDeps<TUser extends AuthUserLike, TProfile> {
+  getRedirectResult: () => Promise<TUser | null>;
+  clearRedirectPending?: () => void;
+  ensureUserProfile: (user: TUser) => Promise<TProfile>;
+  buildFallbackProfile: (user: TUser) => TProfile;
+  scheduleDeferredProfileSync?: (user: TUser) => void;
+  delay?: (ms: number) => Promise<void>;
+}
+
+export type GoogleRedirectOnLoadResult<TUser extends AuthUserLike, TProfile> =
+  | { status: 'none' }
+  | {
+      status: 'completed';
+      authMethod: 'redirect';
+      firebaseUser: TUser;
+      profile: TProfile;
+      profileSyncDeferred: boolean;
+    }
+  | {
+      status: 'error';
+      error: unknown;
+    };
+
+/**
+ * Processes a single `getRedirectResult` check on app startup without ever re-triggering
+ * `signInWithRedirect` automatically (prevents infinite redirect loops).
+ */
+export async function resolveGoogleRedirectResultOnLoad<
+  TUser extends AuthUserLike,
+  TProfile
+>(
+  deps: ResolveGoogleRedirectOnLoadDeps<TUser, TProfile>
+): Promise<GoogleRedirectOnLoadResult<TUser, TProfile>> {
+  let firebaseUser: TUser | null = null;
+  try {
+    firebaseUser = await deps.getRedirectResult();
+  } catch (err) {
+    deps.clearRedirectPending?.();
+    return { status: 'error', error: err };
+  }
+
+  deps.clearRedirectPending?.();
+  if (!firebaseUser) {
+    return { status: 'none' };
+  }
+
+  const { profile, profileSyncDeferred } = await completeAuthenticatedGoogleUser(
+    firebaseUser,
+    deps
+  );
+
+  return {
+    status: 'completed',
+    authMethod: 'redirect',
+    firebaseUser,
+    profile,
+    profileSyncDeferred,
   };
 }
 

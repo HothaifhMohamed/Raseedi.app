@@ -4,6 +4,8 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   reauthenticateWithPopup,
   signOut,
   onAuthStateChanged,
@@ -150,7 +152,11 @@ import {
 } from './userProfileSync';
 import {
   buildFallbackCloudUserProfile,
-  executeGoogleSignInWithRecovery,
+  clearGoogleRedirectPendingSync,
+  executeInteractiveGoogleSignIn,
+  GoogleRedirectOnLoadResult,
+  markGoogleRedirectPendingSync,
+  resolveGoogleRedirectResultOnLoad,
 } from './googleAuthFlow';
 
 const isPlaceholderConfig =
@@ -2092,19 +2098,31 @@ export async function adminCancelOrganizationSubscription(
   });
 }
 
-export async function signInWithGoogle(): Promise<{
-  firebaseUser: User;
-  profile: CloudUserProfile;
-  profileSyncDeferred?: boolean;
-}> {
-  const { firebaseUser, profile, profileSyncDeferred } = await executeGoogleSignInWithRecovery<
-    User,
-    CloudUserProfile
-  >({
+export type GoogleSignInServiceResult =
+  | {
+      status: 'completed';
+      authMethod: 'popup';
+      firebaseUser: User;
+      profile: CloudUserProfile;
+      profileSyncDeferred?: boolean;
+    }
+  | {
+      status: 'redirect_started';
+      authMethod: 'redirect';
+    };
+
+export async function signInWithGoogle(): Promise<GoogleSignInServiceResult> {
+  const outcome = await executeInteractiveGoogleSignIn<User, CloudUserProfile>({
+    userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : null,
     signInWithPopup: async () => {
       const result = await signInWithPopup(auth, googleProvider);
       return result.user;
     },
+    signInWithRedirect: async () => {
+      await signInWithRedirect(auth, googleProvider);
+    },
+    markRedirectPending: () => markGoogleRedirectPendingSync(),
+    clearRedirectPending: () => clearGoogleRedirectPendingSync(),
     getCurrentUser: () => auth.currentUser,
     waitAuthStateReady: async () => {
       if (typeof auth.authStateReady === 'function') {
@@ -2129,7 +2147,54 @@ export async function signInWithGoogle(): Promise<{
       }
     },
   });
-  return { firebaseUser, profile, profileSyncDeferred };
+
+  if (outcome.status === 'redirect_started') {
+    return { status: 'redirect_started', authMethod: 'redirect' };
+  }
+
+  return {
+    status: 'completed',
+    authMethod: 'popup',
+    firebaseUser: outcome.firebaseUser,
+    profile: outcome.profile,
+    profileSyncDeferred: outcome.profileSyncDeferred,
+  };
+}
+
+let pendingRedirectLoadPromise: Promise<
+  GoogleRedirectOnLoadResult<User, CloudUserProfile>
+> | null = null;
+
+export function consumePendingGoogleRedirectSignIn(): Promise<
+  GoogleRedirectOnLoadResult<User, CloudUserProfile>
+> {
+  if (!pendingRedirectLoadPromise) {
+    pendingRedirectLoadPromise = resolveGoogleRedirectResultOnLoad<User, CloudUserProfile>({
+      getRedirectResult: async () => {
+        const credential = await getRedirectResult(auth);
+        return credential?.user ?? null;
+      },
+      clearRedirectPending: () => clearGoogleRedirectPendingSync(),
+      ensureUserProfile: (u) => ensureUserProfile(u),
+      buildFallbackProfile: (u) =>
+        buildFallbackCloudUserProfile({
+          uid: u.uid,
+          email: resolveFirebaseUserEmail(u) || u.email || '',
+          displayName: u.displayName,
+          photoURL: u.photoURL,
+        }),
+      scheduleDeferredProfileSync: (u) => {
+        if (typeof window !== 'undefined') {
+          window.setTimeout(() => {
+            if (auth.currentUser?.uid === u.uid) {
+              void ensureUserProfile(u).catch(() => {});
+            }
+          }, 2500);
+        }
+      },
+    });
+  }
+  return pendingRedirectLoadPromise;
 }
 
 export async function reauthenticateWithGoogle(): Promise<User> {

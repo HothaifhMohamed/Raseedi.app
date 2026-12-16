@@ -3,6 +3,7 @@
  * Supports isolated Personal Local-First Workspace & Enterprise Organization Workspaces.
  */
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
+import type { User as FirebaseAuthUser } from 'firebase/auth';
 import { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import {
   Transaction,
@@ -157,6 +158,7 @@ import {
   auth,
   onAuthStateChanged,
   signInWithGoogle,
+  consumePendingGoogleRedirectSignIn,
   reauthenticateWithGoogle,
   signOutGoogle,
   ensureUserProfile,
@@ -199,6 +201,7 @@ import {
   isEntitlementActive,
   resolvePlanTierFromProfile,
   CloudBackupPayload,
+  CloudUserProfile,
   ScanQuotaInfo,
 } from '../services/firebase';
 import { isFirestoreMissingIndexError } from '../services/orgTransactionQuery';
@@ -225,6 +228,7 @@ import {
 } from '../services/userProfileSync';
 import {
   buildCleanPersonalStateForNewAccount,
+  hasGoogleRedirectPendingSync,
   resolveAccountSwitchAction,
   resolveCompleteOnboardingPersonalState,
   shouldIgnoreAuthStateChangeDuringInteractiveSignIn,
@@ -650,7 +654,11 @@ interface AppContextType {
   refreshCloudBackupHistory: () => Promise<void>;
   flushPendingAutoCloudBackup: () => Promise<boolean>;
   restoreFromBackupHistoryEntry: (backupId: string) => Promise<boolean>;
-  signInWithGoogleAccount: () => Promise<{ restored: boolean; isProRestored: boolean } | null>;
+  signInWithGoogleAccount: () => Promise<{
+    restored: boolean;
+    isProRestored: boolean;
+    redirectStarted?: boolean;
+  } | null>;
   signOutGoogleAccount: () => Promise<void>;
   checkUsernameAvailable: (rawUsername: string) => Promise<{
     available: boolean;
@@ -1021,8 +1029,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const syncRequestIdRef = React.useRef<number>(0);
   const activeInteractiveGoogleSignInRef = React.useRef<boolean>(false);
   const inFlightGoogleSignInPromiseRef = React.useRef<
-    Promise<{ restored: boolean; isProRestored: boolean } | null> | null
+    Promise<{ restored: boolean; isProRestored: boolean; redirectStarted?: boolean } | null> | null
   >(null);
+  const hasConsumedRedirectOnLoadRef = React.useRef<boolean>(false);
   const pendingLocalTxIdsRef = React.useRef<Set<string>>(new Set());
   const locallyDeletedTxIdsRef = React.useRef<Set<string>>(new Set());
   const isEmergencyRecoveryActiveRef = React.useRef(false);
@@ -3353,13 +3362,271 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   }, [isLoading, settings.useUpdatedExchangeRates, settings.language]);
 
-  // Firebase Auth listener
+  const finalizeSignedInGoogleUser = useCallback(
+    async (
+      firebaseUser: FirebaseAuthUser,
+      profile: CloudUserProfile,
+      options: {
+        reqId: number;
+        wasActiveGuest: boolean;
+        previousLocalUserId: string | null;
+      }
+    ): Promise<{ restored: boolean; isProRestored: boolean } | null> => {
+      const { reqId, wasActiveGuest, previousLocalUserId } = options;
+      if (reqId !== syncRequestIdRef.current) return null;
+
+      const resolvedEmail = resolveFirebaseUserEmail(firebaseUser);
+      const nextUser: UserAccount = {
+        id: firebaseUser.uid,
+        name: firebaseUser.displayName || resolvedEmail.split('@')[0] || 'Raseedi User',
+        email: resolvedEmail,
+        username: profile.username,
+        avatarUrl: firebaseUser.photoURL || undefined,
+        isLoggedIn: true,
+      };
+      const didWipeOnUidChange = shouldIsolateStateOnUidChange(
+        previousLocalUserId,
+        firebaseUser.uid
+      );
+      if (didWipeOnUidChange) {
+        wipePersonalStateOnAccountSwitch(nextUser, previousLocalUserId);
+      }
+      setFirebaseAuthUser({
+        uid: firebaseUser.uid,
+        email: resolvedEmail,
+        emailVerified: firebaseUser.emailVerified,
+      });
+      setUser(nextUser);
+      void refreshAdminStatus(firebaseUser);
+
+      const active = isEntitlementActive(profile);
+      await applyVerifiedProState({
+        uid: firebaseUser.uid,
+        isPro: active,
+        proPlan: active ? profile.proPlan || 'code' : 'free',
+        planTier: resolvePlanTierFromProfile(profile),
+        billingCycle: active ? profile.billingCycle || 'lifetime' : 'free',
+        expiresAt: profile.proExpiresAt ?? profile.expiresAt ?? null,
+        proExpiresAt: profile.proExpiresAt ?? profile.expiresAt ?? null,
+        verifiedAt: Date.now(),
+      }).catch((entErr) => {
+        console.warn('[finalizeSignedInGoogleUser] Non-fatal entitlement cache warning:', entErr);
+      });
+      void refreshScanQuota();
+
+      // Silently evaluate automatic launch offer eligibility on the server (no user action, no banner)
+      void evaluateLaunchOfferForCurrentUser()
+        .then(async (launchRes) => {
+          if (!launchRes || !launchRes.hasLaunchOffer) return;
+          if (reqId !== syncRequestIdRef.current || auth.currentUser?.uid !== firebaseUser.uid) {
+            return;
+          }
+          const launchActive = isEntitlementActive({
+            isPro: launchRes.isPro,
+            proActive: launchRes.isPro,
+            expiresAt: launchRes.expiresAtMs,
+            proExpiresAt: launchRes.expiresAtMs,
+          });
+          const cur = latestVerifiedProRef.current;
+          const curActive = Boolean(cur && isEntitlementActive(cur));
+          const curExp = cur?.proExpiresAt ?? cur?.expiresAt ?? null;
+          if (
+            launchActive &&
+            (!curActive || (cur?.planTier === 'free' && launchRes.planTier !== 'free') || curExp !== launchRes.expiresAtMs)
+          ) {
+            await applyVerifiedProState({
+              uid: firebaseUser.uid,
+              isPro: true,
+              proActive: true,
+              proPlan: launchRes.billingCycle === 'code' ? 'code' : 'free',
+              planTier: launchRes.planTier,
+              billingCycle: launchRes.billingCycle,
+              startedAt: launchRes.startedAtMs ?? null,
+              expiresAt: launchRes.expiresAtMs ?? null,
+              proExpiresAt: launchRes.expiresAtMs ?? null,
+              verifiedAt: Date.now(),
+            });
+            void refreshScanQuota();
+          }
+        })
+        .catch(() => {});
+
+      const [cloudMeta, unifiedPersonalTxs] = await Promise.all([
+        fetchCloudBackupMeta(firebaseUser.uid, { forceServer: false }).catch(() => null),
+        fetchWorkspaceTransactionsCloud(firebaseUser.uid, 'personal', {
+          forceServer: false,
+        }).catch(() => []),
+      ]);
+      const hasCloudData = Boolean(cloudMeta) || unifiedPersonalTxs.length > 0;
+      cloudHasNonEmptyTxRef.current =
+        Number(cloudMeta?.totalTransactions || 0) > 0 || unifiedPersonalTxs.length > 0;
+      setLastCloudBackupExists(hasCloudData);
+
+      const snap = latestPersonalRef.current;
+      const pendingWalletsOnSignIn = loadPendingWalletMutations();
+      const switchAction = resolveAccountSwitchAction({
+        previousUid: previousLocalUserId,
+        newUid: firebaseUser.uid,
+        hasPendingLocalMutations:
+          pendingWalletsOnSignIn.mutatedIds.length > 0 ||
+          pendingWalletsOnSignIn.deletedIds.length > 0,
+        hasUnsyncedDirtyFlag: loadUnsyncedDirtyFlag(),
+      });
+
+      if (switchAction.shouldClearPendingMutations) {
+        clearAllPendingWalletMutations();
+      }
+      if (switchAction.shouldClearDirtyFlag) {
+        saveUnsyncedDirtyFlag(false);
+      }
+
+      const sameSignedInUser = previousLocalUserId === firebaseUser.uid;
+      const preserveLocalWalletMutations = switchAction.preserveLocalWalletMutations;
+      const localRestoreAtMs = !switchAction.isUidChanged
+        ? Math.max(
+            Number(snap.settings?.lastLocalRestoreAtMs || 0),
+            loadLocalRestoreMarkerSync(firebaseUser.uid)
+          )
+        : 0;
+      const localRestoreWinsOnSignIn =
+        isLocalRestoreNewerThanCloud({
+          localRestoreAtMs,
+          cloudUpdatedAtMs: Number(cloudMeta?.updatedAtMs || 0),
+        }) && (snap.transactions.length > 0 || (snap.wallets || []).length > 0);
+      const postAction = resolvePostGoogleSignInAction({
+        hasCloudBackup: hasCloudData,
+        wasActiveGuest,
+        hasLocalOnboarding: Boolean(snap.hasCompletedOnboarding),
+        localTransactionsCount: snap.transactions.length,
+        sameSignedInUser,
+        hasCloudOnboarding: Boolean(profile.hasCompletedOnboarding),
+      });
+
+      saveGuestModePref(false);
+      setIsGuestMode(false);
+
+      let restored = false;
+      if (postAction === 'restore_cloud_and_enter' && !localRestoreWinsOnSignIn) {
+        const cloudBackup = await fetchCloudBackup(firebaseUser.uid, {
+          forceServer: false,
+        }).catch(() => null);
+        const resolvedUnified =
+          unifiedPersonalTxs.length > 0
+            ? reconcileWorkspaceTransactions(
+                unifiedPersonalTxs,
+                cloudBackup?.transactions || [],
+                { activeWorkspaceId: 'personal', hasServerSnapshot: true }
+              )
+            : (cloudBackup?.transactions || []).filter((tx) =>
+                isActiveWorkspaceTransaction(tx, 'personal')
+              );
+
+        if (cloudBackup) {
+          cloudHasNonEmptyTxRef.current =
+            cloudHasNonEmptyTxRef.current ||
+            (cloudBackup.transactions || []).length > 0 ||
+            resolvedUnified.length > 0;
+          applyCloudBackupLocally(
+            { ...cloudBackup, transactions: resolvedUnified },
+            nextUser,
+            { preserveLocalWalletMutations }
+          );
+          restored = true;
+        } else if (resolvedUnified.length > 0) {
+          isTruncatedCacheActiveRef.current = false;
+          setTruncatedCachePrompt(null);
+          skipNextAutoSyncRef.current = true;
+          setPersonalTransactions(resolvedUnified);
+          setHasCompletedOnboarding(true);
+          savePersonalState(
+            {
+              user: nextUser,
+              transactions: resolvedUnified,
+              hasCompletedOnboarding: true,
+            },
+            { skipDirty: true, immediate: true }
+          );
+          restored = true;
+        }
+      } else if (postAction === 'start_onboarding') {
+        if (
+          !didWipeOnUidChange &&
+          (shouldWipePersonalStateOnAccountSwitch({
+            previousUid: previousLocalUserId,
+            newUid: firebaseUser.uid,
+            postAction,
+          }) ||
+            (!wasActiveGuest &&
+              (latestPersonalRef.current.transactions.length > 0 ||
+                latestPersonalRef.current.budgets.length > 0 ||
+                latestPersonalRef.current.debts.length > 0 ||
+                latestPersonalRef.current.goals.length > 0 ||
+                latestPersonalRef.current.templates.length > 0 ||
+                (latestPersonalRef.current.moneyCircles || []).length > 0 ||
+                latestPersonalRef.current.wallets.length > 0)))
+        ) {
+          wipePersonalStateOnAccountSwitch(nextUser, previousLocalUserId);
+        } else {
+          setHasCompletedOnboarding(false);
+          setCloudConflict(null);
+          if (!isTruncatedCacheActiveRef.current) {
+            savePersonalState(
+              { user: nextUser, hasCompletedOnboarding: false },
+              { skipDirty: true, immediate: true }
+            );
+          }
+        }
+      } else {
+        const shouldMarkOnboarded = Boolean(
+          snap.hasCompletedOnboarding || profile.hasCompletedOnboarding
+        );
+        if (shouldMarkOnboarded && !snap.hasCompletedOnboarding) {
+          setHasCompletedOnboarding(true);
+        }
+        setCloudConflict(null);
+        if (!isTruncatedCacheActiveRef.current) {
+          savePersonalState(
+            { user: nextUser, hasCompletedOnboarding: shouldMarkOnboarded },
+            { skipDirty: true, immediate: true }
+          );
+        }
+      }
+
+      hasCompletedInitialCloudSyncRef.current = true;
+      isCloudLoadedRef.current = true;
+      setIsCloudLoaded(true);
+      setCloudSyncError(null);
+      setCloudDiagnosticsError(null);
+
+      void fetchCloudBackupHistory(firebaseUser.uid)
+        .then((list) => setCloudBackupHistory(list))
+        .catch(() => {});
+
+      return { restored, isProRestored: active };
+    },
+    [
+      applyCloudBackupLocally,
+      applyVerifiedProState,
+      refreshAdminStatus,
+      refreshScanQuota,
+      savePersonalState,
+      wipePersonalStateOnAccountSwitch,
+    ]
+  );
+
+  // Firebase Auth listener + one-time Google redirect completion handler
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+    let effectCancelled = false;
+    const hasPendingRedirect = !hasConsumedRedirectOnLoadRef.current && hasGoogleRedirectPendingSync();
+    if (hasPendingRedirect) {
+      activeInteractiveGoogleSignInRef.current = true;
+    }
+
+    const handleAuthStateChange = async (firebaseUser: FirebaseAuthUser | null) => {
       // CRITICAL: Check interactive sign-in guard BEFORE incrementing syncRequestIdRef.
-      // When signInWithPopup succeeds, Firebase emits onAuthStateChanged immediately while
-      // signInWithGoogleAccount is still running; incrementing syncRequestIdRef here used
-      // to invalidate Attempt 1 and force a spurious failure on the first login click.
+      // When signInWithPopup / signInWithRedirect completes, Firebase emits onAuthStateChanged
+      // immediately while interactive sign-in finalization runs; incrementing syncRequestIdRef
+      // here would invalidate the active attempt.
       if (shouldIgnoreAuthStateChangeDuringInteractiveSignIn(activeInteractiveGoogleSignInRef.current)) {
         return;
       }
@@ -3832,12 +4099,75 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           hasCompletedInitialCloudSyncRef.current = true;
         }
       }
+    };
+
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      void handleAuthStateChange(firebaseUser);
     });
 
-    return () => unsubscribe();
+    if (!hasConsumedRedirectOnLoadRef.current) {
+      void consumePendingGoogleRedirectSignIn().then(async (redirectOutcome) => {
+        if (effectCancelled) {
+          if (hasPendingRedirect) {
+            activeInteractiveGoogleSignInRef.current = false;
+          }
+          return;
+        }
+        hasConsumedRedirectOnLoadRef.current = true;
+
+        if (redirectOutcome.status === 'completed') {
+          activeInteractiveGoogleSignInRef.current = true;
+          const reqId = ++syncRequestIdRef.current;
+          const wasActiveGuest = isGuestModeRef.current;
+          const previousLocalUserId = latestPersonalRef.current.user?.id || null;
+          setIsCloudSyncing(true);
+          setCloudSyncError(null);
+          setCloudDiagnosticsError(null);
+          try {
+            await finalizeSignedInGoogleUser(
+              redirectOutcome.firebaseUser,
+              redirectOutcome.profile,
+              {
+                reqId,
+                wasActiveGuest,
+                previousLocalUserId,
+              }
+            );
+          } catch (err) {
+            console.warn('[Redirect Sign-In] Finalization warning:', err);
+            const isAr = latestPersonalRef.current.settings.language !== 'en';
+            setCloudSyncError(formatUserFriendlyAuthError(err, isAr));
+          } finally {
+            activeInteractiveGoogleSignInRef.current = false;
+            setIsCloudSyncing(false);
+          }
+          return;
+        }
+
+        if (redirectOutcome.status === 'error') {
+          activeInteractiveGoogleSignInRef.current = false;
+          const isAr = latestPersonalRef.current.settings.language !== 'en';
+          setCloudSyncError(formatUserFriendlyAuthError(redirectOutcome.error, isAr));
+          return;
+        }
+
+        if (hasPendingRedirect) {
+          activeInteractiveGoogleSignInRef.current = false;
+          if (auth.currentUser && !isCloudLoadedRef.current) {
+            void handleAuthStateChange(auth.currentUser);
+          }
+        }
+      });
+    }
+
+    return () => {
+      effectCancelled = true;
+      unsubscribe();
+    };
   }, [
     applyCloudBackupLocally,
     applyVerifiedProState,
+    finalizeSignedInGoogleUser,
     refreshAdminStatus,
     refreshScanQuota,
     savePersonalState,
@@ -4484,12 +4814,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const signInWithGoogleAccount = useCallback(async (): Promise<{
     restored: boolean;
     isProRestored: boolean;
+    redirectStarted?: boolean;
   } | null> => {
     if (inFlightGoogleSignInPromiseRef.current) {
       return inFlightGoogleSignInPromiseRef.current;
     }
 
-    const task = (async (): Promise<{ restored: boolean; isProRestored: boolean } | null> => {
+    const task = (async (): Promise<{
+      restored: boolean;
+      isProRestored: boolean;
+      redirectStarted?: boolean;
+    } | null> => {
       activeInteractiveGoogleSignInRef.current = true;
       const reqId = ++syncRequestIdRef.current;
       setIsCloudSyncing(true);
@@ -4498,236 +4833,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const wasActiveGuest = isGuestModeRef.current;
       const previousLocalUserId = latestPersonalRef.current.user?.id || null;
       try {
-        const { firebaseUser, profile } = await signInWithGoogle();
-        if (reqId !== syncRequestIdRef.current) return null;
-        const resolvedEmail = resolveFirebaseUserEmail(firebaseUser);
-        const nextUser: UserAccount = {
-          id: firebaseUser.uid,
-          name: firebaseUser.displayName || resolvedEmail.split('@')[0] || 'Raseedi User',
-          email: resolvedEmail,
-          username: profile.username,
-          avatarUrl: firebaseUser.photoURL || undefined,
-          isLoggedIn: true,
-        };
-        const didWipeOnUidChange = shouldIsolateStateOnUidChange(
-          previousLocalUserId,
-          firebaseUser.uid
+        const authOutcome = await signInWithGoogle();
+        if (authOutcome.status === 'redirect_started') {
+          return { restored: false, isProRestored: false, redirectStarted: true };
+        }
+        return await finalizeSignedInGoogleUser(
+          authOutcome.firebaseUser,
+          authOutcome.profile,
+          {
+            reqId,
+            wasActiveGuest,
+            previousLocalUserId,
+          }
         );
-        if (didWipeOnUidChange) {
-          wipePersonalStateOnAccountSwitch(nextUser, previousLocalUserId);
-        }
-        setFirebaseAuthUser({
-          uid: firebaseUser.uid,
-          email: resolvedEmail,
-          emailVerified: firebaseUser.emailVerified,
-        });
-        setUser(nextUser);
-        void refreshAdminStatus(firebaseUser);
-
-        const active = isEntitlementActive(profile);
-        await applyVerifiedProState({
-          uid: firebaseUser.uid,
-          isPro: active,
-          proPlan: active ? profile.proPlan || 'code' : 'free',
-          planTier: resolvePlanTierFromProfile(profile),
-          billingCycle: active ? profile.billingCycle || 'lifetime' : 'free',
-          expiresAt: profile.proExpiresAt ?? profile.expiresAt ?? null,
-          proExpiresAt: profile.proExpiresAt ?? profile.expiresAt ?? null,
-          verifiedAt: Date.now(),
-        }).catch((entErr) => {
-          console.warn('[signInWithGoogleAccount] Non-fatal entitlement cache warning:', entErr);
-        });
-        void refreshScanQuota();
-
-        // Silently evaluate automatic launch offer eligibility on the server (no user action, no banner)
-        void evaluateLaunchOfferForCurrentUser()
-          .then(async (launchRes) => {
-            if (!launchRes || !launchRes.hasLaunchOffer) return;
-            if (reqId !== syncRequestIdRef.current || auth.currentUser?.uid !== firebaseUser.uid) {
-              return;
-            }
-            const launchActive = isEntitlementActive({
-              isPro: launchRes.isPro,
-              proActive: launchRes.isPro,
-              expiresAt: launchRes.expiresAtMs,
-              proExpiresAt: launchRes.expiresAtMs,
-            });
-            const cur = latestVerifiedProRef.current;
-            const curActive = Boolean(cur && isEntitlementActive(cur));
-            const curExp = cur?.proExpiresAt ?? cur?.expiresAt ?? null;
-            if (
-              launchActive &&
-              (!curActive || (cur?.planTier === 'free' && launchRes.planTier !== 'free') || curExp !== launchRes.expiresAtMs)
-            ) {
-              await applyVerifiedProState({
-                uid: firebaseUser.uid,
-                isPro: true,
-                proActive: true,
-                proPlan: launchRes.billingCycle === 'code' ? 'code' : 'free',
-                planTier: launchRes.planTier,
-                billingCycle: launchRes.billingCycle,
-                startedAt: launchRes.startedAtMs ?? null,
-                expiresAt: launchRes.expiresAtMs ?? null,
-                proExpiresAt: launchRes.expiresAtMs ?? null,
-                verifiedAt: Date.now(),
-              });
-              void refreshScanQuota();
-            }
-          })
-          .catch(() => {});
-
-        const [cloudMeta, unifiedPersonalTxs] = await Promise.all([
-          fetchCloudBackupMeta(firebaseUser.uid, { forceServer: false }).catch(() => null),
-          fetchWorkspaceTransactionsCloud(firebaseUser.uid, 'personal', {
-            forceServer: false,
-          }).catch(() => []),
-        ]);
-        const hasCloudData = Boolean(cloudMeta) || unifiedPersonalTxs.length > 0;
-        cloudHasNonEmptyTxRef.current =
-          Number(cloudMeta?.totalTransactions || 0) > 0 || unifiedPersonalTxs.length > 0;
-        setLastCloudBackupExists(hasCloudData);
-
-        const snap = latestPersonalRef.current;
-        const pendingWalletsOnSignIn = loadPendingWalletMutations();
-        const switchAction = resolveAccountSwitchAction({
-          previousUid: previousLocalUserId,
-          newUid: firebaseUser.uid,
-          hasPendingLocalMutations:
-            pendingWalletsOnSignIn.mutatedIds.length > 0 ||
-            pendingWalletsOnSignIn.deletedIds.length > 0,
-          hasUnsyncedDirtyFlag: loadUnsyncedDirtyFlag(),
-        });
-
-        if (switchAction.shouldClearPendingMutations) {
-          clearAllPendingWalletMutations();
-        }
-        if (switchAction.shouldClearDirtyFlag) {
-          saveUnsyncedDirtyFlag(false);
-        }
-
-        const sameSignedInUser = previousLocalUserId === firebaseUser.uid;
-        const preserveLocalWalletMutations = switchAction.preserveLocalWalletMutations;
-        const localRestoreAtMs = !switchAction.isUidChanged
-          ? Math.max(
-              Number(snap.settings?.lastLocalRestoreAtMs || 0),
-              loadLocalRestoreMarkerSync(firebaseUser.uid)
-            )
-          : 0;
-        const localRestoreWinsOnSignIn =
-          isLocalRestoreNewerThanCloud({
-            localRestoreAtMs,
-            cloudUpdatedAtMs: Number(cloudMeta?.updatedAtMs || 0),
-          }) && (snap.transactions.length > 0 || (snap.wallets || []).length > 0);
-        const postAction = resolvePostGoogleSignInAction({
-          hasCloudBackup: hasCloudData,
-          wasActiveGuest,
-          hasLocalOnboarding: Boolean(snap.hasCompletedOnboarding),
-          localTransactionsCount: snap.transactions.length,
-          sameSignedInUser,
-          hasCloudOnboarding: Boolean(profile.hasCompletedOnboarding),
-        });
-
-        saveGuestModePref(false);
-        setIsGuestMode(false);
-
-        let restored = false;
-        if (postAction === 'restore_cloud_and_enter' && !localRestoreWinsOnSignIn) {
-          const cloudBackup = await fetchCloudBackup(firebaseUser.uid, {
-            forceServer: false,
-          }).catch(() => null);
-          const resolvedUnified =
-            unifiedPersonalTxs.length > 0
-              ? reconcileWorkspaceTransactions(
-                  unifiedPersonalTxs,
-                  cloudBackup?.transactions || [],
-                  { activeWorkspaceId: 'personal', hasServerSnapshot: true }
-                )
-              : (cloudBackup?.transactions || []).filter((tx) =>
-                  isActiveWorkspaceTransaction(tx, 'personal')
-                );
-
-          if (cloudBackup) {
-            cloudHasNonEmptyTxRef.current =
-              cloudHasNonEmptyTxRef.current ||
-              (cloudBackup.transactions || []).length > 0 ||
-              resolvedUnified.length > 0;
-            applyCloudBackupLocally(
-              { ...cloudBackup, transactions: resolvedUnified },
-              nextUser,
-              { preserveLocalWalletMutations }
-            );
-            restored = true;
-          } else if (resolvedUnified.length > 0) {
-            isTruncatedCacheActiveRef.current = false;
-            setTruncatedCachePrompt(null);
-            skipNextAutoSyncRef.current = true;
-            setPersonalTransactions(resolvedUnified);
-            setHasCompletedOnboarding(true);
-            savePersonalState(
-              {
-                user: nextUser,
-                transactions: resolvedUnified,
-                hasCompletedOnboarding: true,
-              },
-              { skipDirty: true, immediate: true }
-            );
-            restored = true;
-          }
-        } else if (postAction === 'start_onboarding') {
-          if (
-            !didWipeOnUidChange &&
-            (shouldWipePersonalStateOnAccountSwitch({
-              previousUid: previousLocalUserId,
-              newUid: firebaseUser.uid,
-              postAction,
-            }) ||
-              (!wasActiveGuest &&
-                (latestPersonalRef.current.transactions.length > 0 ||
-                  latestPersonalRef.current.budgets.length > 0 ||
-                  latestPersonalRef.current.debts.length > 0 ||
-                  latestPersonalRef.current.goals.length > 0 ||
-                  latestPersonalRef.current.templates.length > 0 ||
-                  (latestPersonalRef.current.moneyCircles || []).length > 0 ||
-                  latestPersonalRef.current.wallets.length > 0)))
-          ) {
-            wipePersonalStateOnAccountSwitch(nextUser, previousLocalUserId);
-          } else {
-            setHasCompletedOnboarding(false);
-            setCloudConflict(null);
-            if (!isTruncatedCacheActiveRef.current) {
-              savePersonalState(
-                { user: nextUser, hasCompletedOnboarding: false },
-                { skipDirty: true, immediate: true }
-              );
-            }
-          }
-        } else {
-          const shouldMarkOnboarded = Boolean(
-            snap.hasCompletedOnboarding || profile.hasCompletedOnboarding
-          );
-          if (shouldMarkOnboarded && !snap.hasCompletedOnboarding) {
-            setHasCompletedOnboarding(true);
-          }
-          setCloudConflict(null);
-          if (!isTruncatedCacheActiveRef.current) {
-            savePersonalState(
-              { user: nextUser, hasCompletedOnboarding: shouldMarkOnboarded },
-              { skipDirty: true, immediate: true }
-            );
-          }
-        }
-
-        hasCompletedInitialCloudSyncRef.current = true;
-        isCloudLoadedRef.current = true;
-        setIsCloudLoaded(true);
-        setCloudSyncError(null);
-        setCloudDiagnosticsError(null);
-
-        void fetchCloudBackupHistory(firebaseUser.uid)
-          .then((list) => setCloudBackupHistory(list))
-          .catch(() => {});
-
-        return { restored, isProRestored: active };
       } catch (err: unknown) {
         console.warn('[signInWithGoogleAccount] Sign-in warning:', err);
         const isAr = latestPersonalRef.current.settings.language !== 'en';
@@ -4747,14 +4865,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         inFlightGoogleSignInPromiseRef.current = null;
       }
     }
-  }, [
-    applyCloudBackupLocally,
-    applyVerifiedProState,
-    refreshAdminStatus,
-    refreshScanQuota,
-    savePersonalState,
-    wipePersonalStateOnAccountSwitch,
-  ]);
+  }, [finalizeSignedInGoogleUser]);
 
   const signOutAndResetDevice = useCallback(
     async (options?: { backupFirst?: boolean }): Promise<{ ok: boolean; error?: string }> => {
