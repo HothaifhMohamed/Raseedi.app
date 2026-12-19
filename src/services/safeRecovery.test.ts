@@ -125,8 +125,7 @@ test('formatFirestoreErrorForDisplay produces clear diagnostic messages for inde
     { code: 'failed-precondition', message: 'The query requires an index.' },
     true
   );
-  assert.match(idxMsg, /failed-precondition/);
-  assert.match(idxMsg, /requires an index/);
+  assert.doesNotMatch(idxMsg, /failed-precondition|requires an index/);
 
   const permAr = formatFirestoreErrorForDisplay(
     { code: 'permission-denied', message: 'Missing or insufficient permissions.' },
@@ -145,7 +144,21 @@ test('formatFirestoreErrorForDisplay produces clear diagnostic messages for inde
     { code: 'unavailable', message: 'client is offline' },
     false
   );
-  assert.match(offlineMsg, /unavailable/);
+  assert.doesNotMatch(offlineMsg, /\[unavailable\]|client is offline/);
+});
+
+test('formatFirestoreErrorForDisplay never leaks wrapped backup/meta JSON', () => {
+  const wrapped = new Error(JSON.stringify({
+    error: 'Missing or insufficient permissions.',
+    authInfo: { providerInfo: [] },
+    operationType: 'get',
+    path: 'users/someUid/backup/meta',
+  }));
+  const ar = formatFirestoreErrorForDisplay(wrapped, true);
+  assert.match(ar, /صلاحية/);
+  assert.doesNotMatch(ar, /backup\/meta|authInfo|insufficient|someUid|\{/);
+  const unknown = formatFirestoreErrorForDisplay(new Error('{"path":"users/x/backup/meta"}'), true);
+  assert.doesNotMatch(unknown, /backup|users|\{/);
 });
 
 test('mergeCloudAndLocalState never lets stale cloud light theme overwrite newer local dark mode', () => {

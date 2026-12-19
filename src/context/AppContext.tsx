@@ -3638,6 +3638,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setIsCloudLoaded(false);
         setIsAdminUser(false);
         setFirebaseAuthUser(null);
+        setCloudSyncError(null);
+        setCloudDiagnosticsError(null);
         setLastCloudBackupExists(false);
         setScanQuota(null);
         setOrgRefs([]);
@@ -4773,11 +4775,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           // ignore
         }
         setOrgActionError(
-          err instanceof Error
-            ? err.message
-            : settings.language === 'en'
-            ? 'Could not join organization with invite link.'
-            : 'تعذر الانضمام للمؤسسة عبر رابط الدعوة.'
+          formatFirestoreErrorForDisplay(err, settings.language !== 'en')
         );
       })
       .finally(() => {
@@ -4914,12 +4912,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               { source: 'manual', recordHistory: true }
             );
           } catch (err) {
-            const msg =
-              err instanceof Error
-                ? err.message
-                : snap.settings.language === 'en'
-                ? 'Final cloud backup failed before sign out.'
-                : 'تعذر رفع النسخة الاحتياطية السحابية قبل الخروج.';
+            const msg = formatFirestoreErrorForDisplay(
+              err,
+              snap.settings.language !== 'en'
+            );
             setCloudSyncError(msg);
             return { ok: false, error: msg };
           }
@@ -5585,7 +5581,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setLastCloudBackupExists(true);
         return true;
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Cloud history restore failed';
+        const msg = formatFirestoreErrorForDisplay(
+          err,
+          latestPersonalRef.current.settings.language === 'ar'
+        );
         setCloudSyncStatus('error');
         setCloudSyncError(msg);
         return false;

@@ -596,19 +596,30 @@ export function formatFirestoreErrorForDisplay(err: unknown, isRTL: boolean): st
   }
   if (isFirestoreMissingIndexError(err)) {
     return isRTL
-      ? `خطأ فهرس Firestore (${code || 'failed-precondition'}): ${rawMessage}`
-      : `Firestore Index Error (${code || 'failed-precondition'}): ${rawMessage}`;
+      ? 'تعذر إكمال المزامنة السحابية حالياً. حاول مرة أخرى بعد لحظة.'
+      : 'Cloud sync could not finish right now. Please try again in a moment.';
   }
-  if (code === 'permission-denied') {
+  const normalizedRaw = rawMessage.toLowerCase();
+  if (
+    code === 'permission-denied' ||
+    code === 'firestore/permission-denied' ||
+    normalizedRaw.includes('missing or insufficient permissions') ||
+    normalizedRaw.includes('permission-denied') ||
+    normalizedRaw.includes('insufficient permissions')
+  ) {
     console.warn('[firestore] permission-denied:', rawMessage, err);
     return isRTL
       ? 'ليس لديك صلاحية تنفيذ هذه العملية حالياً. تأكد من تسجيل الدخول بحساب Google المفعّل وتحديث الصفحة ثم حاول مرة أخرى.'
       : 'Permission denied for this action. Please ensure you are signed in with a verified Google account, refresh the page, and try again.';
   }
-  if (code === 'unavailable' || rawMessage.toLowerCase().includes('offline')) {
+  if (code === 'unavailable' || normalizedRaw.includes('offline')) {
     return isRTL
-      ? `السحابة غير متاحة حالياً أو الجهاز غير متصل (${code || 'unavailable'}): ${rawMessage}`
-      : `Cloud Firestore unavailable/offline (${code || 'unavailable'}): ${rawMessage}`;
+      ? 'السحابة غير متاحة حالياً أو الجهاز غير متصل بالإنترنت. تحقق من الشبكة وحاول مرة أخرى.'
+      : 'Cloud is unavailable or the device is offline. Check your connection and try again.';
   }
-  return code ? `[${code}] ${rawMessage}` : rawMessage;
+  // Never surface raw Firestore/JSON payloads (paths, uids, authInfo) to users.
+  console.warn('[firestore] unclassified error:', rawMessage, err);
+  return isRTL
+    ? 'حدث تعذر مؤقت أثناء الاتصال بالسحابة. بياناتك المحلية محفوظة، حاول مرة أخرى بعد لحظة.'
+    : 'A temporary cloud connection issue occurred. Your local data is safe; please try again in a moment.';
 }

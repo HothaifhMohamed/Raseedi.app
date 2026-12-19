@@ -347,7 +347,10 @@ export function handleFirestoreError(
   };
   const serialized = JSON.stringify(errInfo);
   console.error('Firestore Error: ', serialized);
-  throw new Error(serialized);
+  const wrapped = new Error(serialized) as Error & { code?: string };
+  const originalCode = (error as { code?: unknown } | null)?.code;
+  if (typeof originalCode === 'string' && originalCode) wrapped.code = originalCode;
+  throw wrapped;
 }
 
 export interface CloudUserProfile {
@@ -2243,6 +2246,14 @@ async function getDocsServerFirst<T>(
   }
 }
 
+function assertCloudBackupOwner(uid: string): void {
+  if (!auth.currentUser || auth.currentUser.uid !== uid) {
+    const err = new Error('Missing or insufficient permissions.') as Error & { code: string };
+    err.code = 'permission-denied';
+    throw err;
+  }
+}
+
 export async function fetchCloudBackupMeta(
   uid: string,
   options?: { forceServer?: boolean }
@@ -2254,6 +2265,7 @@ export async function fetchCloudBackupMeta(
 } | null> {
   const forceServer = Boolean(options?.forceServer);
   try {
+    assertCloudBackupOwner(uid);
     const userSnap = await getDocServerFirst(doc(db, 'users', uid), forceServer);
     if (!userSnap.exists()) {
       return null;
@@ -2339,6 +2351,7 @@ export async function saveCloudBackup(
 
   let existingMetaSnap: Awaited<ReturnType<typeof getDoc>> | null = null;
   try {
+    assertCloudBackupOwner(uid);
     const userSnap = await getDocServerFirst(userRef, false);
     if (!userSnap.exists() && auth.currentUser?.uid === uid) {
       await ensureUserProfile(auth.currentUser);
@@ -2871,6 +2884,7 @@ export async function fetchCloudBackup(
   const metaPath = `users/${uid}/backup/meta`;
   const forceServer = Boolean(options?.forceServer);
   try {
+    assertCloudBackupOwner(uid);
     const userSnap = await getDocServerFirst(doc(db, 'users', uid), forceServer);
     if (!userSnap.exists()) {
       return null;

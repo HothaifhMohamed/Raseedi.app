@@ -42,6 +42,7 @@ import {
   type PublicRouteSection,
 } from '../../services/publicRoutes';
 import { getSystemPrefersDark, resolveEffectiveDarkMode } from '../../services/workspaceSync';
+import { formatFirestoreErrorForDisplay } from '../../services/safeRecovery';
 import { BrandLogo } from '../common/BrandLogo';
 import { DirectPWAInstallButton } from '../common/PWAInstallPrompt';
 import { PublicSEOContent } from './PublicSEOContent';
@@ -268,9 +269,17 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
     updateSettings({ theme: isEffectiveDarkTheme ? 'light' : 'dark' });
   };
 
+  const safeCloudSyncError =
+    cloudSyncError &&
+    (cloudSyncError.includes('{') ||
+      cloudSyncError.toLowerCase().includes('insufficient permissions') ||
+      cloudSyncError.includes('backup/meta') ||
+      cloudSyncError.includes('authInfo'))
+      ? formatFirestoreErrorForDisplay(new Error(cloudSyncError), isRTL)
+      : cloudSyncError;
   const displayedAuthError = user?.isLoggedIn
     ? null
-    : cloudSyncError ||
+    : safeCloudSyncError ||
       (signInFailedFallback
         ? isRTL
           ? 'تعذر إتمام تسجيل الدخول بحساب جوجل. حاول مرة أخرى أو جرب الدخول كزائر.'
