@@ -248,7 +248,7 @@ export function isDirectAdminSessionToken(token?: string | null): boolean {
 
 export function isValidAdminPinLength(pin: string): boolean {
   const clean = typeof pin === 'string' ? pin.trim() : '';
-  return clean.length >= 8 && clean.length <= 32;
+  return clean.length >= 4 && clean.length <= 32;
 }
 
 function bytesToHex(bytes: Uint8Array): string {

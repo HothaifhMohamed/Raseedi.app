@@ -1249,7 +1249,7 @@ export const AdminCodePanelModal: React.FC = () => {
                     minLength={4}
                     maxLength={32}
                     value={reauthNewPin}
-                    onChange={(e) => { setReauthNewPin(e.target.value); setResetFeedback(null); }}
+                    onChange={(e) => { setReauthNewPin(e.target.value); setResetFeedback(null); setPasscodeError(null); }}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void handleGoogleReauthPinReset(); } }}
                     placeholder={isRTL ? 'الرمز السري الجديد (4-32)' : 'New PIN (4-32 chars)'}
                     className="w-full px-3 py-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs font-mono text-center text-[var(--color-ink)] min-h-[40px]"
@@ -1260,7 +1260,7 @@ export const AdminCodePanelModal: React.FC = () => {
                     minLength={4}
                     maxLength={32}
                     value={reauthConfirmPin}
-                    onChange={(e) => { setReauthConfirmPin(e.target.value); setResetFeedback(null); }}
+                    onChange={(e) => { setReauthConfirmPin(e.target.value); setResetFeedback(null); setPasscodeError(null); }}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void handleGoogleReauthPinReset(); } }}
                     placeholder={isRTL ? 'تأكيد الرمز السري الجديد' : 'Confirm new PIN'}
                     className="w-full px-3 py-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs font-mono text-center text-[var(--color-ink)] min-h-[40px]"
@@ -1454,8 +1454,8 @@ export const AdminCodePanelModal: React.FC = () => {
                             data-testid={`admin-user-row-${account.uid}`}
                             className="p-3 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] space-y-2.5"
                           >
-                            <div className="flex flex-wrap items-start justify-between gap-2">
-                              <div className="min-w-0 flex-1">
+                            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-start justify-between gap-2">
+                              <div className="min-w-0 w-full sm:w-auto sm:flex-1">
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   <span className="text-xs font-bold text-[var(--color-ink)] truncate">
                                     {account.displayName || account.email?.split('@')[0] || account.uid}
@@ -1477,7 +1477,7 @@ export const AdminCodePanelModal: React.FC = () => {
                                 <div className="text-[11px] text-[var(--color-muted)] truncate mt-0.5" dir="ltr">
                                   {account.email || account.uid}
                                 </div>
-                                <div className="text-[11px] text-[var(--color-muted)] mt-1">
+                                <div className="text-[11px] text-[var(--color-muted)] mt-1 leading-relaxed break-words">
                                   {isRTL ? 'الانتهاء: ' : 'Expires: '}
                                   <span className="font-semibold text-[var(--color-ink)]">
                                     {formatExpiry(account)}
@@ -1485,7 +1485,7 @@ export const AdminCodePanelModal: React.FC = () => {
                                 </div>
                               </div>
 
-                              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                              <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto shrink-0 [&>button]:flex-1 sm:[&>button]:flex-none [&>button]:justify-center [&>button]:whitespace-nowrap">
                                 {canQuickExtend && (
                                   <>
                                     <button
@@ -1821,8 +1821,8 @@ export const AdminCodePanelModal: React.FC = () => {
                             data-testid={`admin-org-row-${org.id}`}
                             className="p-3 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] space-y-2.5"
                           >
-                            <div className="flex flex-wrap items-start justify-between gap-2">
-                              <div className="min-w-0 flex-1">
+                            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-start justify-between gap-2">
+                              <div className="min-w-0 w-full sm:w-auto sm:flex-1">
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   <span className="text-xs font-bold text-[var(--color-ink)] truncate">
                                     {org.name}
@@ -1840,7 +1840,7 @@ export const AdminCodePanelModal: React.FC = () => {
                                   {ownerEmail || org.ownerId} • {org.currency} • {org.seatLimit}{' '}
                                   {isRTL ? 'مقاعد' : 'seats'}
                                 </div>
-                                <div className="text-[11px] text-[var(--color-muted)] mt-1">
+                                <div className="text-[11px] text-[var(--color-muted)] mt-1 leading-relaxed break-words">
                                   {isRTL ? 'الانتهاء: ' : 'Expires: '}
                                   <span className="font-semibold text-[var(--color-ink)]">
                                     {formatOrgExpiry(org)}
@@ -1848,7 +1848,7 @@ export const AdminCodePanelModal: React.FC = () => {
                                 </div>
                               </div>
 
-                              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                              <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto shrink-0 [&>button]:flex-1 sm:[&>button]:flex-none [&>button]:justify-center [&>button]:whitespace-nowrap">
                                 {canQuickExtend && (
                                   <>
                                     <button
