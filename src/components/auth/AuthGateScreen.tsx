@@ -205,6 +205,9 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
       'best-expense-app-egypt': 'أفضل تطبيق للمصاريف في مصر والعالم العربي | رصيدي',
       'debt-management': 'تطبيق إدارة الديون والالتزامات المالية | رصيدي',
       'receipts-vouchers': 'برنامج سندات قبض وصرف وإيصالات | رصيدي',
+      'salary-budget-guide': 'ميزانية يوم الراتب: وزع دخلك في أول ساعة | رصيدي',
+      'emergency-fund-guide': 'صندوق الطوارئ: كام تحتاج وإزاي تبنيه من غير ما تحس | رصيدي',
+      'money-circles-guide': 'دليل الجمعيات المالية: إزاي تدخل جمعية من غير ما تخنق ميزانيتك | رصيدي',
       privacy: 'سياسة الخصوصية | رصيدي',
       terms: 'شروط الاستخدام | رصيدي',
       about: 'عن رصيدي | رصيدي',
@@ -488,7 +491,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                   </h2>
                   <p>
                     {isRTL
-                      ? 'يعتمد الإصدار المجاني على عرض إعلانات متوازنة بعد تسجيل الدخول فقط وعلى الشاشات الممتلئة بالمحتوى، ولا تظهر الإعلانات مطلقاً على شاشات تسجيل الدخول أو الصفحات القانونية أو الشاشات الفارغة أو أثناء إدخال المعاملات.'
+                      ? 'يعتمد الإصدار المجاني على عرض إعلانات متوازنة بعد تسجيل الدخول فقط وعلى الشاشات الممتلئة بالمحتوى، ولا تظهر الإعلانات مطلقاً على شاشات تسجيل الدخول أو الصفحات القانونية أو الشاشات الفارغة أو أثناء إدخال المعاملات. يستخدم رصيدي خدمات إعلانية من أطراف ثالثة، منها Google AdSense وMonetag، قد تستخدم ملفات تعريف الارتباط بما فيها DoubleClick DART لعرض إعلانات بناءً على زياراتك السابقة. يمكنك إيقاف الإعلانات المخصصة من google.com/settings/ads أو إيقاف كوكيز البائعين من aboutads.info.'
                       : 'The free tier displays balanced ads strictly inside authenticated, populated content views. Advertisements never appear on login pages, public legal pages, empty states, active dialogs, or alert banners.'}
                   </p>
                   <p>
