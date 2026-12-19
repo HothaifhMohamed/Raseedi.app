@@ -1501,16 +1501,28 @@ export async function verifyAdminPasscodeOnServer(
 
 
 const PENDING_ADMIN_PIN_RESET_KEY = 'raseedi_pending_admin_pin_reset_v1';
+const ADMIN_PIN_RESET_RESULT_KEY = 'raseedi_admin_pin_reset_result_v1';
+function saveAdminPinResetResult(ok: boolean, message: string): void {
+  try { window.localStorage.setItem(ADMIN_PIN_RESET_RESULT_KEY, JSON.stringify({ ok, message, atMs: Date.now() })); } catch {}
+}
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return Promise.race([promise, new Promise<never>((_resolve, reject) => {
+    window.setTimeout(() => reject(new ServerApiError('ADMIN_PIN_REAUTH_TIMEOUT', message, 408)), ms);
+  })]);
+}
 function savePendingAdminPinReset(pinHash: string): void {
-  try { window.sessionStorage.setItem(PENDING_ADMIN_PIN_RESET_KEY, JSON.stringify({ pinHash, startedAtMs: Date.now() })); } catch {}
+  const payload = JSON.stringify({ pinHash, startedAtMs: Date.now() });
+  try { window.localStorage.setItem(PENDING_ADMIN_PIN_RESET_KEY, payload); } catch {}
+  try { window.sessionStorage.setItem(PENDING_ADMIN_PIN_RESET_KEY, payload); } catch {}
 }
 function clearPendingAdminPinReset(): void {
+  try { window.localStorage.removeItem(PENDING_ADMIN_PIN_RESET_KEY); } catch {}
   try { window.sessionStorage.removeItem(PENDING_ADMIN_PIN_RESET_KEY); } catch {}
 }
 async function completePendingAdminPinResetAfterRedirect(user: User): Promise<void> {
   let pinHash = '';
   try {
-    const raw = window.sessionStorage.getItem(PENDING_ADMIN_PIN_RESET_KEY);
+    const raw = window.localStorage.getItem(PENDING_ADMIN_PIN_RESET_KEY) || window.sessionStorage.getItem(PENDING_ADMIN_PIN_RESET_KEY);
     if (!raw) return;
     const parsed = JSON.parse(raw);
     if (Date.now() - Number(parsed.startedAtMs || 0) > 15 * 60 * 1000) { clearPendingAdminPinReset(); return; }
@@ -1523,6 +1535,7 @@ async function completePendingAdminPinResetAfterRedirect(user: User): Promise<vo
   const pinUpdatedAtMs = await writeAdminPinDocDirect({ uid: adminUser.uid, email, pinHash, isFirstCreate: !existing.pinHash });
   const session = createDirectAdminSessionToken(adminUser.uid);
   saveVerifiedAdminSession({ uid: adminUser.uid, token: session.adminSessionToken, expiresAt: session.expiresAt, pinSource: 'firestore', pinUpdatedAtMs });
+  saveAdminPinResetResult(true, 'تم حفظ الرمز السري الجديد بنجاح بعد تأكيد هوية Google. افتح لوحة الإدارة بالرمز الجديد.');
 }
 
 export async function resetAdminPinAfterGoogleReauth(
@@ -1560,10 +1573,10 @@ export async function resetAdminPinAfterGoogleReauth(
     ]);
   } catch (err) {
     if (shouldFallbackToRedirectOnPopupError(err, { isWebView: true })) {
-      savePendingAdminPinReset(await hashAdminPinBrowser(cleanPin));
+      savePendingAdminPinReset(await withTimeout(hashAdminPinBrowser(cleanPin), 10_000, 'انتهت مهلة تشفير الرمز الجديد. حاول مرة أخرى.'));
       markGoogleRedirectPendingSync();
-      if (auth.currentUser) { await reauthenticateWithRedirect(auth.currentUser, googleProvider); }
-      else { await signInWithRedirect(auth, googleProvider); }
+      if (auth.currentUser) { await withTimeout(reauthenticateWithRedirect(auth.currentUser, googleProvider), 15_000, 'انتهت مهلة التحويل إلى Google. تحقق من الاتصال وحاول مرة أخرى.'); }
+      else { await withTimeout(signInWithRedirect(auth, googleProvider), 15_000, 'انتهت مهلة التحويل إلى Google. تحقق من الاتصال وحاول مرة أخرى.'); }
       throw new ServerApiError('ADMIN_PIN_REAUTH_REDIRECT_STARTED', 'تم تحويلك إلى Google لتأكيد الهوية. بعد الرجوع سيتم حفظ الرمز السري الجديد تلقائياً.', 202);
     }
     const kind = classifyGoogleAuthError(err);
@@ -2236,7 +2249,7 @@ export function consumePendingGoogleRedirectSignIn(): Promise<
       getRedirectResult: async () => {
         const credential = await getRedirectResult(auth);
         const redirectUser = credential?.user ?? auth.currentUser;
-        if (redirectUser) { await completePendingAdminPinResetAfterRedirect(redirectUser).catch(() => {}); }
+        if (redirectUser) { await completePendingAdminPinResetAfterRedirect(redirectUser).catch(() => { saveAdminPinResetResult(false, 'رجعت من Google لكن تعذر حفظ الرمز السري الجديد. افتح لوحة الإدارة وحاول إعادة التعيين مرة أخرى.'); }); }
         return credential?.user ?? null;
       },
       clearRedirectPending: () => clearGoogleRedirectPendingSync(),

@@ -48,7 +48,6 @@ import {
   saveVerifiedAdminSession,
 } from '../../services/adminAuth';
 import { SUBSCRIPTION_DAY_MS } from '../../services/subscriptionHelpers';
-import { checkForAppUpdate, getAppUpdateState, applyPendingAppUpdate } from '../../services/appUpdate';
 import type { PlanTier } from '../../types';
 
 type AdminTab = 'users' | 'orgs' | 'security';
@@ -207,6 +206,19 @@ export const AdminCodePanelModal: React.FC = () => {
     }
 
     if (!isAuthorizedAdmin) return;
+
+    try {
+      const rawResult = window.localStorage.getItem('raseedi_admin_pin_reset_result_v1');
+      if (rawResult) {
+        window.localStorage.removeItem('raseedi_admin_pin_reset_result_v1');
+        const parsed = JSON.parse(rawResult) as { ok?: boolean; message?: string; atMs?: number };
+        if (Date.now() - Number(parsed.atMs || 0) < 15 * 60 * 1000 && parsed.message) {
+          setShowForgotPinReset(true);
+          setResetFeedback(parsed.message);
+          if (!parsed.ok) setPasscodeError(parsed.message);
+        }
+      }
+    } catch { /* ignore */ }
 
     const existingSession = loadVerifiedAdminSession(currentAdminUid);
     if (existingSession) {
@@ -508,17 +520,14 @@ export const AdminCodePanelModal: React.FC = () => {
       return;
     }
     setIsReauthingPin(true);
-    setResetFeedback(isRTL ? 'جاري التحقق من أحدث نسخة ثم تحويلك إلى Google لتأكيد الهوية...' : 'Checking for the latest version, then redirecting to Google...');
+    setResetFeedback(isRTL ? 'بدأت إعادة التعيين: جاري تحويلك إلى Google لتأكيد الهوية...' : 'Reset started: redirecting to Google to verify identity...');
     try {
-      // Never run this flow from a stale cached bundle: if a newer build is
-      // live, reload into it first instead of silently doing nothing.
-      const hasUpdate = await checkForAppUpdate({ force: true }).catch(() => false);
-      if (hasUpdate || getAppUpdateState().updateAvailable) {
-        setResetFeedback(isRTL ? 'وجدنا نسخة أحدث من التطبيق. جاري إعادة التحميل، ثم افتح لوحة الإدارة وحاول مرة أخرى.' : 'A newer app version is available. Reloading; reopen the admin panel and try again.');
-        await applyPendingAppUpdate();
-        return;
-      }
-      const res = await resetAdminPinAfterGoogleReauth(cleanPin);
+      const res = await Promise.race([
+        resetAdminPinAfterGoogleReauth(cleanPin),
+        new Promise<never>((_resolve, reject) => {
+          window.setTimeout(() => reject(new Error(isRTL ? 'انتهت مهلة التحويل إلى Google. تحقق من الاتصال وحاول مرة أخرى.' : 'Google redirect timed out. Check connection and retry.')), 30_000);
+        }),
+      ]);
       const normalizedExp = normalizeAdminSessionExpiry(res.expiresAt);
       if (currentAdminUid) {
         saveVerifiedAdminSession({
@@ -1088,11 +1097,8 @@ export const AdminCodePanelModal: React.FC = () => {
         {/* Body */}
         <div className="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
           {!isUnlocked ? (
-            <form
-              onSubmit={handleUnlockSubmit}
-              className="space-y-4 max-w-sm mx-auto py-3"
-              data-testid="admin-passcode-gate"
-            >
+            <div className="space-y-4 max-w-sm mx-auto py-3" data-testid="admin-passcode-gate">
+              <form onSubmit={handleUnlockSubmit} className="space-y-4">
               <div className="p-4 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-center space-y-2">
                 <div className="w-11 h-11 rounded-full bg-[var(--color-accent)]/15 text-[var(--color-accent)] flex items-center justify-center mx-auto">
                   <Lock className="w-5 h-5" />
@@ -1224,9 +1230,11 @@ export const AdminCodePanelModal: React.FC = () => {
                   {isRTL ? 'نسيت الرمز السري؟' : 'Forgot your Admin PIN?'}
                 </button>
               )}
+              </form>
 
               {(needsReauthPinUpgrade || showForgotPinReset) && (
-                <div
+                <form
+                  onSubmit={(e) => { e.preventDefault(); void handleGoogleReauthPinReset(); }}
                   data-testid="admin-reauth-pin-upgrade"
                   className="p-3.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-accent)]/40 space-y-2.5"
                 >
@@ -1262,10 +1270,12 @@ export const AdminCodePanelModal: React.FC = () => {
                       {resetFeedback}
                     </p>
                   )}
+                  <p data-testid="admin-build-id" dir="ltr" className="text-[10px] text-[var(--color-muted)] text-center">
+                    build {typeof __APP_BUILD_ID__ !== 'undefined' ? __APP_BUILD_ID__ : 'dev'}
+                  </p>
                   <button
-                    type="button"
+                    type="submit"
                     disabled={isReauthingPin || !reauthNewPin.trim() || !reauthConfirmPin.trim()}
-                    onClick={() => void handleGoogleReauthPinReset()}
                     className="w-full py-2.5 px-3 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold min-h-[42px] disabled:opacity-60 flex items-center justify-center gap-2"
                   >
                     {isReauthingPin && <Loader2 className="w-4 h-4 animate-spin" />}
@@ -1275,9 +1285,9 @@ export const AdminCodePanelModal: React.FC = () => {
                         : 'Verify Google Identity & Update PIN'}
                     </span>
                   </button>
-                </div>
+                </form>
               )}
-            </form>
+            </div>
           ) : (
             <div className="space-y-4">
               {/* Admin Navigation Tabs (Accounts | Organizations | Security) */}
