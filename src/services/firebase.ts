@@ -1543,12 +1543,23 @@ export async function resetAdminPinAfterGoogleReauth(
 
   let reauthedUser: User;
   try {
-    if (isInAppWebviewUserAgent(typeof navigator !== 'undefined' ? navigator.userAgent : null)) {
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+    const isMobileBrowser = /Android|iPhone|iPad|iPod/i.test(ua);
+    if (isMobileBrowser || isInAppWebviewUserAgent(ua)) {
+      // Mobile Chrome popups for reauth frequently hang forever with no error,
+      // so the redirect fallback never fires. Go straight to redirect.
       throw Object.assign(new Error('auth/operation-not-supported-in-this-environment'), { code: 'auth/operation-not-supported-in-this-environment' });
     }
-    reauthedUser = await reauthenticateWithGoogle();
+    reauthedUser = await Promise.race([
+      reauthenticateWithGoogle(),
+      new Promise<never>((_resolve, reject) => {
+        window.setTimeout(() => {
+          reject(Object.assign(new Error('auth/popup-blocked'), { code: 'auth/popup-blocked' }));
+        }, 25_000);
+      }),
+    ]);
   } catch (err) {
-    if (shouldFallbackToRedirectOnPopupError(err, { isWebView: isInAppWebviewUserAgent(typeof navigator !== 'undefined' ? navigator.userAgent : null) })) {
+    if (shouldFallbackToRedirectOnPopupError(err, { isWebView: true })) {
       savePendingAdminPinReset(await hashAdminPinBrowser(cleanPin));
       markGoogleRedirectPendingSync();
       if (auth.currentUser) { await reauthenticateWithRedirect(auth.currentUser, googleProvider); }
@@ -2224,7 +2235,8 @@ export function consumePendingGoogleRedirectSignIn(): Promise<
     pendingRedirectLoadPromise = resolveGoogleRedirectResultOnLoad<User, CloudUserProfile>({
       getRedirectResult: async () => {
         const credential = await getRedirectResult(auth);
-        if (credential?.user) { await completePendingAdminPinResetAfterRedirect(credential.user).catch(() => {}); }
+        const redirectUser = credential?.user ?? auth.currentUser;
+        if (redirectUser) { await completePendingAdminPinResetAfterRedirect(redirectUser).catch(() => {}); }
         return credential?.user ?? null;
       },
       clearRedirectPending: () => clearGoogleRedirectPendingSync(),
