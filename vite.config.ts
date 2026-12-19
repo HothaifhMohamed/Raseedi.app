@@ -110,6 +110,18 @@ const ROUTE_SEO_MAP: Record<string, { title: string; canonical: string }> = {
     title: 'إدارة الإيصالات وسندات القبض والصرف | رصيدي',
     canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app/receipts-vouchers',
   },
+  'money-circles-guide': {
+    title: 'دليل الجمعيات المالية | رصيدي',
+    canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app/money-circles-guide',
+  },
+  'emergency-fund-guide': {
+    title: 'دليل صندوق الطوارئ | رصيدي',
+    canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app/emergency-fund-guide',
+  },
+  'salary-budget-guide': {
+    title: 'ميزانية يوم الراتب | رصيدي',
+    canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app/salary-budget-guide',
+  },
 };
 
 function applyRouteSeo(html: string, section: string): string {
@@ -159,6 +171,9 @@ function prerenderLandingPlugin(): Plugin {
         'terms',
         'support',
         'guide',
+        'money-circles-guide',
+        'emergency-fund-guide',
+        'salary-budget-guide',
       ];
 
       for (const section of seoSections) {
