@@ -146,6 +146,7 @@ export const AdminCodePanelModal: React.FC = () => {
   const [isSavingOrgId, setIsSavingOrgId] = useState<string | null>(null);
 
   const [needsReauthPinUpgrade, setNeedsReauthPinUpgrade] = useState(false);
+  const [showForgotPinReset, setShowForgotPinReset] = useState(false);
   const [reauthNewPin, setReauthNewPin] = useState('');
   const [reauthConfirmPin, setReauthConfirmPin] = useState('');
   const [isReauthingPin, setIsReauthingPin] = useState(false);
@@ -1214,15 +1215,26 @@ export const AdminCodePanelModal: React.FC = () => {
                 </span>
               </button>
 
-              {needsReauthPinUpgrade && (
+              {pinConfigured && !needsReauthPinUpgrade && (
+                <button
+                  type="button"
+                  data-testid="admin-forgot-pin"
+                  onClick={() => setShowForgotPinReset((v) => !v)}
+                  className="w-full text-xs font-semibold text-[var(--color-accent)] hover:underline min-h-[40px]"
+                >
+                  {isRTL ? 'نسيت الرمز السري؟' : 'Forgot your Admin PIN?'}
+                </button>
+              )}
+
+              {(needsReauthPinUpgrade || showForgotPinReset) && (
                 <div
                   data-testid="admin-reauth-pin-upgrade"
                   className="p-3.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-accent)]/40 space-y-2.5"
                 >
                   <p className="text-[11px] font-semibold text-[var(--color-ink)]">
                     {isRTL
-                      ? 'تحديث الرمز السري بعد تأكيد هوية Google'
-                      : 'Upgrade Admin PIN via Google Re-verification'}
+                      ? 'إعادة تعيين الرمز السري بعد تأكيد هوية مالك النظام عبر Google'
+                      : 'Reset Admin PIN after owner Google re-verification'}
                   </p>
                   <input
                     type="password"
