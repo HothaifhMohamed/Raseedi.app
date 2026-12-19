@@ -511,7 +511,7 @@ export const AdminCodePanelModal: React.FC = () => {
       return;
     }
     setIsReauthingPin(true);
-    setPasscodeError(null);
+    setPasscodeError(isRTL ? 'جاري فتح تأكيد هوية Google... إذا لم تظهر نافذة سيتم تحويلك تلقائياً.' : 'Opening Google verification...');
     try {
       const res = await resetAdminPinAfterGoogleReauth(cleanPin);
       const normalizedExp = normalizeAdminSessionExpiry(res.expiresAt);

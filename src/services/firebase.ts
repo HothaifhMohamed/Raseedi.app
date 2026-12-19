@@ -7,6 +7,7 @@ import {
   signInWithRedirect,
   getRedirectResult,
   reauthenticateWithPopup,
+  reauthenticateWithRedirect,
   signOut,
   onAuthStateChanged,
   User,
@@ -157,6 +158,9 @@ import {
   GoogleRedirectOnLoadResult,
   markGoogleRedirectPendingSync,
   resolveGoogleRedirectResultOnLoad,
+  shouldFallbackToRedirectOnPopupError,
+  isInAppWebviewUserAgent,
+  classifyGoogleAuthError,
 } from './googleAuthFlow';
 
 const isPlaceholderConfig =
@@ -1495,6 +1499,32 @@ export async function verifyAdminPasscodeOnServer(
   }
 }
 
+
+const PENDING_ADMIN_PIN_RESET_KEY = 'raseedi_pending_admin_pin_reset_v1';
+function savePendingAdminPinReset(pinHash: string): void {
+  try { window.sessionStorage.setItem(PENDING_ADMIN_PIN_RESET_KEY, JSON.stringify({ pinHash, startedAtMs: Date.now() })); } catch {}
+}
+function clearPendingAdminPinReset(): void {
+  try { window.sessionStorage.removeItem(PENDING_ADMIN_PIN_RESET_KEY); } catch {}
+}
+async function completePendingAdminPinResetAfterRedirect(user: User): Promise<void> {
+  let pinHash = '';
+  try {
+    const raw = window.sessionStorage.getItem(PENDING_ADMIN_PIN_RESET_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (Date.now() - Number(parsed.startedAtMs || 0) > 15 * 60 * 1000) { clearPendingAdminPinReset(); return; }
+    pinHash = String(parsed.pinHash || '');
+  } catch { return; }
+  if (!pinHash) return;
+  clearPendingAdminPinReset();
+  const { user: adminUser, email } = assertDirectPrimaryAdminUser(user);
+  const existing = await readAdminPinDocDirect();
+  const pinUpdatedAtMs = await writeAdminPinDocDirect({ uid: adminUser.uid, email, pinHash, isFirstCreate: !existing.pinHash });
+  const session = createDirectAdminSessionToken(adminUser.uid);
+  saveVerifiedAdminSession({ uid: adminUser.uid, token: session.adminSessionToken, expiresAt: session.expiresAt, pinSource: 'firestore', pinUpdatedAtMs });
+}
+
 export async function resetAdminPinAfterGoogleReauth(
   newPin: string
 ): Promise<{
@@ -1511,7 +1541,26 @@ export async function resetAdminPinAfterGoogleReauth(
     );
   }
 
-  const reauthedUser = await reauthenticateWithGoogle();
+  let reauthedUser: User;
+  try {
+    if (isInAppWebviewUserAgent(typeof navigator !== 'undefined' ? navigator.userAgent : null)) {
+      throw Object.assign(new Error('auth/operation-not-supported-in-this-environment'), { code: 'auth/operation-not-supported-in-this-environment' });
+    }
+    reauthedUser = await reauthenticateWithGoogle();
+  } catch (err) {
+    if (shouldFallbackToRedirectOnPopupError(err, { isWebView: isInAppWebviewUserAgent(typeof navigator !== 'undefined' ? navigator.userAgent : null) })) {
+      savePendingAdminPinReset(await hashAdminPinBrowser(cleanPin));
+      markGoogleRedirectPendingSync();
+      if (auth.currentUser) { await reauthenticateWithRedirect(auth.currentUser, googleProvider); }
+      else { await signInWithRedirect(auth, googleProvider); }
+      throw new ServerApiError('ADMIN_PIN_REAUTH_REDIRECT_STARTED', 'تم تحويلك إلى Google لتأكيد الهوية. بعد الرجوع سيتم حفظ الرمز السري الجديد تلقائياً.', 202);
+    }
+    const kind = classifyGoogleAuthError(err);
+    if (kind === 'popup_closed' || kind === 'popup_cancelled' || kind === 'redirect_cancelled') {
+      throw new ServerApiError('ADMIN_PIN_REAUTH_CANCELLED', 'تم إلغاء تأكيد الهوية عبر Google. حاول مرة أخرى.', 400);
+    }
+    throw new ServerApiError('ADMIN_PIN_REAUTH_FAILED', 'تعذر تأكيد الهوية عبر Google. تحقق من الاتصال وحاول مرة أخرى.', 400);
+  }
   const { user, email } = assertDirectPrimaryAdminUser(reauthedUser);
   const existing = await readAdminPinDocDirect();
   const pinHash = await hashAdminPinBrowser(cleanPin);
@@ -2175,6 +2224,7 @@ export function consumePendingGoogleRedirectSignIn(): Promise<
     pendingRedirectLoadPromise = resolveGoogleRedirectResultOnLoad<User, CloudUserProfile>({
       getRedirectResult: async () => {
         const credential = await getRedirectResult(auth);
+        if (credential?.user) { await completePendingAdminPinResetAfterRedirect(credential.user).catch(() => {}); }
         return credential?.user ?? null;
       },
       clearRedirectPending: () => clearGoogleRedirectPendingSync(),
