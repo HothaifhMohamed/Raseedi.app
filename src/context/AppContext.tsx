@@ -176,7 +176,7 @@ import {
   bootstrapAdminStatusOnServer,
   resolveFirebaseUserEmail,
   startBusinessTrialWithServer,
-  evaluateLaunchOfferForCurrentUser,
+  evaluateEntitlementsForCurrentUser,
   fetchScanQuotaFromServer,
   deleteAccountFromServer,
   createOrgOnServer,
@@ -3414,36 +3414,40 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       });
       void refreshScanQuota();
 
-      // Silently evaluate automatic launch offer eligibility on the server (no user action, no banner)
-      void evaluateLaunchOfferForCurrentUser()
-        .then(async (launchRes) => {
-          if (!launchRes || !launchRes.hasLaunchOffer) return;
+      // Silently evaluate account entitlements on the server
+      void evaluateEntitlementsForCurrentUser()
+        .then(async (entRes) => {
+          if (!entRes || !entRes.active) return;
           if (reqId !== syncRequestIdRef.current || auth.currentUser?.uid !== firebaseUser.uid) {
             return;
           }
-          const launchActive = isEntitlementActive({
-            isPro: launchRes.isPro,
-            proActive: launchRes.isPro,
-            expiresAt: launchRes.expiresAtMs,
-            proExpiresAt: launchRes.expiresAtMs,
+          const planTier = entRes.planTier ?? 'free';
+          const billingCycle = entRes.billingCycle ?? 'free';
+          const startedAtMs = entRes.startedAtMs ?? null;
+          const expiresAtMs = entRes.expiresAtMs ?? null;
+          const entActive = isEntitlementActive({
+            isPro: entRes.active,
+            proActive: entRes.active,
+            expiresAt: expiresAtMs,
+            proExpiresAt: expiresAtMs,
           });
           const cur = latestVerifiedProRef.current;
           const curActive = Boolean(cur && isEntitlementActive(cur));
           const curExp = cur?.proExpiresAt ?? cur?.expiresAt ?? null;
           if (
-            launchActive &&
-            (!curActive || (cur?.planTier === 'free' && launchRes.planTier !== 'free') || curExp !== launchRes.expiresAtMs)
+            entActive &&
+            (!curActive || (cur?.planTier === 'free' && planTier !== 'free') || curExp !== expiresAtMs)
           ) {
             await applyVerifiedProState({
               uid: firebaseUser.uid,
               isPro: true,
               proActive: true,
-              proPlan: launchRes.billingCycle === 'code' ? 'code' : 'free',
-              planTier: launchRes.planTier,
-              billingCycle: launchRes.billingCycle,
-              startedAt: launchRes.startedAtMs ?? null,
-              expiresAt: launchRes.expiresAtMs ?? null,
-              proExpiresAt: launchRes.expiresAtMs ?? null,
+              proPlan: billingCycle === 'code' ? 'code' : 'free',
+              planTier,
+              billingCycle,
+              startedAt: startedAtMs,
+              expiresAt: expiresAtMs,
+              proExpiresAt: expiresAtMs,
               verifiedAt: Date.now(),
             });
             void refreshScanQuota();
@@ -3740,36 +3744,40 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         await applyVerifiedProState(entitlement);
         if (reqId !== syncRequestIdRef.current) return;
 
-        // Silently evaluate automatic launch offer eligibility on the server (no user action, no banner)
-        void evaluateLaunchOfferForCurrentUser()
-          .then(async (launchRes) => {
-            if (!launchRes || !launchRes.hasLaunchOffer) return;
+        // Silently evaluate account entitlements on the server
+        void evaluateEntitlementsForCurrentUser()
+          .then(async (entRes) => {
+            if (!entRes || !entRes.active) return;
             if (reqId !== syncRequestIdRef.current || auth.currentUser?.uid !== firebaseUser.uid) {
               return;
             }
-            const launchActive = isEntitlementActive({
-              isPro: launchRes.isPro,
-              proActive: launchRes.isPro,
-              expiresAt: launchRes.expiresAtMs,
-              proExpiresAt: launchRes.expiresAtMs,
+            const planTier = entRes.planTier ?? 'free';
+            const billingCycle = entRes.billingCycle ?? 'free';
+            const startedAtMs = entRes.startedAtMs ?? null;
+            const expiresAtMs = entRes.expiresAtMs ?? null;
+            const entActive = isEntitlementActive({
+              isPro: entRes.active,
+              proActive: entRes.active,
+              expiresAt: expiresAtMs,
+              proExpiresAt: expiresAtMs,
             });
             const cur = latestVerifiedProRef.current;
             const curActive = Boolean(cur && isEntitlementActive(cur));
             const curExp = cur?.proExpiresAt ?? cur?.expiresAt ?? null;
             if (
-              launchActive &&
-              (!curActive || (cur?.planTier === 'free' && launchRes.planTier !== 'free') || curExp !== launchRes.expiresAtMs)
+              entActive &&
+              (!curActive || (cur?.planTier === 'free' && planTier !== 'free') || curExp !== expiresAtMs)
             ) {
               await applyVerifiedProState({
                 uid: firebaseUser.uid,
                 isPro: true,
                 proActive: true,
-                proPlan: launchRes.billingCycle === 'code' ? 'code' : 'free',
-                planTier: launchRes.planTier,
-                billingCycle: launchRes.billingCycle,
-                startedAt: launchRes.startedAtMs ?? null,
-                expiresAt: launchRes.expiresAtMs ?? null,
-                proExpiresAt: launchRes.expiresAtMs ?? null,
+                proPlan: billingCycle === 'code' ? 'code' : 'free',
+                planTier,
+                billingCycle,
+                startedAt: startedAtMs,
+                expiresAt: expiresAtMs,
+                proExpiresAt: expiresAtMs,
                 verifiedAt: Date.now(),
               });
               void refreshScanQuota();

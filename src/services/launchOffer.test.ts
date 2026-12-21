@@ -7,11 +7,14 @@ import {
   LAUNCH_OFFER_DURATION_MONTHS,
   InMemoryLaunchOfferStore,
   addCalendarMonthsUtc,
+  createAdminLaunchOfferGetHandler,
+  createAdminLaunchOfferPostHandler,
   evaluateAndGrantLaunchOffer,
   evaluateLaunchOfferInRegistrationOrder,
   resolveAuthoritativeRegisteredAtMs,
   resolveFirebaseAuthCreatedAtMs,
   resolveLaunchOfferGate,
+  toNeutralEntitlementEvaluationResponse,
 } from './launchOffer';
 import { resolveUserEntitlement } from './serverSecurity';
 import { computeUserSubscriptionSummary } from './subscriptionHelpers';
@@ -476,7 +479,25 @@ describe('Launch Offer — Expiry (+2 Months) Enforcement Across App, Server & R
   });
 });
 
-describe('Launch Offer — Server-Only Security & Zero Announcement Contracts', () => {
+describe('Launch Offer — Server-Only Security, Admin Gate & Neutral Entitlement Endpoint', () => {
+  function createMockRes() {
+    let statusCode = 200;
+    let body: unknown = undefined;
+    const res = {
+      status(code: number) {
+        statusCode = code;
+        return res;
+      },
+      json(payload: unknown) {
+        body = payload;
+        return res;
+      },
+      getStatus: () => statusCode,
+      getBody: () => body,
+    };
+    return res;
+  }
+
   test('server endpoints fail closed and client profile sync treats launchOffer fields as privileged', () => {
     for (const field of ['launchOfferSlot', 'launchOfferGrantedAt', 'launchOfferExpiresAt']) {
       assert.ok(PRIVILEGED_PROFILE_FIELDS.has(field), `${field} must be in PRIVILEGED_PROFILE_FIELDS`);
@@ -484,12 +505,48 @@ describe('Launch Offer — Server-Only Security & Zero Announcement Contracts', 
 
     const serverSource = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
     assert.ok(
-      /app\.post\(\s*'\/api\/launch-offer\/evaluate'\s*,\s*launchOfferLimiter\s*,\s*requireFirebaseAuth/.test(
+      /app\.post\(\s*'\/api\/entitlements\/evaluate'\s*,\s*entitlementEvalLimiter\s*,\s*requireFirebaseAuth/.test(
         serverSource
       )
     );
+    assert.equal(serverSource.includes('/api/launch-offer/evaluate'), false);
+    assert.ok(serverSource.includes('toNeutralEntitlementEvaluationResponse(result)'));
+    assert.ok(
+      /app\.get\(\s*'\/api\/admin\/launch-offer'\s*,\s*redeemIpLimiter\s*,\s*requireFirebaseAuth/.test(
+        serverSource
+      )
+    );
+    assert.ok(
+      /app\.post\(\s*'\/api\/admin\/launch-offer'\s*,\s*redeemIpLimiter\s*,\s*requireFirebaseAuth/.test(
+        serverSource
+      )
+    );
+    assert.ok(serverSource.includes('createAdminLaunchOfferGetHandler'));
+    assert.ok(serverSource.includes('createAdminLaunchOfferPostHandler'));
+    assert.ok(serverSource.includes('isAdminRequestUser'));
+    assert.ok(serverSource.includes('verifyServerAdminSession'));
     assert.ok(/respondCloudAdminUnavailable\(res\)|CLOUD_ADMIN_UNAVAILABLE/.test(serverSource));
     assert.ok(serverSource.includes('adminDb.runTransaction'));
+
+    const firebaseClientSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/services/firebase.ts'),
+      'utf8'
+    );
+    assert.equal(firebaseClientSource.includes('/api/launch-offer/evaluate'), false);
+    assert.ok(firebaseClientSource.includes("fetch('/api/entitlements/evaluate'"));
+    const helperStart = firebaseClientSource.indexOf('export interface EntitlementEvaluationResult');
+    const helperEnd = firebaseClientSource.indexOf('let cachedCloudAdminReady');
+    assert.ok(helperStart >= 0 && helperEnd > helperStart);
+    const helperBlock = firebaseClientSource.slice(helperStart, helperEnd);
+    assert.equal(/launch|offer|campaign/i.test(helperBlock), false);
+
+    const appContextSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/context/AppContext.tsx'),
+      'utf8'
+    );
+    assert.equal(appContextSource.includes('/api/launch-offer/evaluate'), false);
+    assert.equal(appContextSource.includes('evaluateLaunchOfferForCurrentUser'), false);
+    assert.ok(appContextSource.includes('evaluateEntitlementsForCurrentUser'));
 
     // Launch offer gate stays disabled by default with no active date hardcoded anywhere in source
     const launchOfferSource = fs.readFileSync(
@@ -499,6 +556,205 @@ describe('Launch Offer — Server-Only Security & Zero Announcement Contracts', 
     assert.ok(
       launchOfferSource.includes('return { enabled: false, announcementStartMs: null, maxSlots, claimedCount };')
     );
+  });
+
+  test('GET and POST /api/admin/launch-offer enforce 401 unauth, 403 non-admin, 403 missing session without leaking or mutating', async () => {
+    let fetchCalls = 0;
+    let updateCalls = 0;
+    let storedConfig: { enabled: boolean; announcementStartMs: number | null; claimedCount: number } = {
+      enabled: false,
+      announcementStartMs: null,
+      claimedCount: 3,
+    };
+
+    const getHandler = createAdminLaunchOfferGetHandler({
+      isAdminUser: (u) => u.uid === 'admin-uid',
+      verifyAdminSession: async (req, uid) =>
+        uid === 'admin-uid' && req.headers?.['x-admin-session'] === 'valid-session',
+      isAdminDbReady: () => true,
+      onUnavailable: (res) => res.status(503).json({ error: 'UNAVAILABLE' }),
+      fetchState: async () => {
+        fetchCalls += 1;
+        return {
+          configData: {
+            enabled: storedConfig.enabled,
+            announcementStartMs: storedConfig.announcementStartMs,
+            maxSlots: LAUNCH_OFFER_MAX_SLOTS,
+            claimedCount: storedConfig.claimedCount,
+          },
+          grants: [{ uid: 'u1', slotNumber: 1 }],
+        };
+      },
+      getEnv: () => ({}),
+    });
+
+    const postHandler = createAdminLaunchOfferPostHandler({
+      isAdminUser: (u) => u.uid === 'admin-uid',
+      verifyAdminSession: async (req, uid) =>
+        uid === 'admin-uid' && req.headers?.['x-admin-session'] === 'valid-session',
+      isAdminDbReady: () => true,
+      onUnavailable: (res) => res.status(503).json({ error: 'UNAVAILABLE' }),
+      updateConfig: async ({ enabled, announcementStartMs }) => {
+        updateCalls += 1;
+        storedConfig = { ...storedConfig, enabled, announcementStartMs };
+      },
+      now: () => ANNOUNCEMENT_MS,
+    });
+
+    // 1. Unauthenticated => 401, no read/write
+    const getUnauth = createMockRes();
+    await getHandler({}, getUnauth);
+    assert.equal(getUnauth.getStatus(), 401);
+    assert.deepEqual(Object.keys(getUnauth.getBody() as Record<string, unknown>).sort(), ['error', 'message']);
+
+    const postUnauth = createMockRes();
+    await postHandler({ body: { enabled: true, announcementStartMs: ANNOUNCEMENT_MS } }, postUnauth);
+    assert.equal(postUnauth.getStatus(), 401);
+
+    // 2. Authenticated non-admin => 403 FORBIDDEN, no config leaked, no read/write
+    const getNonAdmin = createMockRes();
+    await getHandler(
+      { authUser: { uid: 'regular-uid' }, headers: { 'x-admin-session': 'valid-session' } },
+      getNonAdmin
+    );
+    assert.equal(getNonAdmin.getStatus(), 403);
+    assert.equal((getNonAdmin.getBody() as { error: string }).error, 'FORBIDDEN');
+    assert.equal('enabled' in (getNonAdmin.getBody() as Record<string, unknown>), false);
+    assert.equal('grants' in (getNonAdmin.getBody() as Record<string, unknown>), false);
+
+    const postNonAdmin = createMockRes();
+    await postHandler(
+      {
+        authUser: { uid: 'regular-uid' },
+        headers: { 'x-admin-session': 'valid-session' },
+        body: { enabled: true, announcementStartMs: ANNOUNCEMENT_MS },
+      },
+      postNonAdmin
+    );
+    assert.equal(postNonAdmin.getStatus(), 403);
+    assert.equal((postNonAdmin.getBody() as { error: string }).error, 'FORBIDDEN');
+
+    // 3. Authenticated admin WITHOUT valid X-Admin-Session => 403 ADMIN_SESSION_REQUIRED, no leak, no mutation
+    const getAdminNoSession = createMockRes();
+    await getHandler({ authUser: { uid: 'admin-uid' }, headers: {} }, getAdminNoSession);
+    assert.equal(getAdminNoSession.getStatus(), 403);
+    assert.equal((getAdminNoSession.getBody() as { error: string }).error, 'ADMIN_SESSION_REQUIRED');
+    assert.equal('claimedCount' in (getAdminNoSession.getBody() as Record<string, unknown>), false);
+
+    const postAdminBadSession = createMockRes();
+    await postHandler(
+      {
+        authUser: { uid: 'admin-uid' },
+        headers: { 'x-admin-session': 'wrong-token' },
+        body: { enabled: true, announcementStartMs: ANNOUNCEMENT_MS },
+      },
+      postAdminBadSession
+    );
+    assert.equal(postAdminBadSession.getStatus(), 403);
+    assert.equal((postAdminBadSession.getBody() as { error: string }).error, 'ADMIN_SESSION_REQUIRED');
+
+    assert.equal(fetchCalls, 0);
+    assert.equal(updateCalls, 0);
+    assert.equal(storedConfig.enabled, false);
+
+    // 4. Authenticated admin WITH valid session => 200 GET & POST succeed
+    const getAdminOk = createMockRes();
+    await getHandler(
+      { authUser: { uid: 'admin-uid' }, headers: { 'x-admin-session': 'valid-session' } },
+      getAdminOk
+    );
+    assert.equal(getAdminOk.getStatus(), 200);
+    assert.equal((getAdminOk.getBody() as { ok: boolean }).ok, true);
+    assert.equal((getAdminOk.getBody() as { maxSlots: number }).maxSlots, LAUNCH_OFFER_MAX_SLOTS);
+    assert.equal(fetchCalls, 1);
+
+    const postAdminOk = createMockRes();
+    await postHandler(
+      {
+        authUser: { uid: 'admin-uid' },
+        headers: { 'x-admin-session': 'valid-session' },
+        body: { enabled: true, announcementStartMs: ANNOUNCEMENT_MS },
+      },
+      postAdminOk
+    );
+    assert.equal(postAdminOk.getStatus(), 200);
+    assert.equal((postAdminOk.getBody() as { enabled: boolean }).enabled, true);
+    assert.equal(updateCalls, 1);
+    assert.equal(storedConfig.enabled, true);
+  });
+
+  test('neutral entitlement response leaks zero offer terms when OFF and preserves active grant behavior when ON', async () => {
+    // OFF case
+    const offStore = new InMemoryLaunchOfferStore();
+    const offInternal = await evaluateAndGrantLaunchOffer(offStore, {
+      uid: 'u-off',
+      email: 'off@example.com',
+      authCreatedAtMs: ANNOUNCEMENT_MS + 1000,
+      nowMs: ANNOUNCEMENT_MS + 2000,
+      env: {},
+    });
+    const offNeutral = toNeutralEntitlementEvaluationResponse(offInternal);
+    assert.deepEqual(offNeutral, { ok: true, active: false, updated: false });
+    assert.equal(
+      /launch|offer|campaign|slot|maxSlots|claimedCount|status|planTier|billingCycle|startedAtMs|expiresAtMs/i.test(
+        JSON.stringify(offNeutral)
+      ),
+      false
+    );
+
+    // ON case: pre-announcement user (ineligible) also returns strictly neutral inactive payload
+    const onStore = new InMemoryLaunchOfferStore({
+      config: { enabled: true, announcementStartMs: ANNOUNCEMENT_MS },
+    });
+    const preInternal = await evaluateAndGrantLaunchOffer(onStore, {
+      uid: 'u-pre',
+      email: 'pre@example.com',
+      authCreatedAtMs: ANNOUNCEMENT_MS - 1000,
+      nowMs: ANNOUNCEMENT_MS + 5000,
+      env: {},
+    });
+    assert.equal(preInternal.status, 'pre_announcement');
+    assert.deepEqual(toNeutralEntitlementEvaluationResponse(preInternal), {
+      ok: true,
+      active: false,
+      updated: false,
+    });
+
+    // ON case: eligible new user receives neutral active payload with zero slot/count/offer fields
+    const grantedInternal = await evaluateAndGrantLaunchOffer(onStore, {
+      uid: 'u-new',
+      email: 'new@example.com',
+      authCreatedAtMs: ANNOUNCEMENT_MS + 1000,
+      nowMs: ANNOUNCEMENT_MS + 5000,
+      env: {},
+    });
+    assert.equal(grantedInternal.status, 'granted');
+    const grantedNeutral = toNeutralEntitlementEvaluationResponse(grantedInternal);
+    assert.deepEqual(grantedNeutral, {
+      ok: true,
+      active: true,
+      updated: true,
+      planTier: 'personal_pro',
+      billingCycle: 'code',
+      startedAtMs: grantedInternal.startedAtMs,
+      expiresAtMs: grantedInternal.expiresAtMs,
+    });
+    assert.equal(/launch|offer|campaign|slot|claimedCount|maxSlots|status/i.test(JSON.stringify(grantedNeutral)), false);
+
+    // Re-evaluating the same user stays idempotent with updated=false
+    const repeatInternal = await evaluateAndGrantLaunchOffer(onStore, {
+      uid: 'u-new',
+      email: 'new@example.com',
+      authCreatedAtMs: ANNOUNCEMENT_MS + 1000,
+      nowMs: ANNOUNCEMENT_MS + 9000,
+      env: {},
+    });
+    assert.equal(repeatInternal.status, 'already_granted');
+    const repeatNeutral = toNeutralEntitlementEvaluationResponse(repeatInternal);
+    assert.equal(repeatNeutral.ok, true);
+    assert.equal(repeatNeutral.active, true);
+    assert.equal(repeatNeutral.updated, false);
+    assert.equal(repeatNeutral.expiresAtMs, grantedInternal.expiresAtMs);
   });
 
   test('no launch offer announcement banner or promotional UI copy exists in components', () => {

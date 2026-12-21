@@ -3483,44 +3483,34 @@ export async function startBusinessTrialWithServer(orgId?: string): Promise<{
   };
 }
 
-export interface LaunchOfferClientResult {
+export interface EntitlementEvaluationResult {
   ok: boolean;
-  status:
-    | 'granted'
-    | 'already_granted'
-    | 'gate_disabled'
-    | 'pre_announcement'
-    | 'cap_reached'
-    | 'already_subscribed'
-    | 'registration_time_unavailable';
-  grantedNow: boolean;
-  hasLaunchOffer: boolean;
-  isPro: boolean;
-  planTier: PlanTier;
-  billingCycle: BillingCycle;
-  startedAtMs: number | null;
-  expiresAtMs: number | null;
-  slotNumber: number | null;
+  active: boolean;
+  updated: boolean;
+  planTier?: PlanTier;
+  billingCycle?: BillingCycle;
+  startedAtMs?: number | null;
+  expiresAtMs?: number | null;
 }
 
-const inFlightLaunchOfferEvaluations = new Map<string, Promise<LaunchOfferClientResult | null>>();
+const inFlightEntitlementEvaluations = new Map<string, Promise<EntitlementEvaluationResult | null>>();
 
 /**
- * Silently invokes the authoritative server-side launch offer evaluator after sign-in.
+ * Silently invokes the authoritative server-side entitlement evaluator after sign-in.
  * Fails closed: returns `null` when offline or backend Admin SDK is unavailable, and NEVER self-grants on the client.
  */
-export async function evaluateLaunchOfferForCurrentUser(): Promise<LaunchOfferClientResult | null> {
+export async function evaluateEntitlementsForCurrentUser(): Promise<EntitlementEvaluationResult | null> {
   const currentUser = auth.currentUser;
   if (!currentUser) return null;
   const uid = currentUser.uid;
 
-  const existing = inFlightLaunchOfferEvaluations.get(uid);
+  const existing = inFlightEntitlementEvaluations.get(uid);
   if (existing) return existing;
 
-  const task = (async (): Promise<LaunchOfferClientResult | null> => {
+  const task = (async (): Promise<EntitlementEvaluationResult | null> => {
     try {
       const idToken = await currentUser.getIdToken();
-      const response = await fetch('/api/launch-offer/evaluate', {
+      const response = await fetch('/api/entitlements/evaluate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -3531,7 +3521,7 @@ export async function evaluateLaunchOfferForCurrentUser(): Promise<LaunchOfferCl
       if (!response.ok || !contentType.toLowerCase().includes('application/json')) {
         return null;
       }
-      const payload = (await response.json().catch(() => null)) as LaunchOfferClientResult | null;
+      const payload = (await response.json().catch(() => null)) as EntitlementEvaluationResult | null;
       if (!payload || payload.ok !== true) {
         return null;
       }
@@ -3539,11 +3529,11 @@ export async function evaluateLaunchOfferForCurrentUser(): Promise<LaunchOfferCl
     } catch {
       return null;
     } finally {
-      inFlightLaunchOfferEvaluations.delete(uid);
+      inFlightEntitlementEvaluations.delete(uid);
     }
   })();
 
-  inFlightLaunchOfferEvaluations.set(uid, task);
+  inFlightEntitlementEvaluations.set(uid, task);
   return task;
 }
 

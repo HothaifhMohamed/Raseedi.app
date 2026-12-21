@@ -99,6 +99,43 @@ export interface LaunchOfferEvaluationResult {
   maxSlots: number;
 }
 
+export interface NeutralEntitlementEvaluationResponse {
+  ok: boolean;
+  active: boolean;
+  updated: boolean;
+  planTier?: 'free' | 'personal_pro' | 'business_pro';
+  billingCycle?: 'free' | 'monthly' | 'yearly' | 'lifetime' | 'trial' | 'code';
+  startedAtMs?: number | null;
+  expiresAtMs?: number | null;
+}
+
+/**
+ * Projects internal evaluation output onto a strictly neutral response payload.
+ * When disabled or not held by the caller, returns only `{ ok: true, active: false, updated: false }`
+ * with zero dates, caps, counts, durations, plans, or terms.
+ */
+export function toNeutralEntitlementEvaluationResponse(
+  result: LaunchOfferEvaluationResult
+): NeutralEntitlementEvaluationResponse {
+  if (result.status === 'gate_disabled' || !result.hasLaunchOffer) {
+    return {
+      ok: true,
+      active: false,
+      updated: false,
+    };
+  }
+
+  return {
+    ok: true,
+    active: result.isPro,
+    updated: result.grantedNow,
+    planTier: result.planTier,
+    billingCycle: result.billingCycle,
+    startedAtMs: result.startedAtMs,
+    expiresAtMs: result.expiresAtMs,
+  };
+}
+
 export interface LaunchOfferTransactionContext {
   getConfig(): Promise<LaunchOfferConfigDoc | null>;
   getGrantByUid(uid: string): Promise<LaunchOfferGrantRecord | null>;
@@ -773,3 +810,154 @@ export class InMemoryLaunchOfferStore implements TransactionalLaunchOfferStore {
     return next;
   }
 }
+
+export interface RouteRequestLike {
+  authUser?: { uid: string; email?: string | null; [key: string]: unknown };
+  headers?: Record<string, string | string[] | undefined>;
+  body?: Record<string, unknown>;
+}
+
+export interface RouteResponseLike {
+  status: (code: number) => RouteResponseLike;
+  json: (body: unknown) => unknown;
+}
+
+export function createAdminLaunchOfferGetHandler(deps: {
+  isAdminUser: (authUser: NonNullable<RouteRequestLike['authUser']>) => boolean;
+  verifyAdminSession: (req: RouteRequestLike, uid: string) => Promise<boolean>;
+  isAdminDbReady: () => boolean;
+  onUnavailable: (res: RouteResponseLike) => void;
+  fetchState: () => Promise<{
+    configData: LaunchOfferConfigDoc | null;
+    grants: unknown[];
+  }>;
+  getEnv?: () => {
+    LAUNCH_OFFER_ENABLED?: string;
+    LAUNCH_OFFER_ANNOUNCEMENT_START?: string;
+  };
+  onError?: (err: unknown, res: RouteResponseLike) => void;
+}) {
+  return async (req: RouteRequestLike, res: RouteResponseLike): Promise<void> => {
+    const authUser = req.authUser;
+    if (!authUser) {
+      res.status(401).json({
+        error: 'UNAUTHORIZED',
+        message: 'يجب تسجيل الدخول بحساب جوجل للمتابعة.',
+      });
+      return;
+    }
+    if (!deps.isAdminUser(authUser)) {
+      res.status(403).json({ error: 'FORBIDDEN', message: 'صلاحيات مالك النظام مطلوبة.' });
+      return;
+    }
+    if (!(await deps.verifyAdminSession(req, authUser.uid))) {
+      res.status(403).json({
+        error: 'ADMIN_SESSION_REQUIRED',
+        message: 'يتطلب التحقق من رمز مرور الإدارة أولاً.',
+      });
+      return;
+    }
+    if (!deps.isAdminDbReady()) {
+      deps.onUnavailable(res);
+      return;
+    }
+
+    try {
+      const { configData, grants } = await deps.fetchState();
+      const gate = resolveLaunchOfferGate(configData, deps.getEnv?.());
+      res.json({
+        ok: true,
+        enabled: gate.enabled,
+        announcementStartMs: gate.announcementStartMs,
+        maxSlots: gate.maxSlots,
+        claimedCount: gate.claimedCount,
+        grants,
+      });
+    } catch (err) {
+      if (deps.onError) {
+        deps.onError(err, res);
+        return;
+      }
+      res.status(500).json({ error: 'ADMIN_LAUNCH_OFFER_FETCH_FAILED' });
+    }
+  };
+}
+
+export function createAdminLaunchOfferPostHandler(deps: {
+  isAdminUser: (authUser: NonNullable<RouteRequestLike['authUser']>) => boolean;
+  verifyAdminSession: (req: RouteRequestLike, uid: string) => Promise<boolean>;
+  isAdminDbReady: () => boolean;
+  onUnavailable: (res: RouteResponseLike) => void;
+  updateConfig: (params: {
+    enabled: boolean;
+    announcementStartMs: number | null;
+    updatedByUid: string;
+    nowMs: number;
+  }) => Promise<void>;
+  now?: () => number;
+  onError?: (err: unknown, res: RouteResponseLike) => void;
+}) {
+  return async (req: RouteRequestLike, res: RouteResponseLike): Promise<void> => {
+    const authUser = req.authUser;
+    if (!authUser) {
+      res.status(401).json({
+        error: 'UNAUTHORIZED',
+        message: 'يجب تسجيل الدخول بحساب جوجل للمتابعة.',
+      });
+      return;
+    }
+    if (!deps.isAdminUser(authUser)) {
+      res.status(403).json({ error: 'FORBIDDEN', message: 'صلاحيات مالك النظام مطلوبة.' });
+      return;
+    }
+    if (!(await deps.verifyAdminSession(req, authUser.uid))) {
+      res.status(403).json({
+        error: 'ADMIN_SESSION_REQUIRED',
+        message: 'يتطلب التحقق من رمز مرور الإدارة أولاً.',
+      });
+      return;
+    }
+    if (!deps.isAdminDbReady()) {
+      deps.onUnavailable(res);
+      return;
+    }
+
+    const rawEnabled = req.body?.enabled;
+    const rawStart = req.body?.announcementStartMs;
+    if (typeof rawEnabled !== 'boolean') {
+      res.status(400).json({ error: 'INVALID_ENABLED_FLAG' });
+      return;
+    }
+    const cleanStartMs =
+      rawEnabled && typeof rawStart === 'number' && Number.isFinite(rawStart) && rawStart > 0
+        ? Math.floor(rawStart)
+        : null;
+    if (rawEnabled && cleanStartMs === null) {
+      res.status(400).json({ error: 'INVALID_ANNOUNCEMENT_START' });
+      return;
+    }
+
+    try {
+      const nowMs = deps.now ? deps.now() : Date.now();
+      await deps.updateConfig({
+        enabled: rawEnabled,
+        announcementStartMs: rawEnabled ? cleanStartMs : null,
+        updatedByUid: authUser.uid,
+        nowMs,
+      });
+      res.json({
+        ok: true,
+        enabled: rawEnabled,
+        announcementStartMs: rawEnabled ? cleanStartMs : null,
+        maxSlots: LAUNCH_OFFER_MAX_SLOTS,
+      });
+    } catch (err) {
+      if (deps.onError) {
+        deps.onError(err, res);
+        return;
+      }
+      res.status(500).json({ error: 'ADMIN_LAUNCH_OFFER_UPDATE_FAILED' });
+    }
+  };
+}
+

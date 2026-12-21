@@ -73,6 +73,8 @@ import {
   verifyTimingSafePasscode,
 } from './src/services/serverSecurity';
 import {
+  createAdminLaunchOfferGetHandler,
+  createAdminLaunchOfferPostHandler,
   evaluateAndGrantLaunchOffer,
   LAUNCH_OFFER_CONFIG_COLLECTION,
   LAUNCH_OFFER_CONFIG_DOC_ID,
@@ -84,7 +86,7 @@ import {
   LaunchOfferEmailClaimRecord,
   LaunchOfferGrantRecord,
   resolveFirebaseAuthCreatedAtMs,
-  resolveLaunchOfferGate,
+  toNeutralEntitlementEvaluationResponse,
   TransactionalLaunchOfferStore,
 } from './src/services/launchOffer';
 
@@ -864,7 +866,7 @@ export async function createExpressApp(options?: { apiOnly?: boolean }) {
     },
   });
 
-  const launchOfferLimiter = rateLimit({
+  const entitlementEvalLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 30,
     standardHeaders: true,
@@ -2537,8 +2539,8 @@ Return JSON matching the schema with:
   };
 
   app.post(
-    '/api/launch-offer/evaluate',
-    launchOfferLimiter,
+    '/api/entitlements/evaluate',
+    entitlementEvalLimiter,
     requireFirebaseAuth,
     async (req: AuthenticatedRequest, res: Response) => {
       if (!adminDbReady) {
@@ -2570,166 +2572,114 @@ Return JSON matching the schema with:
           },
         });
 
-        res.json(result);
+        res.json(toNeutralEntitlementEvaluationResponse(result));
       } catch (err) {
         if (isFirestorePermissionDeniedError(err)) {
           adminDbReady = false;
           respondCloudAdminUnavailable(res);
           return;
         }
-        console.error('Launch offer evaluation error:', err);
+        console.error('Entitlement evaluation error:', err);
         res.status(500).json({
           ok: false,
-          grantedNow: false,
-          error: 'LAUNCH_OFFER_EVALUATION_FAILED',
+          active: false,
+          updated: false,
+          error: 'ENTITLEMENT_EVALUATION_FAILED',
         });
       }
     }
   );
+
+  const adminLaunchOfferGetHandler = createAdminLaunchOfferGetHandler({
+    isAdminUser: (authUser) => isAdminRequestUser(authUser as DecodedIdToken),
+    verifyAdminSession: (req, uid) => verifyServerAdminSession(req as AuthenticatedRequest, uid),
+    isAdminDbReady: () => adminDbReady,
+    onUnavailable: (res) => respondCloudAdminUnavailable(res as Response),
+    fetchState: async () => {
+      const [configSnap, grantsSnap] = await Promise.all([
+        adminDb
+          .collection(LAUNCH_OFFER_CONFIG_COLLECTION)
+          .doc(LAUNCH_OFFER_CONFIG_DOC_ID)
+          .get(),
+        adminDb
+          .collection(LAUNCH_OFFER_GRANTS_COLLECTION)
+          .orderBy('slotNumber', 'asc')
+          .limit(LAUNCH_OFFER_MAX_SLOTS)
+          .get(),
+      ]);
+
+      return {
+        configData: configSnap.exists ? (configSnap.data() as LaunchOfferConfigDoc) : null,
+        grants: grantsSnap.docs.map((d) => d.data()),
+      };
+    },
+    getEnv: () => ({
+      LAUNCH_OFFER_ENABLED: process.env.LAUNCH_OFFER_ENABLED,
+      LAUNCH_OFFER_ANNOUNCEMENT_START: process.env.LAUNCH_OFFER_ANNOUNCEMENT_START,
+    }),
+    onError: (err, res) => {
+      if (isFirestorePermissionDeniedError(err)) {
+        adminDbReady = false;
+        respondCloudAdminUnavailable(res as Response);
+        return;
+      }
+      console.error('Admin launch offer fetch error:', err);
+      res.status(500).json({ error: 'ADMIN_LAUNCH_OFFER_FETCH_FAILED' });
+    },
+  });
 
   app.get(
     '/api/admin/launch-offer',
     redeemIpLimiter,
     requireFirebaseAuth,
-    async (req: AuthenticatedRequest, res: Response) => {
-      const authUser = req.authUser!;
-      if (!isAdminRequestUser(authUser)) {
-        res.status(403).json({ error: 'FORBIDDEN', message: 'صلاحيات مالك النظام مطلوبة.' });
-        return;
-      }
-      if (!(await verifyServerAdminSession(req, authUser.uid))) {
-        res.status(403).json({
-          error: 'ADMIN_SESSION_REQUIRED',
-          message: 'يتطلب التحقق من رمز مرور الإدارة أولاً.',
-        });
-        return;
-      }
-      if (!adminDbReady) {
-        respondCloudAdminUnavailable(res);
-        return;
-      }
-
-      try {
-        const [configSnap, grantsSnap] = await Promise.all([
-          adminDb
-            .collection(LAUNCH_OFFER_CONFIG_COLLECTION)
-            .doc(LAUNCH_OFFER_CONFIG_DOC_ID)
-            .get(),
-          adminDb
-            .collection(LAUNCH_OFFER_GRANTS_COLLECTION)
-            .orderBy('slotNumber', 'asc')
-            .limit(LAUNCH_OFFER_MAX_SLOTS)
-            .get(),
-        ]);
-
-        const configData = configSnap.exists
-          ? (configSnap.data() as LaunchOfferConfigDoc)
-          : null;
-        const gate = resolveLaunchOfferGate(configData, {
-          LAUNCH_OFFER_ENABLED: process.env.LAUNCH_OFFER_ENABLED,
-          LAUNCH_OFFER_ANNOUNCEMENT_START: process.env.LAUNCH_OFFER_ANNOUNCEMENT_START,
-        });
-
-        res.json({
-          ok: true,
-          enabled: gate.enabled,
-          announcementStartMs: gate.announcementStartMs,
-          maxSlots: gate.maxSlots,
-          claimedCount: gate.claimedCount,
-          grants: grantsSnap.docs.map((d) => d.data()),
-        });
-      } catch (err) {
-        if (isFirestorePermissionDeniedError(err)) {
-          adminDbReady = false;
-          respondCloudAdminUnavailable(res);
-          return;
-        }
-        console.error('Admin launch offer fetch error:', err);
-        res.status(500).json({ error: 'ADMIN_LAUNCH_OFFER_FETCH_FAILED' });
-      }
-    }
+    (req: AuthenticatedRequest, res: Response) => adminLaunchOfferGetHandler(req, res)
   );
+
+  const adminLaunchOfferPostHandler = createAdminLaunchOfferPostHandler({
+    isAdminUser: (authUser) => isAdminRequestUser(authUser as DecodedIdToken),
+    verifyAdminSession: (req, uid) => verifyServerAdminSession(req as AuthenticatedRequest, uid),
+    isAdminDbReady: () => adminDbReady,
+    onUnavailable: (res) => respondCloudAdminUnavailable(res as Response),
+    updateConfig: async ({ enabled, announcementStartMs, updatedByUid, nowMs }) => {
+      const configRef = adminDb
+        .collection(LAUNCH_OFFER_CONFIG_COLLECTION)
+        .doc(LAUNCH_OFFER_CONFIG_DOC_ID);
+      await adminDb.runTransaction(async (tx) => {
+        const snap = await tx.get(configRef);
+        const currentClaimed = snap.exists
+          ? Math.max(0, Math.floor(Number(snap.data()?.claimedCount || 0) || 0))
+          : 0;
+        tx.set(
+          configRef,
+          {
+            enabled,
+            announcementStartMs,
+            maxSlots: LAUNCH_OFFER_MAX_SLOTS,
+            claimedCount: currentClaimed,
+            updatedByUid,
+            updatedAtMs: nowMs,
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+      });
+    },
+    onError: (err, res) => {
+      if (isFirestorePermissionDeniedError(err)) {
+        adminDbReady = false;
+        respondCloudAdminUnavailable(res as Response);
+        return;
+      }
+      console.error('Admin launch offer update error:', err);
+      res.status(500).json({ error: 'ADMIN_LAUNCH_OFFER_UPDATE_FAILED' });
+    },
+  });
 
   app.post(
     '/api/admin/launch-offer',
     redeemIpLimiter,
     requireFirebaseAuth,
-    async (req: AuthenticatedRequest, res: Response) => {
-      const authUser = req.authUser!;
-      if (!isAdminRequestUser(authUser)) {
-        res.status(403).json({ error: 'FORBIDDEN', message: 'صلاحيات مالك النظام مطلوبة.' });
-        return;
-      }
-      if (!(await verifyServerAdminSession(req, authUser.uid))) {
-        res.status(403).json({
-          error: 'ADMIN_SESSION_REQUIRED',
-          message: 'يتطلب التحقق من رمز مرور الإدارة أولاً.',
-        });
-        return;
-      }
-      if (!adminDbReady) {
-        respondCloudAdminUnavailable(res);
-        return;
-      }
-
-      const rawEnabled = req.body?.enabled;
-      const rawStart = req.body?.announcementStartMs;
-      if (typeof rawEnabled !== 'boolean') {
-        res.status(400).json({ error: 'INVALID_ENABLED_FLAG' });
-        return;
-      }
-      const cleanStartMs =
-        rawEnabled && typeof rawStart === 'number' && Number.isFinite(rawStart) && rawStart > 0
-          ? Math.floor(rawStart)
-          : rawEnabled
-          ? null
-          : null;
-      if (rawEnabled && cleanStartMs === null) {
-        res.status(400).json({ error: 'INVALID_ANNOUNCEMENT_START' });
-        return;
-      }
-
-      try {
-        const configRef = adminDb
-          .collection(LAUNCH_OFFER_CONFIG_COLLECTION)
-          .doc(LAUNCH_OFFER_CONFIG_DOC_ID);
-        const nowMs = Date.now();
-        await adminDb.runTransaction(async (tx) => {
-          const snap = await tx.get(configRef);
-          const currentClaimed = snap.exists
-            ? Math.max(0, Math.floor(Number(snap.data()?.claimedCount || 0) || 0))
-            : 0;
-          tx.set(
-            configRef,
-            {
-              enabled: rawEnabled,
-              announcementStartMs: rawEnabled ? cleanStartMs : null,
-              maxSlots: LAUNCH_OFFER_MAX_SLOTS,
-              claimedCount: currentClaimed,
-              updatedByUid: authUser.uid,
-              updatedAtMs: nowMs,
-              updatedAt: FieldValue.serverTimestamp(),
-            },
-            { merge: true }
-          );
-        });
-
-        res.json({
-          ok: true,
-          enabled: rawEnabled,
-          announcementStartMs: rawEnabled ? cleanStartMs : null,
-          maxSlots: LAUNCH_OFFER_MAX_SLOTS,
-        });
-      } catch (err) {
-        if (isFirestorePermissionDeniedError(err)) {
-          adminDbReady = false;
-          respondCloudAdminUnavailable(res);
-          return;
-        }
-        console.error('Admin launch offer update error:', err);
-        res.status(500).json({ error: 'ADMIN_LAUNCH_OFFER_UPDATE_FAILED' });
-      }
-    }
+    (req: AuthenticatedRequest, res: Response) => adminLaunchOfferPostHandler(req, res)
   );
 
   // ===========================================================================
