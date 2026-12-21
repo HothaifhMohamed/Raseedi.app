@@ -1,6 +1,9 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 
 const ROOT_DIR = process.cwd();
@@ -76,5 +79,52 @@ describe('Vercel serverless API ESM resolution', () => {
         `server.js contains extensionless relative import "${specifier}"`
       );
     }
+  });
+
+  test('jwks-rsa resolves a CommonJS-compatible jose version and loads without require(esm)', async () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8')) as {
+      overrides?: { 'jwks-rsa'?: { jose?: string } };
+    };
+    assert.equal(pkg.overrides?.['jwks-rsa']?.jose, '5.10.0');
+
+    const req = createRequire(import.meta.url);
+    const jwksPkgPath = req.resolve('jwks-rsa/package.json');
+    const jwksRequire = createRequire(jwksPkgPath);
+    const josePkg = jwksRequire('jose/package.json') as {
+      version: string;
+      exports?: { '.'?: { require?: string } };
+    };
+    assert.equal(josePkg.version, '5.10.0');
+    assert.ok(
+      typeof josePkg.exports?.['.']?.require === 'string' && josePkg.exports['.'].require.length > 0,
+      'jose resolved by jwks-rsa must expose a CommonJS "require" export to avoid ERR_REQUIRE_ESM on Vercel'
+    );
+
+    // Explicitly verify jwks-rsa and firebase-admin load even when require(esm) is disabled
+    execFileSync(
+      process.execPath,
+      [
+        '--no-experimental-require-module',
+        '-e',
+        "require('jwks-rsa'); require('firebase-admin/app'); require('firebase-admin/auth'); require('firebase-admin/firestore');",
+      ],
+      { cwd: ROOT_DIR, stdio: 'pipe' }
+    );
+
+    // Verify jwks-rsa's retrieveSigningKeys (calls jose.importJWK + jose.exportSPKI) works on RSA & EC JWKs
+    const { retrieveSigningKeys } = jwksRequire('./src/utils.js') as {
+      retrieveSigningKeys: (jwks: Array<Record<string, unknown>>) => Promise<Array<{ kid: string; getPublicKey: () => string }>>;
+    };
+    const rsaPair = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const rsaJwk = { ...rsaPair.publicKey.export({ format: 'jwk' }), kid: 'rsa-test', use: 'sig', alg: 'RS256' };
+    const ecPair = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const ecJwk = { ...ecPair.publicKey.export({ format: 'jwk' }), kid: 'ec-test', use: 'sig', alg: 'ES256' };
+
+    const keys = await retrieveSigningKeys([rsaJwk, ecJwk]);
+    assert.equal(keys.length, 2);
+    assert.equal(keys[0].kid, 'rsa-test');
+    assert.match(keys[0].getPublicKey(), /BEGIN PUBLIC KEY/);
+    assert.equal(keys[1].kid, 'ec-test');
+    assert.match(keys[1].getPublicKey(), /BEGIN PUBLIC KEY/);
   });
 });
