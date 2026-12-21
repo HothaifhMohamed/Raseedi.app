@@ -33,6 +33,7 @@ import {
 } from './workspaceCleanup';
 import { normalizeThemePreference, THEME_PREF_STORAGE_KEY } from './workspaceSync';
 import { isCreditsStorageKey } from './raseediCredits';
+import { isNotificationPromptStorageKey } from './notificationPrompt';
 
 const DB_NAME = 'raseedi_expense_tracker_db';
 const DB_VERSION = 1;
@@ -1123,7 +1124,8 @@ export function shouldPreserveLocalStorageKeyOnLogout(key: string): boolean {
   return (
     key === THEME_PREF_STORAGE_KEY ||
     key === DELETED_ORG_IDS_STORAGE_KEY ||
-    isCreditsStorageKey(key)
+    isCreditsStorageKey(key) ||
+    isNotificationPromptStorageKey(key)
   );
 }
 

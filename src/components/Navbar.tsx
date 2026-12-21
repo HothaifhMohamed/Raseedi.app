@@ -30,9 +30,10 @@ import {
 import { useApp } from '../context/AppContext';
 import { getCurrency } from '../services/currency';
 import {
-  isWebNotificationSupported,
-  requestBrowserNotificationPermission,
+  checkPlatformNotificationPermission,
+  getPlatformNotificationPermissionSync,
 } from '../services/notifications';
+import { NOTIFICATION_PROMPT_COPY } from '../services/notificationPrompt';
 import { AppNotificationItem, Organization, OrganizationIndustry, OrganizationRole } from '../types';
 import { BrandLogo } from './common/BrandLogo';
 import { normalizeArabicPersianNumerals, parseLocalizedNumber } from '../services/numbers';
@@ -91,6 +92,7 @@ export const Navbar: React.FC = () => {
     unreadNotificationsCount,
     markNotificationRead,
     markAllNotificationsRead,
+    triggerNotificationPrompt,
     setActiveNav,
     openOrgHub,
     setIsAddModalOpen,
@@ -133,7 +135,7 @@ export const Navbar: React.FC = () => {
   const [isDeletingWorkspace, setIsDeletingWorkspace] = useState(false);
   const [deleteWorkspaceError, setDeleteWorkspaceError] = useState<string | null>(null);
   const [notifPermission, setNotifPermission] = useState<string>(() =>
-    isWebNotificationSupported() ? Notification.permission : 'unsupported'
+    getPlatformNotificationPermissionSync()
   );
 
   useModalBackHandler(isWorkspaceModalOpen, () => setIsWorkspaceModalOpen(false), 'navbar-workspace-selector');
@@ -217,13 +219,16 @@ export const Navbar: React.FC = () => {
     setIsOverflowOpen(false);
   };
 
-  const handleRequestBrowserPermission = async () => {
-    const res = await requestBrowserNotificationPermission();
-    setNotifPermission(res);
-    if (res === 'granted') {
-      updateSettings({ notificationsEnabled: true });
-    }
-  };
+  useEffect(() => {
+    if (!isNotifOpen) return;
+    let cancelled = false;
+    void checkPlatformNotificationPermission().then((status) => {
+      if (!cancelled) setNotifPermission(status);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isNotifOpen]);
 
   const handleNotificationClick = (item: AppNotificationItem) => {
     markNotificationRead(item.id);
@@ -392,7 +397,13 @@ export const Navbar: React.FC = () => {
               updateDropdownAnchor();
               setIsOverflowOpen(false);
               setIsWorkspaceModalOpen(false);
-              setIsNotifOpen((prev) => !prev);
+              setIsNotifOpen((prev) => {
+                const next = !prev;
+                if (next) {
+                  triggerNotificationPrompt('reminders_open');
+                }
+                return next;
+              });
             }}
             aria-label={t('notificationsCenter')}
             aria-expanded={isNotifOpen}
@@ -519,19 +530,21 @@ export const Navbar: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Browser Push Notification Permission Prompt */}
-                  {isWebNotificationSupported() && notifPermission === 'default' && (
-                    <div className="p-2.5 bg-[var(--color-accent)]/10 border-b border-[var(--color-line)] flex items-center justify-between gap-2">
-                      <span className="text-xs text-[var(--color-ink)]">
-                        {isRTL ? 'تفعيل إشعارات المتصفح للتنبيهات؟' : 'Enable browser alerts?'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleRequestBrowserPermission}
-                        className="px-2.5 py-1 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-semibold shrink-0"
-                      >
-                        {isRTL ? 'تفعيل' : 'Enable'}
-                      </button>
+                  {/* Honest non-blocking status note when external alerts are denied or unsupported */}
+                  {(notifPermission === 'denied' || notifPermission === 'unsupported') && (
+                    <div
+                      data-testid="navbar-notifications-status-note"
+                      role="status"
+                      aria-live="polite"
+                      className="px-3 py-2 bg-[var(--color-surface-subtle)] border-b border-[var(--color-line)] text-[11px] text-[var(--color-muted)] leading-snug"
+                    >
+                      {notifPermission === 'denied'
+                        ? (isRTL
+                            ? NOTIFICATION_PROMPT_COPY.ar.navbarDeniedNote
+                            : NOTIFICATION_PROMPT_COPY.en.navbarDeniedNote)
+                        : (isRTL
+                            ? NOTIFICATION_PROMPT_COPY.ar.navbarUnsupportedNote
+                            : NOTIFICATION_PROMPT_COPY.en.navbarUnsupportedNote)}
                     </div>
                   )}
 

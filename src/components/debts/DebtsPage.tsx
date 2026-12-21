@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   HandCoins,
   Plus,
@@ -45,9 +45,14 @@ export const DebtsPage: React.FC = () => {
     openCurrencyPicker,
     isPro,
     setIsUpgradeModalOpen,
+    triggerNotificationPrompt,
     t,
     isRTL,
   } = useApp();
+
+  useEffect(() => {
+    triggerNotificationPrompt('reminders_open');
+  }, [triggerNotificationPrompt]);
 
   // Enterprise Vendors/Clients state
   const [partyTab, setPartyTab] = useState<'vendor' | 'client' | 'aging'>('vendor');

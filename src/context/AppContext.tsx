@@ -317,6 +317,10 @@ import {
   dispatchBrowserNotification,
 } from '../services/notifications';
 import {
+  hasUserAddedFirstExpense,
+  type NotificationPromptTrigger,
+} from '../services/notificationPrompt';
+import {
   AppNavView,
   HomeSubTab,
   RaseediHistoryState,
@@ -708,6 +712,11 @@ interface AppContextType {
   toastMessage: ToastMessage | null;
   showToast: (text: string, type?: ToastMessage['type']) => void;
   clearToast: () => void;
+
+  // In-app Notification Pre-Permission Primer
+  notificationPromptTrigger: NotificationPromptTrigger | null;
+  triggerNotificationPrompt: (trigger: NotificationPromptTrigger) => void;
+  clearNotificationPromptTrigger: () => void;
 
   // CRUD Operations
   addTransaction: (data: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt'>) => Transaction;
@@ -1246,6 +1255,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Notifications Read State
   const [readNotificationIds, setReadNotificationIds] = useState<Set<string>>(new Set());
+  const [notificationPromptTrigger, setNotificationPromptTrigger] =
+    useState<NotificationPromptTrigger | null>(null);
+
+  const triggerNotificationPrompt = useCallback((trigger: NotificationPromptTrigger) => {
+    setNotificationPromptTrigger((prev) => prev ?? trigger);
+  }, []);
+
+  const clearNotificationPromptTrigger = useCallback(() => {
+    setNotificationPromptTrigger(null);
+  }, []);
 
   const [isAdminUser, setIsAdminUser] = useState(false);
 
@@ -7795,7 +7814,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         syncWorkspaceTxWriteImmediately('personal', newTx, true);
       }
 
+      const previousExpenseCount = transactions.filter(
+        (t) => t.type === 'expense' && !t.deletedAt
+      ).length;
+
       scheduleTransactionAutoBackup('transaction_add');
+      if (hasUserAddedFirstExpense(previousExpenseCount, newTx.type)) {
+        triggerNotificationPrompt('first_expense');
+      }
       return newTx;
     },
     [
@@ -7818,6 +7844,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       savePersonalState,
       syncWorkspaceTxWriteImmediately,
       scheduleTransactionAutoBackup,
+      triggerNotificationPrompt,
     ]
   );
 
@@ -11233,6 +11260,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       toastMessage,
       showToast,
       clearToast,
+      notificationPromptTrigger,
+      triggerNotificationPrompt,
+      clearNotificationPromptTrigger,
 
       addTransaction,
       importTransactionsBatch,
@@ -11492,6 +11522,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       toastMessage,
       showToast,
       clearToast,
+      notificationPromptTrigger,
+      triggerNotificationPrompt,
+      clearNotificationPromptTrigger,
       addTransaction,
       importTransactionsBatch,
       importSpreadsheetBatchLocally,

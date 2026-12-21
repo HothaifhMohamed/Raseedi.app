@@ -11,19 +11,59 @@ import {
 import type { OrgSubscriptionState } from './entitlements';
 import type { UserSubscriptionSummary } from './subscriptionHelpers';
 
+import {
+  checkCapacitorPushPermission,
+  isCapacitorNativePlatform,
+  requestCapacitorPushPermission,
+} from './capacitorIntegration';
+import type { NotificationPermissionStatus } from './notificationPrompt';
+
 export function isWebNotificationSupported(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window;
 }
 
-export async function requestBrowserNotificationPermission(): Promise<'granted' | 'denied' | 'default' | 'unsupported'> {
+export function isPlatformNotificationSupported(): boolean {
+  return isCapacitorNativePlatform() || isWebNotificationSupported();
+}
+
+export function getPlatformNotificationPermissionSync(): NotificationPermissionStatus {
+  if (isCapacitorNativePlatform()) {
+    // Async check resolves actual OS status on native platforms
+    return 'default';
+  }
+  if (!isWebNotificationSupported()) return 'unsupported';
+  const perm = Notification.permission;
+  if (perm === 'granted' || perm === 'denied' || perm === 'default') return perm;
+  return 'default';
+}
+
+export async function checkPlatformNotificationPermission(): Promise<NotificationPermissionStatus> {
+  if (isCapacitorNativePlatform()) {
+    return checkCapacitorPushPermission();
+  }
+  if (!isWebNotificationSupported()) return 'unsupported';
+  const perm = Notification.permission;
+  if (perm === 'granted' || perm === 'denied' || perm === 'default') return perm;
+  return 'default';
+}
+
+export async function requestBrowserNotificationPermission(): Promise<NotificationPermissionStatus> {
   if (!isWebNotificationSupported()) return 'unsupported';
   try {
     if (Notification.permission === 'granted') return 'granted';
+    if (Notification.permission === 'denied') return 'denied';
     const result = await Notification.requestPermission();
     return result;
   } catch {
     return 'denied';
   }
+}
+
+export async function requestPlatformNotificationPermission(): Promise<NotificationPermissionStatus> {
+  if (isCapacitorNativePlatform()) {
+    return requestCapacitorPushPermission();
+  }
+  return requestBrowserNotificationPermission();
 }
 
 export function dispatchBrowserNotification(title: string, body: string, tag?: string): boolean {

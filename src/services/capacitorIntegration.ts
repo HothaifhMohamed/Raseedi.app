@@ -20,18 +20,20 @@ export async function takePhotoWithCapacitor(): Promise<string | null> {
   }
 }
 
-export function initCapacitorPushNotifications(): void {
-  if (!Capacitor.isNativePlatform()) {
-    return;
-  }
+let pushListenersAttached = false;
 
-  PushNotifications.requestPermissions().then((result) => {
-    if (result.receive === 'granted') {
-      PushNotifications.register().catch((err) => {
-        console.warn('Push registration error:', err);
-      });
-    }
-  });
+export type NativePushPermissionStatus = 'granted' | 'denied' | 'default' | 'unsupported';
+
+function normalizeCapacitorPermission(receive?: string): NativePushPermissionStatus {
+  if (receive === 'granted') return 'granted';
+  if (receive === 'denied') return 'denied';
+  if (receive === 'prompt' || receive === 'prompt-with-rationale') return 'default';
+  return 'default';
+}
+
+function attachPushListenersOnce(): void {
+  if (pushListenersAttached || !Capacitor.isNativePlatform()) return;
+  pushListenersAttached = true;
 
   PushNotifications.addListener('registration', (token) => {
     console.log('Push registration token:', token.value);
@@ -49,3 +51,51 @@ export function initCapacitorPushNotifications(): void {
     console.log('Push notification action performed', notification);
   });
 }
+
+export function isCapacitorNativePlatform(): boolean {
+  try {
+    return Capacitor.isNativePlatform();
+  } catch {
+    return false;
+  }
+}
+
+export async function checkCapacitorPushPermission(): Promise<NativePushPermissionStatus> {
+  if (!isCapacitorNativePlatform()) {
+    return 'unsupported';
+  }
+  try {
+    const result = await PushNotifications.checkPermissions();
+    return normalizeCapacitorPermission(result?.receive);
+  } catch {
+    return 'unsupported';
+  }
+}
+
+export async function requestCapacitorPushPermission(): Promise<NativePushPermissionStatus> {
+  if (!isCapacitorNativePlatform()) {
+    return 'unsupported';
+  }
+  try {
+    const result = await PushNotifications.requestPermissions();
+    const status = normalizeCapacitorPermission(result?.receive);
+    if (status === 'granted') {
+      attachPushListenersOnce();
+      PushNotifications.register().catch((err) => {
+        console.warn('Push registration error:', err);
+      });
+    }
+    return status;
+  } catch {
+    return 'denied';
+  }
+}
+
+export function initCapacitorPushNotifications(): void {
+  if (!isCapacitorNativePlatform()) {
+    return;
+  }
+  attachPushListenersOnce();
+  void requestCapacitorPushPermission();
+}
+

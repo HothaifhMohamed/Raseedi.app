@@ -40,6 +40,7 @@ import { UndoSnackbar } from './components/common/UndoSnackbar';
 import { ToastNotification } from './components/common/ToastNotification';
 import { PinLockModal } from './components/common/PinLockModal';
 import { PWAInstallPrompt, OfflineIndicator } from './components/common/PWAInstallPrompt';
+import { NotificationPermissionPrompt } from './components/common/NotificationPermissionPrompt';
 import { BackgroundSyncBanner } from './components/common/BackgroundSyncBanner';
 import { TruncatedCacheBanner } from './components/common/TruncatedCacheBanner';
 import { AppUpdateBanner } from './components/common/AppUpdateBanner';
@@ -690,6 +691,7 @@ const MainLayout: React.FC = () => {
         {/* Undo Floating Snackbar & Alert Toast */}
         <UndoSnackbar />
         <ToastNotification />
+        <NotificationPermissionPrompt isMainShellReady={isMainShellReady} />
 
         {/* Raseedi Credits Floating Toast (top-positioned so it never covers BottomNav or modal actions) */}
         {creditsToast && (

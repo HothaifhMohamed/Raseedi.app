@@ -51,9 +51,17 @@ import {
 } from '../../services/currency';
 import { normalizeArabicPersianNumerals, parseLocalizedNumber } from '../../services/numbers';
 import {
-  isWebNotificationSupported,
-  requestBrowserNotificationPermission,
+  checkPlatformNotificationPermission,
+  getPlatformNotificationPermissionSync,
+  isPlatformNotificationSupported,
+  requestPlatformNotificationPermission,
 } from '../../services/notifications';
+import {
+  getBrowserLocalStorageSafe,
+  NOTIFICATION_PROMPT_COPY,
+  resolveOutcomeFromPermission,
+  writeNotificationPromptState,
+} from '../../services/notificationPrompt';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -160,7 +168,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     };
   }, []);
   const [notifPerm, setNotifPerm] = useState<string>(() =>
-    isWebNotificationSupported() ? Notification.permission : 'unsupported'
+    getPlatformNotificationPermissionSync()
   );
   const [lockDateInput, setLockDateInput] = useState(activeOrganization?.lockedUntilDate || '');
   const [orgVatDraft, setOrgVatDraft] = useState(String(activeOrganization?.vatRate ?? 14));
@@ -185,6 +193,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     text: string;
     type: 'ok' | 'error' | 'info';
   } | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    void checkPlatformNotificationPermission().then((status) => {
+      if (!cancelled) setNotifPerm(status);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -1060,7 +1079,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <Bell className="w-3.5 h-3.5 text-[var(--color-accent)]" />
                 <span>{t('notificationSettings')}</span>
               </h4>
-              {isWebNotificationSupported() && (
+              {isPlatformNotificationSupported() && (
                 <span className="text-[11px] px-2 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-muted)]">
                   {notifPerm === 'granted'
                     ? isRTL
@@ -1077,6 +1096,55 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               )}
             </div>
 
+            {notifPerm === 'default' && isPlatformNotificationSupported() && (
+              <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-gold)]/35">
+                <span className="text-xs text-[var(--color-ink)] leading-snug">
+                  {isRTL
+                    ? 'فعّل إشعارات الجهاز لاستلام التذكيرات خارج التطبيق.'
+                    : 'Enable device notifications to receive reminders outside the app.'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="settings-enable-notifications-btn"
+                  onClick={async () => {
+                    const perm = await requestPlatformNotificationPermission();
+                    setNotifPerm(perm);
+                    const scopeId = user?.isLoggedIn ? user.id : null;
+                    writeNotificationPromptState(getBrowserLocalStorageSafe(), scopeId, {
+                      shown: true,
+                      outcome: resolveOutcomeFromPermission(perm),
+                      updatedAt: Date.now(),
+                    });
+                    if (perm === 'granted') {
+                      updateSettings({ notificationsEnabled: true });
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold shrink-0 min-h-[34px] hover:opacity-95 transition-opacity"
+                >
+                  {isRTL
+                    ? NOTIFICATION_PROMPT_COPY.ar.settingsEnableAction
+                    : NOTIFICATION_PROMPT_COPY.en.settingsEnableAction}
+                </button>
+              </div>
+            )}
+
+            {(notifPerm === 'denied' || notifPerm === 'unsupported') && (
+              <p
+                role="status"
+                aria-live="polite"
+                data-testid="settings-notifications-fallback-note"
+                className="text-[11px] text-[var(--color-muted)] leading-relaxed p-2.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)]"
+              >
+                {notifPerm === 'denied'
+                  ? isRTL
+                    ? NOTIFICATION_PROMPT_COPY.ar.settingsDeniedNote
+                    : NOTIFICATION_PROMPT_COPY.en.settingsDeniedNote
+                  : isRTL
+                  ? NOTIFICATION_PROMPT_COPY.ar.settingsUnsupportedNote
+                  : NOTIFICATION_PROMPT_COPY.en.settingsUnsupportedNote}
+              </p>
+            )}
+
             <div className="flex items-center justify-between">
               <span className="text-xs text-[var(--color-muted)]">{t('dailyReminder')}</span>
               <input
@@ -1085,9 +1153,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onChange={async (e) => {
                   const checked = e.target.checked;
                   updateSettings({ notificationsEnabled: checked });
-                  if (checked) {
-                    const perm = await requestBrowserNotificationPermission();
+                  if (checked && notifPerm === 'default') {
+                    const perm = await requestPlatformNotificationPermission();
                     setNotifPerm(perm);
+                    const scopeId = user?.isLoggedIn ? user.id : null;
+                    writeNotificationPromptState(getBrowserLocalStorageSafe(), scopeId, {
+                      shown: true,
+                      outcome: resolveOutcomeFromPermission(perm),
+                      updatedAt: Date.now(),
+                    });
                   }
                 }}
                 className="w-4 h-4 accent-[var(--color-accent)] rounded cursor-pointer"
