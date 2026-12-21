@@ -774,14 +774,26 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       if (dismissedAlerts || (activeBudgetAlerts.length === 0 && upcomingDebtReminders.length === 0)) {
         return null;
       }
+      const hasExceededAlert = activeBudgetAlerts.some((a) => a.level === 'exceeded');
       return (
         <div
           key="alerts"
-          className="p-4 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-gold)]/40 space-y-2 text-xs transition-colors duration-200"
+          role="region"
+          aria-live="polite"
+          aria-label={isRTL ? 'تنبيهات الميزانية' : 'Budget Alerts'}
+          className={`p-4 rounded-2xl bg-[var(--color-surface)] border space-y-2 text-xs transition-colors duration-200 raseedi-soft-enter ${
+            hasExceededAlert
+              ? 'border-[var(--color-expense)]/45'
+              : 'border-[var(--color-gold)]/45'
+          }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 font-bold text-[var(--color-gold-text)]">
-              <BellRing className="w-4 h-4 shrink-0" />
+            <div
+              className={`flex items-center gap-1.5 font-bold ${
+                hasExceededAlert ? 'text-[var(--color-expense)]' : 'text-[var(--color-gold-text)]'
+              }`}
+            >
+              <BellRing className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{isRTL ? 'تنبيهات الميزانية' : 'Budget Alerts'}</span>
             </div>
             <button
@@ -800,14 +812,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 key={alert.budgetId}
                 type="button"
                 onClick={() => setActiveNav('budget')}
-                className={`w-full px-3 py-2 rounded-xl text-start flex items-center justify-between gap-2 transition-colors duration-200 min-h-[44px] ${
+                className={`w-full px-3 py-2 rounded-xl border text-start flex items-center justify-between gap-2 transition-colors duration-200 min-h-[44px] ${
                   alert.level === 'exceeded'
-                    ? 'bg-[var(--color-expense)]/10 text-[var(--color-expense)]'
-                    : 'bg-[var(--color-gold-soft)] text-[var(--color-gold-text)]'
+                    ? 'bg-[var(--color-expense)]/10 border-[var(--color-expense)]/30 text-[var(--color-expense)]'
+                    : 'bg-[var(--color-gold-soft)] border-[var(--color-gold)]/35 text-[var(--color-gold-text)]'
                 }`}
               >
                 <span className="flex items-center gap-2 truncate font-semibold">
-                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span className="truncate">
                     {alert.level === 'exceeded'
                       ? isRTL

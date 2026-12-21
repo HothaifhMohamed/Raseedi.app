@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ConfirmationModal } from '../common/ConfirmationModal';
+import { AnimatedCheckBadge, SensitiveStatusBanner } from '../common/SensitiveFeedback';
 import { validateBackupSchema } from '../../services/db';
 import {
   encryptBackupJson,
@@ -1121,14 +1122,20 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
         {importProgress && (
           <div
             data-testid="import-progress-panel"
-            className="p-3.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-accent)]/35 space-y-2.5 shrink-0"
+            role="status"
+            aria-live="polite"
+            className={`p-3.5 rounded-xl bg-[var(--color-bg)] border space-y-2.5 shrink-0 transition-colors ${
+              importProgress.active
+                ? 'border-[var(--color-gold)]/55'
+                : 'border-[var(--color-income)]/45'
+            }`}
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 {importProgress.active ? (
-                  <RefreshCw className="w-4 h-4 text-[var(--color-accent)] animate-spin shrink-0" />
+                  <RefreshCw className="w-4 h-4 text-[var(--color-gold)] animate-spin shrink-0" aria-hidden="true" />
                 ) : (
-                  <CheckCircle2 className="w-4 h-4 text-[var(--color-income)] shrink-0" />
+                  <AnimatedCheckBadge size="sm" />
                 )}
                 <span className="text-xs font-bold text-[var(--color-ink)] truncate">
                   {isRTL ? importProgress.labelAr : importProgress.labelEn}
@@ -1136,7 +1143,9 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
               </div>
               <span
                 data-testid="import-progress-percent"
-                className="text-xs font-bold text-[var(--color-accent)] num-tabular shrink-0"
+                className={`text-xs font-bold num-tabular shrink-0 ${
+                  importProgress.active ? 'text-[var(--color-gold)]' : 'text-[var(--color-income)]'
+                }`}
               >
                 {importProgress.percent}%
               </span>
@@ -1151,7 +1160,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
             >
               <div
                 className={`h-full rounded-full transition-[width] duration-200 ${
-                  importProgress.active ? 'bg-[var(--color-accent)]' : 'bg-[var(--color-income)]'
+                  importProgress.active ? 'bg-[var(--color-gold)]' : 'bg-[var(--color-income)]'
                 }`}
                 style={{ width: `${importProgress.percent}%` }}
               />
@@ -1304,46 +1313,35 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
 
         {/* Status Message */}
         {message && (
-          <div
-            data-testid="backup-status-message"
-            data-status={message.error ? 'error' : message.localOnly ? 'local-only' : 'success'}
-            className={`p-3 rounded-lg text-xs flex flex-col gap-2 shrink-0 ${
-              message.error
-                ? 'bg-[var(--color-expense)]/10 border border-[var(--color-expense)]/20 text-[var(--color-expense)]'
-                : message.localOnly
-                ? 'bg-[var(--color-warning)]/12 border border-[var(--color-warning)]/30 text-[var(--color-warning-text)]'
-                : 'bg-[var(--color-income)]/10 border border-[var(--color-income)]/20 text-[var(--color-income)]'
-            }`}
+          <SensitiveStatusBanner
+            status={message.error ? 'error' : message.localOnly ? 'attention' : 'success'}
+            testId="backup-status-message"
+            className="shrink-0 items-start"
           >
-            <div className="flex items-start gap-2">
-              {message.error || message.localOnly ? (
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              ) : (
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-              )}
+            <div className="flex flex-col gap-2">
               <span>{message.text}</span>
+              {message.retryWorkspaceId && (
+                <button
+                  type="button"
+                  data-testid="retry-cloud-sync-import"
+                  disabled={isCloudSyncing}
+                  onClick={handleRetryImportCloudSync}
+                  className="self-start px-3 py-1.5 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[11px] font-bold flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isCloudSyncing ? 'animate-spin' : ''}`} />
+                  <span>
+                    {isCloudSyncing
+                      ? isRTL
+                        ? 'جاري الرفع...'
+                        : 'Uploading...'
+                      : isRTL
+                      ? 'إعادة المحاولة لرفع السحابة الآن'
+                      : 'Retry Cloud Upload Now'}
+                  </span>
+                </button>
+              )}
             </div>
-            {message.retryWorkspaceId && (
-              <button
-                type="button"
-                data-testid="retry-cloud-sync-import"
-                disabled={isCloudSyncing}
-                onClick={handleRetryImportCloudSync}
-                className="self-start px-3 py-1.5 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[11px] font-bold flex items-center gap-1.5 disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isCloudSyncing ? 'animate-spin' : ''}`} />
-                <span>
-                  {isCloudSyncing
-                    ? isRTL
-                      ? 'جاري الرفع...'
-                      : 'Uploading...'
-                    : isRTL
-                    ? 'إعادة المحاولة لرفع السحابة الآن'
-                    : 'Retry Cloud Upload Now'}
-                </span>
-              </button>
-            )}
-          </div>
+          </SensitiveStatusBanner>
         )}
 
         {/* Body */}

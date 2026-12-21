@@ -259,9 +259,9 @@ export const BudgetPage: React.FC = () => {
               key={item.budget.id}
               className={`p-4 rounded-xl border transition-colors ${
                 item.isExceeded
-                  ? 'bg-[var(--color-expense)]/10 border-[var(--color-expense)]/30'
+                  ? 'bg-[var(--color-expense)]/10 border-[var(--color-expense)]/40 raseedi-soft-enter'
                   : item.isWarning
-                  ? 'bg-[var(--color-warning)]/10 border-[var(--color-warning)]/30'
+                  ? 'bg-[var(--color-warning)]/10 border-[var(--color-warning)]/40 raseedi-soft-enter'
                   : 'bg-[var(--color-surface)] border border-[var(--color-line)]'
               }`}
             >

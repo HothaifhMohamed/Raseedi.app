@@ -36,6 +36,8 @@ import {
   validateUsernameFormat,
 } from '../../services/usernameService';
 import { ConfirmationModal } from '../common/ConfirmationModal';
+import { PinSlotsInput, usePrefersReducedMotion } from '../common/SensitiveFeedback';
+import { getPinSuccessDisplayMs, PinVisualStatus } from '../../services/sensitiveUiHelpers';
 import { hashPin } from '../../services/security';
 import { auth, resolveFirebaseUserEmail } from '../../services/firebase';
 import { canUserAccessAdminPanelUi } from '../../services/adminAuth';
@@ -145,6 +147,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [needsRecentReauth, setNeedsRecentReauth] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [showPinInput, setShowPinInput] = useState(false);
+  const [pinSaveStatus, setPinSaveStatus] = useState<PinVisualStatus>('idle');
+  const pinSuccessTimerRef = React.useRef<number | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
+
+  useEffect(() => {
+    return () => {
+      if (pinSuccessTimerRef.current !== null) {
+        window.clearTimeout(pinSuccessTimerRef.current);
+        pinSuccessTimerRef.current = null;
+      }
+    };
+  }, []);
   const [notifPerm, setNotifPerm] = useState<string>(() =>
     isWebNotificationSupported() ? Notification.permission : 'unsupported'
   );
@@ -275,11 +289,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   const handleSavePin = async () => {
-    if (pinInput.length !== 4) return;
+    if (pinInput.length !== 4 || pinSaveStatus === 'verifying' || pinSaveStatus === 'success') return;
+    setPinSaveStatus('verifying');
     const { hash, salt } = await hashPin(pinInput);
     updateSettings({ isAppLockEnabled: true, appPin: hash, appPinSalt: salt });
-    setShowPinInput(false);
-    setPinInput('');
+    setPinSaveStatus('success');
+    if (pinSuccessTimerRef.current !== null) {
+      window.clearTimeout(pinSuccessTimerRef.current);
+    }
+    pinSuccessTimerRef.current = window.setTimeout(() => {
+      pinSuccessTimerRef.current = null;
+      setShowPinInput(false);
+      setPinInput('');
+      setPinSaveStatus('idle');
+    }, getPinSuccessDisplayMs(reducedMotion));
   };
 
   const handleCheckUsernameAvailability = async () => {
@@ -971,8 +994,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
 
             {showPinInput && (
-              <div className="p-3 bg-[var(--color-surface)] rounded-lg border border-[var(--color-line)] space-y-2">
-                <label className="text-xs text-[var(--color-ink)] block">
+              <div className="p-3 bg-[var(--color-surface)] rounded-lg border border-[var(--color-line)] space-y-3">
+                <label className="text-xs text-[var(--color-ink)] block text-center">
                   {isRTL ? (
                     <>
                       أدخل 4 أرقام لرمز <bdi dir="ltr">PIN</bdi> الجديد:
@@ -981,28 +1004,41 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     'Enter 4-digit PIN:'
                   )}
                 </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="password"
-                    inputMode="numeric"
-                    maxLength={4}
-                    value={pinInput}
-                    onChange={(e) =>
-                      setPinInput(normalizeArabicPersianNumerals(e.target.value).replace(/\D/g, ''))
-                    }
-                    placeholder="••••"
-                    className="w-24 px-3 py-1.5 text-center font-mono tracking-widest bg-[var(--color-bg)] border border-[var(--color-line)] rounded-lg text-sm text-[var(--color-ink)] min-h-[36px]"
-                  />
+                <PinSlotsInput
+                  value={pinInput}
+                  onChange={(digits) => {
+                    setPinSaveStatus('idle');
+                    setPinInput(digits);
+                  }}
+                  length={4}
+                  status={pinSaveStatus}
+                  isRTL={isRTL}
+                  autoFocus
+                  onSubmit={() => void handleSavePin()}
+                  testId="settings-pin-slots"
+                />
+                <div className="flex items-center justify-center gap-2">
                   <button
-                    disabled={pinInput.length !== 4}
-                    onClick={handleSavePin}
-                    className="px-3 py-1.5 bg-[var(--color-accent)] hover:opacity-90 disabled:opacity-40 text-[var(--color-on-accent)] font-semibold rounded-lg text-xs min-h-[36px]"
+                    type="button"
+                    disabled={pinInput.length !== 4 || pinSaveStatus === 'verifying' || pinSaveStatus === 'success'}
+                    onClick={() => void handleSavePin()}
+                    className="px-4 py-2 bg-[var(--color-accent)] hover:opacity-90 disabled:opacity-40 text-[var(--color-on-accent)] font-semibold rounded-lg text-xs min-h-[40px]"
                   >
                     {isRTL ? 'حفظ الرمز' : 'Save PIN'}
                   </button>
                   <button
-                    onClick={() => setShowPinInput(false)}
-                    className="px-2 py-1.5 text-[var(--color-muted)] hover:text-[var(--color-ink)] text-xs min-h-[36px]"
+                    type="button"
+                    disabled={pinSaveStatus === 'verifying'}
+                    onClick={() => {
+                      if (pinSuccessTimerRef.current !== null) {
+                        window.clearTimeout(pinSuccessTimerRef.current);
+                        pinSuccessTimerRef.current = null;
+                      }
+                      setShowPinInput(false);
+                      setPinInput('');
+                      setPinSaveStatus('idle');
+                    }}
+                    className="px-3 py-2 text-[var(--color-muted)] hover:text-[var(--color-ink)] text-xs min-h-[40px]"
                   >
                     {isRTL ? 'إلغاء' : 'Cancel'}
                   </button>
@@ -1550,6 +1586,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         message={t('deleteAllDataConfirm')}
         confirmLabel={t('confirmDelete')}
         cancelLabel={t('cancel')}
+        requireLongPress
       />
 
       {/* Delete Account & Cloud Data Confirmation */}
@@ -1599,6 +1636,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         }
         confirmLabel={isRTL ? 'نعم، احذف الحساب والبيانات' : 'Delete Account & Data'}
         cancelLabel={t('cancel')}
+        requireLongPress
       />
 
       {/* Force Cloud Sync Confirmation */}

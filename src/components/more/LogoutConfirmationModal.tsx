@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CloudUpload, Loader2, LogOut, ShieldAlert, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { SensitiveStatusBanner } from '../common/SensitiveFeedback';
 
 export const LogoutConfirmationModal: React.FC = () => {
   const {
@@ -12,35 +13,54 @@ export const LogoutConfirmationModal: React.FC = () => {
     isRTL,
   } = useApp();
 
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [phase, setPhase] = useState<'idle' | 'backing_up' | 'signing_out' | 'success' | 'error'>('idle');
   const [backupError, setBackupError] = useState<string | null>(null);
+  const [errorSeq, setErrorSeq] = useState(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isLogoutModalOpen) {
+      setPhase('idle');
+      setBackupError(null);
+    }
+  }, [isLogoutModalOpen]);
 
   if (!isLogoutModalOpen) return null;
 
   const isGoogleUser = Boolean(user?.isLoggedIn);
+  const isProcessing = phase === 'backing_up' || phase === 'signing_out';
 
   const handleClose = () => {
     if (isProcessing) return;
     setBackupError(null);
+    setPhase('idle');
     setIsLogoutModalOpen(false);
   };
 
   const handleConfirmLogout = async (backupFirst: boolean) => {
     setBackupError(null);
-    setIsProcessing(true);
-    try {
-      const res = await signOutAndResetDevice({ backupFirst });
-      if (!res.ok) {
-        setBackupError(
-          res.error ||
-            (isRTL
-              ? 'تعذر إتمام النسخ الاحتياطي السحابي قبل الخروج. يمكنك الخروج بدون نسخ احتياطي أو المحاولة مجدداً.'
-              : 'Cloud backup failed before sign out. Retry or choose immediate sign out.')
-        );
-      }
-    } finally {
-      setIsProcessing(false);
+    setPhase(backupFirst ? 'backing_up' : 'signing_out');
+    const res = await signOutAndResetDevice({ backupFirst });
+    if (!mountedRef.current) return;
+    if (!res.ok) {
+      setErrorSeq((n) => n + 1);
+      setPhase('error');
+      setBackupError(
+        res.error ||
+          (isRTL
+            ? 'تعذر إتمام النسخ الاحتياطي السحابي قبل الخروج. يمكنك الخروج بدون نسخ احتياطي أو المحاولة مجدداً.'
+            : 'Cloud backup failed before sign out. Retry or choose immediate sign out.')
+      );
+      return;
     }
+    setPhase('success');
   };
 
   return (
@@ -49,13 +69,21 @@ export const LogoutConfirmationModal: React.FC = () => {
       data-testid="logout-confirmation-modal"
     >
       <div
-        className="w-full max-w-sm rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] p-5 text-[var(--color-ink)] shadow-2xl space-y-4 raseedi-modal-enter"
+        className={`w-full max-w-sm rounded-2xl bg-[var(--color-surface)] border p-5 text-[var(--color-ink)] shadow-2xl space-y-4 raseedi-modal-enter transition-colors ${
+          phase === 'backing_up' || phase === 'signing_out'
+            ? 'border-[var(--color-gold)]/60'
+            : phase === 'success'
+            ? 'border-[var(--color-income)]/60'
+            : phase === 'error'
+            ? 'border-[var(--color-expense)]/50'
+            : 'border-[var(--color-line)]'
+        }`}
         dir={isRTL ? 'rtl' : 'ltr'}
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-[var(--color-expense)]/12 text-[var(--color-expense)] flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-5 h-5" />
+              <ShieldAlert className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
               <h3 className="font-title text-sm font-bold text-[var(--color-ink)]">
@@ -97,7 +125,7 @@ export const LogoutConfirmationModal: React.FC = () => {
 
         {hasUnsyncedLocalChanges && (
           <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-800 dark:text-amber-300 flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               {isGoogleUser
                 ? isRTL
@@ -110,10 +138,34 @@ export const LogoutConfirmationModal: React.FC = () => {
           </div>
         )}
 
-        {backupError && (
-          <div className="p-2.5 rounded-xl bg-[var(--color-expense)]/10 border border-[var(--color-expense)]/30 text-[11px] text-[var(--color-expense)] font-medium">
+        {phase === 'backing_up' && (
+          <SensitiveStatusBanner status="loading" testId="logout-backup-progress">
+            {isRTL
+              ? 'جاري حفظ النسخة الاحتياطية السحابية قبل الخروج...'
+              : 'Saving cloud backup before sign out...'}
+          </SensitiveStatusBanner>
+        )}
+
+        {phase === 'signing_out' && (
+          <SensitiveStatusBanner status="loading" testId="logout-signing-out-progress">
+            {isRTL ? 'جاري تسجيل الخروج...' : 'Signing out...'}
+          </SensitiveStatusBanner>
+        )}
+
+        {phase === 'success' && (
+          <SensitiveStatusBanner status="success" testId="logout-backup-success">
+            {isRTL ? 'تم الحفظ وتسجيل الخروج بنجاح' : 'Backup completed & signed out'}
+          </SensitiveStatusBanner>
+        )}
+
+        {phase === 'error' && backupError && (
+          <SensitiveStatusBanner
+            status="error"
+            shakeKey={errorSeq}
+            testId="logout-backup-error"
+          >
             {backupError}
-          </div>
+          </SensitiveStatusBanner>
         )}
 
         <div className="space-y-2 pt-1">
@@ -121,11 +173,11 @@ export const LogoutConfirmationModal: React.FC = () => {
             <button
               type="button"
               data-testid="logout-backup-and-exit-btn"
-              disabled={isProcessing}
+              disabled={isProcessing || phase === 'success'}
               onClick={() => void handleConfirmLogout(true)}
               className="w-full py-2.5 px-3 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold flex items-center justify-center gap-2 hover:opacity-95 transition-opacity min-h-[44px] disabled:opacity-60"
             >
-              {isProcessing ? (
+              {phase === 'backing_up' ? (
                 <Loader2 className="w-4 h-4 animate-spin shrink-0" />
               ) : (
                 <CloudUpload className="w-4 h-4 shrink-0" />
@@ -139,11 +191,11 @@ export const LogoutConfirmationModal: React.FC = () => {
           <button
             type="button"
             data-testid="logout-wipe-now-btn"
-            disabled={isProcessing}
+            disabled={isProcessing || phase === 'success'}
             onClick={() => void handleConfirmLogout(false)}
             className="w-full py-2.5 px-3 rounded-xl bg-[var(--color-expense)] text-white text-xs font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity min-h-[44px] disabled:opacity-60"
           >
-            {isProcessing ? (
+            {phase === 'signing_out' ? (
               <Loader2 className="w-4 h-4 animate-spin shrink-0" />
             ) : (
               <LogOut className="w-4 h-4 shrink-0" />

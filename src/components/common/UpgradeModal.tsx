@@ -30,6 +30,7 @@ import {
   shouldShowUpgradeActionButtons,
   type UpgradeModalTierTab,
 } from '../../services/subscriptionHelpers';
+import { SensitiveStatusBanner } from './SensitiveFeedback';
 
 export const UpgradeModal: React.FC = () => {
   const {
@@ -79,6 +80,7 @@ export const UpgradeModal: React.FC = () => {
   const [subscriberActionMode, setSubscriberActionMode] = useState<'none' | 'renew' | 'switch'>('none');
 
   const [restoreStatus, setRestoreStatus] = useState<string | null>(null);
+  const [restoreTone, setRestoreTone] = useState<'success' | 'error'>('success');
   const [trialMessage, setTrialMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [isStartingTrial, setIsStartingTrial] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
@@ -228,6 +230,7 @@ export const UpgradeModal: React.FC = () => {
       if (!user?.isLoggedIn) {
         const res = await signInWithGoogleAccount();
         if (res?.isProRestored) {
+          setRestoreTone('success');
           setRestoreStatus(
             isRTL
               ? 'تمت استعادة اشتراك PRO وبياناتك من حساب جوجل بنجاح'
@@ -240,10 +243,12 @@ export const UpgradeModal: React.FC = () => {
 
       const success = await restorePurchases();
       if (success) {
+        setRestoreTone('success');
         setRestoreStatus(
           isRTL ? 'تمت استعادة اشتراك PRO بنجاح' : 'PRO subscription restored successfully'
         );
       } else {
+        setRestoreTone('error');
         setRestoreStatus(
           isRTL
             ? 'لم يُعثر على اشتراك مفعّل لهذا الحساب حالياً. تواصل مع الإدارة ببريد حسابك للتفعيل المباشر.'
@@ -682,10 +687,16 @@ export const UpgradeModal: React.FC = () => {
             </div>
           )}
 
-          {restoreStatus && (
-            <div className="p-2.5 bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/30 rounded-lg text-xs text-[var(--color-accent)] font-medium text-center">
+          {isRestoring && (
+            <SensitiveStatusBanner status="loading" testId="upgrade-restore-loading">
+              {isRTL ? 'جاري التحقق من الاشتراك السحابي...' : 'Checking cloud subscription...'}
+            </SensitiveStatusBanner>
+          )}
+
+          {!isRestoring && restoreStatus && (
+            <SensitiveStatusBanner status={restoreTone} testId="upgrade-restore-status">
               {restoreStatus}
-            </div>
+            </SensitiveStatusBanner>
           )}
 
           {/* Tier Tabs + Currency Toggle (Hidden cleanly for active subscribers unless renewing/switching) */}
@@ -927,16 +938,19 @@ export const UpgradeModal: React.FC = () => {
                 </div>
               )}
 
-              {trialMessage && (
-                <p
-                  className={`text-xs font-medium ${
-                    trialMessage.type === 'ok'
-                      ? 'text-[var(--color-income)]'
-                      : 'text-[var(--color-expense)]'
-                  }`}
+              {isStartingTrial && (
+                <SensitiveStatusBanner status="loading" testId="upgrade-trial-loading">
+                  {isRTL ? 'جاري تفعيل الفترة التجريبية...' : 'Activating free trial...'}
+                </SensitiveStatusBanner>
+              )}
+
+              {!isStartingTrial && trialMessage && (
+                <SensitiveStatusBanner
+                  status={trialMessage.type === 'ok' ? 'success' : 'error'}
+                  testId="upgrade-trial-status"
                 >
                   {trialMessage.text}
-                </p>
+                </SensitiveStatusBanner>
               )}
             </div>
           )}

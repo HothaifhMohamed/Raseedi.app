@@ -41,6 +41,8 @@ import {
 import { normalizeArabicPersianNumerals, parseLocalizedNumber } from '../../services/numbers';
 import { ConfirmationModal } from '../common/ConfirmationModal';
 import { PinLockModal } from '../common/PinLockModal';
+import { PinSlotsInput, usePrefersReducedMotion } from '../common/SensitiveFeedback';
+import { getPinSuccessDisplayMs, PinVisualStatus } from '../../services/sensitiveUiHelpers';
 import { hashPin } from '../../services/security';
 import { MoneyText } from '../common/MoneyText';
 import { useModalBackHandler } from '../../hooks/useModalBackHandler';
@@ -122,6 +124,18 @@ export const WalletsPage: React.FC = () => {
   const [pinModalTargetWallet, setPinModalTargetWallet] = useState<Wallet | null>(null);
   const [settingPinForWallet, setSettingPinForWallet] = useState<Wallet | null>(null);
   const [newWalletPin, setNewWalletPin] = useState('');
+  const [walletPinStatus, setWalletPinStatus] = useState<PinVisualStatus>('idle');
+  const walletPinSuccessTimerRef = useRef<number | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
+
+  useEffect(() => {
+    return () => {
+      if (walletPinSuccessTimerRef.current !== null) {
+        window.clearTimeout(walletPinSuccessTimerRef.current);
+        walletPinSuccessTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const quickActionWallet = useMemo(
     () => wallets.find((w) => w.id === quickActionWalletId) || null,
@@ -1128,28 +1142,70 @@ export const WalletsPage: React.FC = () => {
                 ? 'قفل محلي للواجهة فقط لمنع التصفح العابر ولا يشفر بيانات التخزين.'
                 : 'Local UI privacy lock only; does not encrypt device storage.'}
             </p>
-            <input
-              type="password"
-              maxLength={4}
+            <PinSlotsInput
               value={newWalletPin}
-              onChange={(e) => setNewWalletPin(e.target.value.replace(/\D/g, ''))}
-              placeholder="••••"
-              className="w-32 mx-auto py-2 px-3 text-center tracking-widest text-lg font-mono bg-[var(--color-bg)] border border-[var(--color-line)] rounded-xl mb-4 focus:outline-none focus:border-[var(--color-accent)] min-h-[44px]"
+              onChange={(digits) => {
+                setWalletPinStatus('idle');
+                setNewWalletPin(digits);
+              }}
+              length={4}
+              status={walletPinStatus}
+              isRTL={isRTL}
+              autoFocus
+              onSubmit={async () => {
+                if (newWalletPin.length !== 4 || walletPinStatus !== 'idle') return;
+                setWalletPinStatus('verifying');
+                const { hash, salt } = await hashPin(newWalletPin);
+                updateWallet(settingPinForWallet.id, { isLocked: true, pin: hash, pinSalt: salt });
+                setWalletPinStatus('success');
+                if (walletPinSuccessTimerRef.current !== null) {
+                  window.clearTimeout(walletPinSuccessTimerRef.current);
+                }
+                walletPinSuccessTimerRef.current = window.setTimeout(() => {
+                  walletPinSuccessTimerRef.current = null;
+                  setSettingPinForWallet(null);
+                  setNewWalletPin('');
+                  setWalletPinStatus('idle');
+                }, getPinSuccessDisplayMs(reducedMotion));
+              }}
+              testId="wallet-set-pin-slots"
+              className="mb-4"
             />
             <div className="flex items-center gap-2">
               <button
-                disabled={newWalletPin.length !== 4}
+                type="button"
+                disabled={newWalletPin.length !== 4 || walletPinStatus === 'verifying' || walletPinStatus === 'success'}
                 onClick={async () => {
+                  setWalletPinStatus('verifying');
                   const { hash, salt } = await hashPin(newWalletPin);
                   updateWallet(settingPinForWallet.id, { isLocked: true, pin: hash, pinSalt: salt });
-                  setSettingPinForWallet(null);
+                  setWalletPinStatus('success');
+                  if (walletPinSuccessTimerRef.current !== null) {
+                    window.clearTimeout(walletPinSuccessTimerRef.current);
+                  }
+                  walletPinSuccessTimerRef.current = window.setTimeout(() => {
+                    walletPinSuccessTimerRef.current = null;
+                    setSettingPinForWallet(null);
+                    setNewWalletPin('');
+                    setWalletPinStatus('idle');
+                  }, getPinSuccessDisplayMs(reducedMotion));
                 }}
                 className="flex-1 py-2 bg-[var(--color-accent)] disabled:opacity-40 text-[var(--color-on-accent)] font-medium rounded-xl text-xs min-h-[44px]"
               >
                 {isRTL ? 'حفظ القفل' : 'Save PIN'}
               </button>
               <button
-                onClick={() => setSettingPinForWallet(null)}
+                type="button"
+                disabled={walletPinStatus === 'verifying'}
+                onClick={() => {
+                  if (walletPinSuccessTimerRef.current !== null) {
+                    window.clearTimeout(walletPinSuccessTimerRef.current);
+                    walletPinSuccessTimerRef.current = null;
+                  }
+                  setSettingPinForWallet(null);
+                  setNewWalletPin('');
+                  setWalletPinStatus('idle');
+                }}
                 className="flex-1 py-2 bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)] font-medium rounded-xl text-xs min-h-[44px]"
               >
                 {isRTL ? 'إلغاء' : 'Cancel'}

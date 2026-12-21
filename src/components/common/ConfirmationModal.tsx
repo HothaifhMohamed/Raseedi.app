@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { HoldToConfirmButton } from './SensitiveFeedback';
 
 interface ConfirmationModalProps {
   isOpen: boolean;
@@ -11,6 +12,8 @@ interface ConfirmationModalProps {
   confirmLabel?: string;
   cancelLabel?: string;
   isDestructive?: boolean;
+  /** When true, requires deliberate pointer or keyboard (Enter/Space) long-press to confirm. */
+  requireLongPress?: boolean;
 }
 
 export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
@@ -22,10 +25,16 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   confirmLabel,
   cancelLabel,
   isDestructive = true,
+  requireLongPress = false,
 }) => {
   const { t, isRTL } = useApp();
 
   if (!isOpen) return null;
+
+  const handleConfirm = () => {
+    onConfirm();
+    onClose();
+  };
 
   return (
     <div
@@ -36,7 +45,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
         dir={isRTL ? 'rtl' : 'ltr'}
         role="alertdialog"
         aria-modal="true"
-        className="w-full max-w-sm rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] p-5 text-[var(--color-ink)] shadow-xl"
+        className="w-full max-w-sm rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] p-5 text-[var(--color-ink)] shadow-xl raseedi-modal-enter"
       >
         <div className="flex items-center gap-3 mb-3">
           <div
@@ -46,7 +55,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                 : 'bg-[var(--color-accent)]/10 text-[var(--color-accent)]'
             }`}
           >
-            <AlertTriangle className="w-5 h-5" />
+            <AlertTriangle className="w-5 h-5" aria-hidden="true" />
           </div>
           <h3 className="text-sm font-bold text-[var(--color-ink)] leading-snug">{title}</h3>
         </div>
@@ -55,31 +64,47 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           {message}
         </p>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            data-testid="confirmation-modal-confirm"
-            onClick={() => {
-              onConfirm();
-              onClose();
-            }}
-            className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition min-h-[44px] ${
-              isDestructive
-                ? 'bg-[var(--color-expense)] text-white hover:opacity-90'
-                : 'bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:opacity-90'
-            }`}
-          >
-            {confirmLabel || t('confirmDelete')}
-          </button>
-          <button
-            type="button"
-            data-testid="confirmation-modal-cancel"
-            onClick={onClose}
-            className="flex-1 py-2 px-3 rounded-lg text-xs font-semibold bg-[var(--color-bg)] hover:bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] transition-colors min-h-[44px]"
-          >
-            {cancelLabel || t('cancel')}
-          </button>
-        </div>
+        {requireLongPress ? (
+          <div className="space-y-2.5">
+            <HoldToConfirmButton
+              onConfirm={handleConfirm}
+              label={confirmLabel || t('confirmDelete')}
+              isRTL={isRTL}
+              testId="confirmation-modal-confirm"
+            />
+            <button
+              type="button"
+              data-testid="confirmation-modal-cancel"
+              onClick={onClose}
+              className="w-full py-2 px-3 rounded-lg text-xs font-semibold bg-[var(--color-bg)] hover:bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] transition-colors min-h-[44px]"
+            >
+              {cancelLabel || t('cancel')}
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="confirmation-modal-confirm"
+              onClick={handleConfirm}
+              className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition min-h-[44px] ${
+                isDestructive
+                  ? 'bg-[var(--color-expense)] text-white hover:opacity-90'
+                  : 'bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:opacity-90'
+              }`}
+            >
+              {confirmLabel || t('confirmDelete')}
+            </button>
+            <button
+              type="button"
+              data-testid="confirmation-modal-cancel"
+              onClick={onClose}
+              className="flex-1 py-2 px-3 rounded-lg text-xs font-semibold bg-[var(--color-bg)] hover:bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] transition-colors min-h-[44px]"
+            >
+              {cancelLabel || t('cancel')}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

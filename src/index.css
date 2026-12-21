@@ -107,13 +107,106 @@
   animation: raseedi-shake 300ms ease-in-out;
 }
 
+@keyframes raseedi-pin-fill {
+  from {
+    opacity: 0.45;
+    transform: scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.raseedi-pin-fill {
+  animation: raseedi-pin-fill 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes raseedi-check-ring {
+  from {
+    stroke-dashoffset: 66;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes raseedi-check-mark {
+  from {
+    stroke-dashoffset: 22;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.raseedi-check-ring {
+  stroke-dasharray: 66;
+  stroke-dashoffset: 0;
+  animation: raseedi-check-ring 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.raseedi-check-mark {
+  stroke-dasharray: 22;
+  stroke-dashoffset: 0;
+  animation: raseedi-check-mark 240ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+@keyframes raseedi-scan-sweep {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0.15;
+  }
+}
+
+.raseedi-scan-sweep {
+  animation: raseedi-scan-sweep 1500ms ease-in-out infinite;
+}
+
+@keyframes raseedi-soft-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.raseedi-soft-enter {
+  animation: raseedi-soft-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .animate-shake,
+  .raseedi-pin-fill,
+  .raseedi-scan-sweep,
+  .raseedi-soft-enter {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .raseedi-check-ring,
+  .raseedi-check-mark {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
   }
 }
 

@@ -54,6 +54,7 @@ import {
 import { prepareReceiptImageDataUrl, ReceiptScanError, scanReceiptWithAI } from '../services/receiptScanner';
 import { matchMerchantRule, sanitizeMerchantRules } from '../services/merchantRules';
 import { CreditsContextualPrompt } from './rewards/CreditsContextualPrompt';
+import { SensitiveStatusBanner, usePrefersReducedMotion } from './common/SensitiveFeedback';
 
 import { TransactionDraftPreset } from '../services/walletQuickActions';
 
@@ -183,6 +184,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   const [scanSuccessMsg, setScanSuccessMsg] = useState('');
   const [isScanningReceipt, setIsScanningReceipt] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
 
   // Inline Quick Category Creator
@@ -1142,21 +1144,24 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
           {errorMsg && (
             <div
+              key={`err-${errorSeq}`}
               ref={topErrorRef}
               role="alert"
+              aria-live="polite"
               data-testid="tx-top-error-alert"
-              className="p-3 rounded-lg bg-[var(--color-expense)]/10 border border-[var(--color-expense)]/35 text-[var(--color-expense)] text-xs font-semibold flex items-center gap-2"
+              className={`p-3 rounded-lg bg-[var(--color-expense)]/10 border border-[var(--color-expense)]/35 text-[var(--color-expense)] text-xs font-semibold flex items-center gap-2 ${
+                reducedMotion ? '' : 'animate-shake'
+              }`}
             >
-              <AlertCircle className="w-4 h-4 shrink-0" />
+              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {scanSuccessMsg && (
-            <div className="p-3 rounded-lg bg-[var(--color-income)]/10 border border-[var(--color-income)]/30 text-[var(--color-income)] text-xs flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{scanSuccessMsg}</span>
-            </div>
+            <SensitiveStatusBanner status="success" testId="receipt-scan-success">
+              {scanSuccessMsg}
+            </SensitiveStatusBanner>
           )}
 
           {/* Dialect Quick Entry + AI Receipt Scan + Recent 5 Quick-Add Chips */}
@@ -1199,13 +1204,27 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     receiptInputRef.current?.click();
                   }}
                   disabled={isScanningReceipt}
-                  className="w-full px-3 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-[var(--color-accent)] text-xs font-semibold flex items-center justify-between gap-2 transition-colors min-h-[44px] disabled:opacity-60"
+                  aria-busy={isScanningReceipt}
+                  className={`relative overflow-hidden w-full px-3 py-2 rounded-xl bg-[var(--color-bg)] border text-xs font-semibold flex items-center justify-between gap-2 transition-colors min-h-[44px] disabled:opacity-80 ${
+                    isScanningReceipt
+                      ? 'border-[var(--color-gold)]/70 text-[var(--color-gold-text)] dark:text-[var(--color-gold)]'
+                      : 'border-[var(--color-line)] hover:border-[var(--color-accent)] text-[var(--color-accent)]'
+                  }`}
                 >
-                  <span className="flex items-center gap-2">
+                  {isScanningReceipt && !reducedMotion && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-[var(--color-gold)]/20 to-transparent raseedi-scan-sweep"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-2">
                     {isScanningReceipt ? (
-                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                      <Loader2
+                        className={`w-4 h-4 text-[var(--color-gold)] shrink-0 ${reducedMotion ? '' : 'animate-spin'}`}
+                        aria-hidden="true"
+                      />
                     ) : (
-                      <ScanLine className="w-4 h-4 shrink-0" />
+                      <ScanLine className="w-4 h-4 shrink-0" aria-hidden="true" />
                     )}
                     <span>
                       {isScanningReceipt

@@ -49,6 +49,8 @@ import {
 } from '../../services/adminAuth';
 import { SUBSCRIPTION_DAY_MS } from '../../services/subscriptionHelpers';
 import type { PlanTier } from '../../types';
+import { SensitiveStatusBanner } from '../common/SensitiveFeedback';
+import { PIN_STATUS_TEXT } from '../../services/sensitiveUiHelpers';
 
 type AdminTab = 'users' | 'orgs' | 'security';
 type AdminEditCycle = 'monthly' | 'yearly' | 'lifetime' | 'free';
@@ -1155,7 +1157,13 @@ export const AdminCodePanelModal: React.FC = () => {
                   }}
                   placeholder="••••••"
                   data-testid="admin-passcode-input"
-                  className="w-full px-3 py-2.5 bg-[var(--color-bg)] border border-[var(--color-line)] rounded-xl text-sm font-mono text-center tracking-widest text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-accent)] min-h-[44px]"
+                  className={`w-full px-3 py-2.5 bg-[var(--color-bg)] border rounded-xl text-sm font-mono text-center tracking-widest text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-gold)] min-h-[44px] transition-colors ${
+                    passcodeError
+                      ? 'border-[var(--color-expense)]'
+                      : isVerifyingPasscode
+                      ? 'border-[var(--color-gold)]'
+                      : 'border-[var(--color-line)]'
+                  }`}
                 />
               </div>
 
@@ -1181,18 +1189,24 @@ export const AdminCodePanelModal: React.FC = () => {
                     }}
                     placeholder="••••••"
                     data-testid="admin-setup-confirm-pin-input"
-                    className="w-full px-3 py-2.5 bg-[var(--color-bg)] border border-[var(--color-line)] rounded-xl text-sm font-mono text-center tracking-widest text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-accent)] min-h-[44px]"
+                    className={`w-full px-3 py-2.5 bg-[var(--color-bg)] border rounded-xl text-sm font-mono text-center tracking-widest text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-gold)] min-h-[44px] transition-colors ${
+                      passcodeError
+                        ? 'border-[var(--color-expense)]'
+                        : isVerifyingPasscode
+                        ? 'border-[var(--color-gold)]'
+                        : 'border-[var(--color-line)]'
+                    }`}
                   />
                 </div>
               )}
 
               {passcodeError && (
-                <p
-                  data-testid="admin-passcode-error"
-                  className="text-xs text-[var(--color-expense)] font-medium"
-                >
-                  {passcodeError}
-                </p>
+                <SensitiveStatusBanner status="error" testId="admin-passcode-error">
+                  <span className="font-bold block">
+                    {isRTL ? PIN_STATUS_TEXT.retryAr : PIN_STATUS_TEXT.retryEn}
+                  </span>
+                  <span className="font-medium block mt-0.5">{passcodeError}</span>
+                </SensitiveStatusBanner>
               )}
 
               <button
@@ -1397,21 +1411,12 @@ export const AdminCodePanelModal: React.FC = () => {
                   </div>
 
                   {usersActionMsg && (
-                    <div
-                      data-testid="admin-users-feedback"
-                      className={`p-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
-                        usersActionMsg.type === 'ok'
-                          ? 'bg-[var(--color-income)]/12 border-[var(--color-income)]/35 text-[var(--color-income)]'
-                          : 'bg-[var(--color-expense)]/12 border-[var(--color-expense)]/35 text-[var(--color-expense)]'
-                      }`}
+                    <SensitiveStatusBanner
+                      status={usersActionMsg.type === 'ok' ? 'success' : 'error'}
+                      testId="admin-users-feedback"
                     >
-                      {usersActionMsg.type === 'ok' ? (
-                        <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      ) : (
-                        <AlertTriangle className="w-4 h-4 shrink-0" />
-                      )}
-                      <span>{usersActionMsg.text}</span>
-                    </div>
+                      <span className="font-semibold">{usersActionMsg.text}</span>
+                    </SensitiveStatusBanner>
                   )}
 
                   {usersError && (
@@ -1764,21 +1769,12 @@ export const AdminCodePanelModal: React.FC = () => {
                   </div>
 
                   {orgsActionMsg && (
-                    <div
-                      data-testid="admin-orgs-feedback"
-                      className={`p-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
-                        orgsActionMsg.type === 'ok'
-                          ? 'bg-[var(--color-income)]/12 border-[var(--color-income)]/35 text-[var(--color-income)]'
-                          : 'bg-[var(--color-expense)]/12 border-[var(--color-expense)]/35 text-[var(--color-expense)]'
-                      }`}
+                    <SensitiveStatusBanner
+                      status={orgsActionMsg.type === 'ok' ? 'success' : 'error'}
+                      testId="admin-orgs-feedback"
                     >
-                      {orgsActionMsg.type === 'ok' ? (
-                        <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      ) : (
-                        <AlertTriangle className="w-4 h-4 shrink-0" />
-                      )}
-                      <span>{orgsActionMsg.text}</span>
-                    </div>
+                      <span className="font-semibold">{orgsActionMsg.text}</span>
+                    </SensitiveStatusBanner>
                   )}
 
                   {orgsError && (
@@ -2159,21 +2155,17 @@ export const AdminCodePanelModal: React.FC = () => {
                     </div>
 
                     {pinChangeFeedback && (
-                      <div
-                        data-testid="admin-pin-change-feedback"
-                        className={`p-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
-                          pinChangeFeedback.type === 'ok'
-                            ? 'bg-[var(--color-income)]/12 border-[var(--color-income)]/35 text-[var(--color-income)]'
-                            : 'bg-[var(--color-expense)]/12 border-[var(--color-expense)]/35 text-[var(--color-expense)]'
-                        }`}
+                      <SensitiveStatusBanner
+                        status={pinChangeFeedback.type === 'ok' ? 'success' : 'error'}
+                        testId="admin-pin-change-feedback"
                       >
-                        {pinChangeFeedback.type === 'ok' ? (
-                          <CheckCircle2 className="w-4 h-4 shrink-0" />
-                        ) : (
-                          <AlertTriangle className="w-4 h-4 shrink-0" />
-                        )}
-                        <span>{pinChangeFeedback.text}</span>
-                      </div>
+                        <span className="font-semibold">
+                          {pinChangeFeedback.type === 'ok'
+                            ? `${isRTL ? PIN_STATUS_TEXT.verifiedAr : PIN_STATUS_TEXT.verifiedEn} — `
+                            : `${isRTL ? PIN_STATUS_TEXT.retryAr : PIN_STATUS_TEXT.retryEn} — `}
+                          {pinChangeFeedback.text}
+                        </span>
+                      </SensitiveStatusBanner>
                     )}
 
                     <button
