@@ -89,12 +89,12 @@ const WalletCardComponent: React.FC<WalletCardProps> = ({
       tabIndex={isReorderMode ? undefined : 0}
       onClick={handleCardClick}
       onKeyDown={handleCardKeyDown}
-      className={`relative overflow-hidden rounded-2xl p-5 min-h-[154px] flex flex-col justify-between text-white select-none shadow-md ${
+      className={`relative overflow-hidden rounded-2xl p-5 min-h-[154px] flex flex-col justify-between text-white select-none shadow-[var(--shadow-hero),inset_0_1px_0_rgba(255,253,248,0.16)] ${
         isReorderMode
           ? isDragging
-            ? 'cursor-grabbing scale-[1.015] shadow-xl ring-2 ring-[var(--color-gold)] z-10 transition-transform duration-200'
+            ? 'cursor-grabbing scale-[1.015] shadow-[var(--shadow-overlay)] ring-2 ring-[var(--color-gold)] z-10 transition-transform duration-200'
             : 'cursor-default ring-2 ring-[var(--color-accent)]/50 transition-colors duration-200'
-          : 'cursor-pointer hover:brightness-105 transition-[filter,border-color] duration-200'
+          : 'cursor-pointer hover:brightness-105 raseedi-lift-dark raseedi-press transition-[filter,border-color,box-shadow] duration-200'
       } ${statusClasses}`}
       style={{
         background: `linear-gradient(135deg, ${cardColor} 0%, color-mix(in srgb, ${cardColor} 74%, #061A14) 100%)`,

@@ -25,7 +25,7 @@ export const DashboardSkeleton: React.FC<{ isRTL?: boolean }> = ({ isRTL }) => {
       aria-busy="true"
       className="flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-28 space-y-4"
     >
-      <div className="rounded-2xl p-6 bg-[var(--color-surface)] border border-[var(--color-line)] flex flex-col items-center justify-center gap-3 text-center shadow-xs">
+      <div className="rounded-2xl p-6 raseedi-surface-rest flex flex-col items-center justify-center gap-3 text-center">
         <div className="w-10 h-10 rounded-xl bg-[var(--color-accent)]/12 text-[var(--color-accent)] flex items-center justify-center">
           <Loader2 className="w-5 h-5 animate-spin" />
         </div>
@@ -51,7 +51,7 @@ export const TransactionsListSkeleton: React.FC<{ isRTL?: boolean }> = ({ isRTL 
       aria-busy="true"
       className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-28 flex items-start justify-center"
     >
-      <div className="w-full rounded-2xl p-6 bg-[var(--color-surface)] border border-[var(--color-line)] flex flex-col items-center justify-center gap-3 text-center shadow-xs">
+      <div className="w-full rounded-2xl p-6 raseedi-surface-rest flex flex-col items-center justify-center gap-3 text-center">
         <div className="w-10 h-10 rounded-xl bg-[var(--color-accent)]/12 text-[var(--color-accent)] flex items-center justify-center">
           <Loader2 className="w-5 h-5 animate-spin" />
         </div>
@@ -81,7 +81,7 @@ export const ModalOverlaySkeleton: React.FC<{ isRTL?: boolean; label?: string }>
       aria-busy="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-4"
     >
-      <div className="w-full max-w-xs rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] px-6 py-7 shadow-xl flex flex-col items-center justify-center gap-3 text-center">
+      <div className="w-full max-w-xs rounded-2xl raseedi-surface-overlay px-6 py-7 flex flex-col items-center justify-center gap-3 text-center raseedi-modal-enter">
         <div className="w-11 h-11 rounded-2xl bg-[var(--color-accent)]/12 text-[var(--color-accent)] border border-[var(--color-accent)]/20 flex items-center justify-center">
           <Loader2 className="w-5 h-5 animate-spin" />
         </div>
@@ -107,7 +107,7 @@ export const InlineSectionSkeleton: React.FC<{ isRTL?: boolean; label?: string }
       aria-busy="true"
       className="p-4 flex items-center justify-center min-h-[220px]"
     >
-      <div className="w-full rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] px-5 py-7 flex flex-col items-center justify-center gap-2.5 text-center shadow-xs">
+      <div className="w-full rounded-2xl raseedi-surface-rest px-5 py-7 flex flex-col items-center justify-center gap-2.5 text-center">
         <div className="w-10 h-10 rounded-xl bg-[var(--color-accent)]/12 text-[var(--color-accent)] flex items-center justify-center">
           <Loader2 className="w-5 h-5 animate-spin" />
         </div>

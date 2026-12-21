@@ -134,20 +134,21 @@ export const GoalsPage: React.FC = () => {
   return (
     <div className="flex flex-col flex-1 px-4 py-3 pb-24 space-y-4">
       {/* Header */}
-      <div className="p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] flex items-center justify-between shadow-xs">
-        <div>
-          <h2 className="text-sm font-bold text-[var(--color-ink)] flex items-center gap-2">
-            <Target className="w-5 h-5 text-[var(--color-accent)]" />
+      <div className="p-4 rounded-2xl raseedi-surface-rest flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-title text-base font-bold text-[var(--color-ink)] flex items-center gap-2 leading-snug">
+            <Target className="w-5 h-5 text-[var(--color-accent)] shrink-0" />
             <span>{t('goalsTitle')}</span>
           </h2>
-          <p className="text-xs text-[var(--color-muted)] mt-0.5">
+          <div className="h-px w-8 bg-[var(--color-gold)]/60 mt-1.5" aria-hidden="true" />
+          <p className="text-xs text-[var(--color-muted)] mt-1">
             {isRTL ? 'حدد أهداف ادخار لأحلامك المستقبلية وراقب تقدمك' : 'Set savings goals and track your progress'}
           </p>
         </div>
 
         <button
           onClick={() => openAddModal()}
-          className="flex items-center gap-1.5 px-3 py-2 bg-[var(--color-accent)] hover:opacity-90 text-[var(--color-on-accent)] font-semibold rounded-lg text-xs transition min-h-[38px]"
+          className="flex items-center gap-1.5 px-3.5 py-2 raseedi-gold-cta raseedi-press bg-[var(--color-accent)] hover:opacity-95 text-[var(--color-on-accent)] font-semibold rounded-xl text-xs transition-opacity min-h-[44px] shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>{t('addGoal')}</span>
@@ -194,7 +195,7 @@ export const GoalsPage: React.FC = () => {
             return (
               <div
                 key={g.id}
-                className="p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] space-y-3 relative overflow-hidden"
+                className="p-4 rounded-2xl raseedi-surface-rest space-y-3 relative overflow-hidden"
               >
                 {/* Top: Icon + Name + Actions */}
                 <div className="flex items-start justify-between gap-2">
@@ -229,13 +230,15 @@ export const GoalsPage: React.FC = () => {
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => openAddModal(g)}
-                      className="p-1.5 text-[var(--color-muted)] hover:text-[var(--color-ink)] min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg"
+                      aria-label={t('edit')}
+                      className="p-2 text-[var(--color-muted)] hover:text-[var(--color-ink)] min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl raseedi-press transition-colors"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={() => setConfirmDeleteId(g.id)}
-                      className="p-1.5 text-[var(--color-muted)] hover:text-[var(--color-expense)] min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg"
+                      aria-label={t('delete')}
+                      className="p-2 text-[var(--color-muted)] hover:text-[var(--color-expense)] min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl raseedi-press transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -269,7 +272,7 @@ export const GoalsPage: React.FC = () => {
                         currency={g.currency}
                         className="text-xs font-semibold text-[var(--color-ink)]"
                       />
-                      <span>({percentage}%)</span>
+                      <bdi dir="ltr" className="num-tabular">({percentage}%)</bdi>
                     </div>
                   </div>
 
@@ -289,7 +292,7 @@ export const GoalsPage: React.FC = () => {
                 <div className="flex items-center gap-2 pt-2 border-t border-[var(--color-line)]">
                   <button
                     onClick={() => setContributeGoal({ goal: g, isWithdrawal: false })}
-                    className="flex-1 py-2 bg-[var(--color-accent)] hover:opacity-90 text-[var(--color-on-accent)] font-semibold rounded-lg text-xs transition flex items-center justify-center gap-1.5 min-h-[40px]"
+                    className="flex-1 py-2 raseedi-press bg-[var(--color-accent)] hover:opacity-95 text-[var(--color-on-accent)] font-semibold rounded-xl text-xs transition-opacity flex items-center justify-center gap-1.5 min-h-[44px]"
                   >
                     <ArrowDownLeft className="w-4 h-4" />
                     <span>{isRTL ? 'إيداع ادخار' : 'Deposit'}</span>
@@ -297,7 +300,7 @@ export const GoalsPage: React.FC = () => {
 
                   <button
                     onClick={() => setContributeGoal({ goal: g, isWithdrawal: true })}
-                    className="flex-1 py-2 bg-[var(--color-bg)] hover:bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] font-semibold rounded-lg text-xs transition flex items-center justify-center gap-1.5 min-h-[40px]"
+                    className="flex-1 py-2 raseedi-press bg-[var(--color-bg)] hover:bg-[var(--color-surface-subtle)] border border-[var(--color-line)] text-[var(--color-ink)] font-semibold rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5 min-h-[44px]"
                   >
                     <ArrowUpRight className="w-4 h-4 text-[var(--color-expense)]" />
                     <span>{isRTL ? 'سحب من الهدف' : 'Withdraw'}</span>
@@ -312,7 +315,7 @@ export const GoalsPage: React.FC = () => {
       {/* Add / Edit Goal Modal */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] p-5 text-[var(--color-ink)] shadow-xl">
+          <div className="w-full max-w-sm rounded-2xl raseedi-surface-overlay p-5 text-[var(--color-ink)] raseedi-modal-enter">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--color-line)] mb-4">
               <h3 className="text-sm font-bold">
                 {editingGoal ? (isRTL ? 'تعديل هدف الادخار' : 'Edit Goal') : t('addGoal')}
@@ -449,7 +452,7 @@ export const GoalsPage: React.FC = () => {
       {/* Deposit / Withdraw Modal */}
       {contributeGoal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] p-5 text-[var(--color-ink)] shadow-xl">
+          <div className="w-full max-w-sm rounded-2xl raseedi-surface-overlay p-5 text-[var(--color-ink)] raseedi-modal-enter">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--color-line)] mb-4">
               <h3 className="text-sm font-bold">
                 {contributeGoal.isWithdrawal

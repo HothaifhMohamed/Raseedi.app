@@ -309,7 +309,7 @@ export const NotificationPermissionPrompt: React.FC<NotificationPermissionPrompt
         aria-describedby={phase === 'prompt' || phase === 'requesting' ? descId : undefined}
         aria-live="polite"
         data-testid="notification-permission-prompt"
-        className={`pointer-events-auto w-full max-w-md rounded-2xl bg-[var(--color-surface)] border border-[var(--color-gold)]/45 shadow-2xl p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)] ${
+        className={`pointer-events-auto w-full max-w-md rounded-2xl raseedi-surface-overlay border-[var(--color-gold)]/45 p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)] ${
           reducedMotion ? '' : 'raseedi-soft-enter'
         }`}
       >
@@ -352,7 +352,7 @@ export const NotificationPermissionPrompt: React.FC<NotificationPermissionPrompt
                 data-testid="notification-prompt-enable-btn"
                 onClick={handleEnableClick}
                 disabled={phase === 'requesting'}
-                className="flex-1 min-h-[42px] px-4 py-2 rounded-xl bg-[var(--color-accent)] hover:opacity-95 disabled:opacity-65 text-[var(--color-on-accent)] text-xs font-bold transition-opacity flex items-center justify-center gap-1.5"
+                className="flex-1 min-h-[44px] px-4 py-2 rounded-xl raseedi-gold-cta raseedi-press bg-[var(--color-accent)] hover:opacity-95 disabled:opacity-65 text-[var(--color-on-accent)] text-xs font-bold transition-opacity flex items-center justify-center gap-1.5"
               >
                 <Bell className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>
@@ -364,7 +364,7 @@ export const NotificationPermissionPrompt: React.FC<NotificationPermissionPrompt
                 data-testid="notification-prompt-dismiss-btn"
                 onClick={handleDismiss}
                 disabled={phase === 'requesting'}
-                className="min-h-[42px] px-3.5 py-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-bg)] hover:border-[var(--color-gold)]/50 text-[var(--color-muted)] hover:text-[var(--color-ink)] disabled:opacity-40 text-xs font-semibold transition-colors whitespace-nowrap"
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-bg)] hover:border-[var(--color-gold)]/50 text-[var(--color-muted)] hover:text-[var(--color-ink)] disabled:opacity-40 text-xs font-semibold raseedi-press transition-colors whitespace-nowrap"
               >
                 {copy.dismissAction}
               </button>

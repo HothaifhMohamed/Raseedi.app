@@ -143,3 +143,72 @@ test('Performance Task 4: vercel.json cache headers, 180ms search debounce, and 
   assert.equal(indexHtml.includes('Reem+Kufi:wght@500;600;700'), false);
 });
 
+test('Premium polish design contracts: depth tokens, gold sheen, reduced-motion guards, and identity preservation', () => {
+  const read = (rel: string) => fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+
+  const css = read('src/index.css');
+  for (const token of [
+    '--shadow-rest',
+    '--shadow-raised',
+    '--shadow-overlay',
+    '--shadow-hero',
+    '--highlight-inner-top',
+    '--gold-sheen-static',
+    '--gold-sheen-sweep',
+    '--gold-cta-highlight',
+    '--gold-metal-badge',
+  ]) {
+    assert.ok(css.includes(token), `src/index.css must define ${token}`);
+  }
+
+  for (const utility of [
+    '.raseedi-surface-rest',
+    '.raseedi-surface-raised',
+    '.raseedi-surface-overlay',
+    '.raseedi-hero-surface',
+    '.raseedi-gold-sheen',
+    '.raseedi-gold-badge',
+    '.raseedi-gold-cta',
+    '.raseedi-press',
+    '.raseedi-lift',
+    '.raseedi-lift-dark',
+    '.raseedi-enter',
+    '.raseedi-stagger-1',
+    '.raseedi-stagger-2',
+    '.raseedi-stagger-3',
+  ]) {
+    assert.ok(css.includes(utility), `src/index.css must define ${utility}`);
+  }
+
+  // Reduced-motion guards must disable sheen sweep and press/enter transforms
+  assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
+  assert.ok(css.includes('.raseedi-gold-sheen::after'));
+  assert.ok(css.includes('.raseedi-press:not(:disabled):active'));
+
+  // Brand identity colors preserved verbatim
+  for (const hex of ['#F5EFE3', '#FFFDF8', '#0E5E58', '#08423E', '#C98E1F', '#E8BE56']) {
+    assert.ok(css.toUpperCase().includes(hex), `src/index.css must preserve brand color ${hex}`);
+  }
+
+  // Landing hero verbatim copy, PRO pricing, and RTL-safe preview deltas
+  const authGate = read('src/components/auth/AuthGateScreen.tsx');
+  assert.ok(authGate.includes('2.99'));
+  assert.ok(authGate.includes('99'));
+  assert.ok(authGate.includes('رصيدي هو تطبيق لتتبع المصاريف وإدارة الميزانية، صُمم للأفراد والعائلات في مصر والعالم العربي'));
+  assert.ok(authGate.includes('بسعر 2.99 دولار شهريًا (99 جنيهًا مصريًا)'));
+  assert.ok(authGate.includes('−4,200'));
+  assert.ok(authGate.includes('<bdi dir="ltr">'));
+
+  // Launch offer gate remains disabled by default
+  const launchOfferSrc = read('src/services/launchOffer.ts');
+  assert.ok(launchOfferSrc.includes('return { enabled: false, announcementStartMs: null, maxSlots, claimedCount };'));
+
+  // BottomNav active page semantics & GoalsPage RTL percentage
+  const bottomNav = read('src/components/BottomNav.tsx');
+  assert.ok(bottomNav.includes("aria-current={activeNav === 'home' ? 'page' : undefined}"));
+  const goalsPage = read('src/components/goals/GoalsPage.tsx');
+  assert.ok(goalsPage.includes('<bdi dir="ltr" className="num-tabular">({percentage}%)</bdi>'));
+  assert.ok(goalsPage.includes('h-px w-8 bg-[var(--color-gold)]/60 mt-1.5'));
+});
+
+

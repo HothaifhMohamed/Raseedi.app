@@ -512,7 +512,7 @@ export const Navbar: React.FC = () => {
                 <div
                   data-testid="navbar-notifications-dropdown"
                   onClick={(e) => e.stopPropagation()}
-                  className="pointer-events-auto w-full max-w-sm sm:w-80 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl shadow-xl overflow-hidden transition-colors duration-200 raseedi-modal-enter"
+                  className="pointer-events-auto w-full max-w-sm sm:w-80 raseedi-surface-overlay rounded-2xl overflow-hidden transition-colors duration-200 raseedi-modal-enter"
                 >
                   <div className="px-3 py-2.5 border-b border-[var(--color-line)] flex items-center justify-between bg-[var(--color-surface-subtle)]">
                     <span className="text-xs font-bold text-[var(--color-ink)]">
@@ -635,7 +635,7 @@ export const Navbar: React.FC = () => {
                 <div
                   data-testid="navbar-overflow-dropdown"
                   onClick={(e) => e.stopPropagation()}
-                  className="pointer-events-auto w-64 sm:w-72 max-h-[calc(100dvh-84px)] overflow-y-auto bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl shadow-xl py-1.5 divide-y divide-[var(--color-line)] transition-colors duration-200 raseedi-modal-enter"
+                  className="pointer-events-auto w-64 sm:w-72 max-h-[calc(100dvh-84px)] overflow-y-auto raseedi-surface-overlay rounded-2xl py-1.5 divide-y divide-[var(--color-line)] transition-colors duration-200 raseedi-modal-enter"
                 >
                   {/* Section 1: Filter & Quick Backup */}
                   <div className="py-1">
@@ -964,7 +964,7 @@ export const Navbar: React.FC = () => {
             aria-modal="true"
             aria-labelledby="workspace-selector-title"
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-[var(--color-surface)] border border-[var(--color-line)] rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden raseedi-modal-enter"
+            className="w-full sm:max-w-md raseedi-surface-overlay rounded-t-3xl sm:rounded-2xl overflow-hidden raseedi-modal-enter"
           >
             {/* Mobile Bottom Sheet Handle */}
             <div className="sm:hidden flex justify-center pt-2.5 pb-1">

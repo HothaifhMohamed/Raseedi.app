@@ -45,7 +45,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
         dir={isRTL ? 'rtl' : 'ltr'}
         role="alertdialog"
         aria-modal="true"
-        className="w-full max-w-sm rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] p-5 text-[var(--color-ink)] shadow-xl raseedi-modal-enter"
+        className="w-full max-w-sm rounded-2xl raseedi-surface-overlay p-5 text-[var(--color-ink)] raseedi-modal-enter"
       >
         <div className="flex items-center gap-3 mb-3">
           <div
@@ -76,7 +76,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
               type="button"
               data-testid="confirmation-modal-cancel"
               onClick={onClose}
-              className="w-full py-2 px-3 rounded-lg text-xs font-semibold bg-[var(--color-bg)] hover:bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] transition-colors min-h-[44px]"
+              className="w-full py-2 px-3 rounded-xl text-xs font-semibold raseedi-press bg-[var(--color-bg)] hover:bg-[var(--color-surface-subtle)] border border-[var(--color-line)] text-[var(--color-ink)] transition-colors min-h-[44px]"
             >
               {cancelLabel || t('cancel')}
             </button>
@@ -87,10 +87,10 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
               type="button"
               data-testid="confirmation-modal-confirm"
               onClick={handleConfirm}
-              className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition min-h-[44px] ${
+              className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold raseedi-press transition-opacity min-h-[44px] ${
                 isDestructive
-                  ? 'bg-[var(--color-expense)] text-white hover:opacity-90'
-                  : 'bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:opacity-90'
+                  ? 'bg-[var(--color-expense)] text-white hover:opacity-95'
+                  : 'bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:opacity-95'
               }`}
             >
               {confirmLabel || t('confirmDelete')}
@@ -99,7 +99,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
               type="button"
               data-testid="confirmation-modal-cancel"
               onClick={onClose}
-              className="flex-1 py-2 px-3 rounded-lg text-xs font-semibold bg-[var(--color-bg)] hover:bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] transition-colors min-h-[44px]"
+              className="flex-1 py-2 px-3 rounded-xl text-xs font-semibold raseedi-press bg-[var(--color-bg)] hover:bg-[var(--color-surface-subtle)] border border-[var(--color-line)] text-[var(--color-ink)] transition-colors min-h-[44px]"
             >
               {cancelLabel || t('cancel')}
             </button>

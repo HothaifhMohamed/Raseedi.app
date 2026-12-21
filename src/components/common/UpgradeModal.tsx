@@ -379,13 +379,13 @@ export const UpgradeModal: React.FC = () => {
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-4">
       <div
-        className="w-full max-w-lg bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl overflow-hidden shadow-2xl raseedi-modal-enter flex flex-col max-h-[90vh]"
+        className="w-full max-w-lg raseedi-surface-overlay rounded-2xl overflow-hidden raseedi-modal-enter flex flex-col max-h-[90vh]"
         dir={isRTL ? 'rtl' : 'ltr'}
       >
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-[var(--color-line)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl raseedi-gold-badge flex items-center justify-center shrink-0">
               {tierTab === 'business_pro' ? (
                 <Building2 className="w-4 h-4" />
               ) : (

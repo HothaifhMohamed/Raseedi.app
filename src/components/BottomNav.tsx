@@ -38,7 +38,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onHomeReset }) => {
   };
 
   const navButtonClass = (isActive: boolean) =>
-    `flex flex-col items-center justify-center py-1.5 px-2.5 rounded-2xl transition-colors duration-200 min-h-[46px] min-w-[56px] ${
+    `flex flex-col items-center justify-center py-1.5 px-2.5 rounded-2xl raseedi-press transition-colors duration-200 min-h-[46px] min-w-[56px] ${
       isActive
         ? 'bg-[var(--color-accent)]/12 text-[var(--color-accent)] font-bold'
         : 'text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-bg)]/60'
@@ -52,13 +52,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onHomeReset }) => {
       <nav
         aria-label={isRTL ? 'التنقل الرئيسي' : 'Main Navigation'}
         data-testid="floating-bottom-nav"
-        className="pointer-events-auto w-full max-w-md rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] shadow-lg px-2 py-2 flex items-center justify-between gap-1 transition-colors duration-200"
+        className="pointer-events-auto w-full max-w-md rounded-2xl raseedi-surface-overlay px-2 py-2 flex items-center justify-between gap-1 transition-colors duration-200"
       >
         {/* 1. Home */}
         <button
           type="button"
           onClick={() => handleNavClick('home')}
           data-testid="nav-home"
+          aria-current={activeNav === 'home' ? 'page' : undefined}
           className={navButtonClass(activeNav === 'home')}
         >
           <Home className="w-5 h-5 stroke-2" />
@@ -70,6 +71,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onHomeReset }) => {
           type="button"
           onClick={() => handleNavClick('budget')}
           data-testid="nav-budget"
+          aria-current={activeNav === 'budget' ? 'page' : undefined}
           className={navButtonClass(activeNav === 'budget')}
         >
           <PieChart className="w-5 h-5 stroke-2" />
@@ -92,7 +94,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onHomeReset }) => {
           aria-label={t('navAdd')}
           className={`w-12 h-11 rounded-xl flex items-center justify-center shrink-0 transition-opacity duration-200 min-h-[44px] min-w-[48px] ${
             canAddTransaction
-              ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-sm hover:opacity-95 active:scale-[0.98]'
+              ? 'raseedi-gold-cta bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:opacity-95 active:scale-[0.98]'
               : 'bg-[var(--color-line)] text-[var(--color-muted)] cursor-not-allowed opacity-70'
           }`}
         >
@@ -104,6 +106,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onHomeReset }) => {
           type="button"
           onClick={() => handleNavClick('wallets')}
           data-testid="nav-wallets"
+          aria-current={activeNav === 'wallets' ? 'page' : undefined}
           className={navButtonClass(activeNav === 'wallets')}
         >
           <Wallet className="w-5 h-5 stroke-2" />
@@ -115,6 +118,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onHomeReset }) => {
           type="button"
           onClick={() => handleNavClick('more')}
           data-testid="nav-more"
+          aria-current={activeNav === 'more' ? 'page' : undefined}
           className={navButtonClass(activeNav === 'more')}
         >
           <MoreHorizontal className="w-5 h-5 stroke-2" />

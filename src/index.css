@@ -24,6 +24,20 @@
   --color-hero-expense: #F5A89B;
   --color-fab-from: #0E5E58;
   --color-fab-to: #13766E;
+
+  /* Material Depth — Petrol-tinted layered shadows (never pure black) */
+  --shadow-rest: 0 1px 2px rgba(8, 66, 62, 0.05), 0 4px 12px -4px rgba(8, 66, 62, 0.07);
+  --shadow-raised: 0 2px 6px rgba(8, 66, 62, 0.06), 0 12px 28px -10px rgba(8, 66, 62, 0.14);
+  --shadow-overlay: 0 8px 20px -4px rgba(8, 66, 62, 0.14), 0 24px 48px -12px rgba(8, 66, 62, 0.24);
+  --highlight-inner-top: inset 0 1px 0 rgba(255, 253, 248, 0.85);
+  --highlight-hero-rim: inset 0 1px 0 rgba(245, 214, 128, 0.22);
+
+  /* Calculated Coin-Gold Shine (restrained, low-opacity, never rainbow) */
+  --gold-sheen-static: linear-gradient(128deg, rgba(245, 214, 128, 0.13) 0%, rgba(201, 142, 31, 0.03) 38%, transparent 62%);
+  --gold-sheen-sweep: linear-gradient(112deg, transparent 22%, rgba(255, 246, 214, 0.22) 48%, transparent 74%);
+  --gold-cta-highlight: inset 0 1px 0 rgba(255, 253, 248, 0.28);
+  --gold-metal-badge: linear-gradient(135deg, rgba(245, 214, 128, 0.28) 0%, rgba(201, 142, 31, 0.14) 100%);
+  --shadow-hero: 0 4px 12px rgba(8, 66, 62, 0.16), 0 18px 36px -14px rgba(8, 66, 62, 0.30);
 }
 
 .dark,
@@ -50,6 +64,20 @@
   --color-hero-expense: #F5A89B;
   --color-fab-from: #E8BE56;
   --color-fab-to: #C7942A;
+
+  /* Material Depth — Deep obsidian-petrol layered shadows for dark surfaces */
+  --shadow-rest: 0 1px 2px rgba(2, 12, 11, 0.38), 0 6px 14px -6px rgba(2, 12, 11, 0.45);
+  --shadow-raised: 0 3px 10px rgba(2, 12, 11, 0.44), 0 16px 32px -12px rgba(2, 12, 11, 0.58);
+  --shadow-overlay: 0 10px 24px -6px rgba(2, 12, 11, 0.55), 0 28px 56px -14px rgba(2, 12, 11, 0.72);
+  --highlight-inner-top: inset 0 1px 0 rgba(246, 241, 231, 0.08);
+  --highlight-hero-rim: inset 0 1px 0 rgba(245, 214, 128, 0.24);
+
+  /* Calculated Coin-Gold Shine (dark-mode tuned) */
+  --gold-sheen-static: linear-gradient(128deg, rgba(245, 214, 128, 0.14) 0%, rgba(232, 190, 86, 0.03) 38%, transparent 62%);
+  --gold-sheen-sweep: linear-gradient(112deg, transparent 22%, rgba(255, 241, 194, 0.26) 48%, transparent 74%);
+  --gold-cta-highlight: inset 0 1px 0 rgba(255, 250, 224, 0.48);
+  --gold-metal-badge: linear-gradient(135deg, rgba(245, 214, 128, 0.28) 0%, rgba(199, 150, 43, 0.18) 100%);
+  --shadow-hero: 0 4px 14px rgba(2, 12, 11, 0.42), 0 20px 42px -14px rgba(2, 12, 11, 0.65);
 }
 
 @layer base {
@@ -66,20 +94,165 @@
   h2,
   h3 {
     line-height: 1.35;
+    text-wrap: balance;
   }
 
   button,
   a,
   [role="button"] {
-    transition-property: color, background-color, border-color, opacity;
+    transition-property: color, background-color, border-color, opacity, box-shadow;
     transition-duration: 180ms;
     transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  button:disabled,
+  [role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
   }
 
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
+}
+
+/* Shared Material Elevation Utilities (resting / raised / overlay) */
+.raseedi-surface-rest {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--shadow-rest), var(--highlight-inner-top);
+}
+
+.raseedi-surface-raised {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--shadow-raised), var(--highlight-inner-top);
+}
+
+.raseedi-surface-overlay {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--shadow-overlay), var(--highlight-inner-top);
+}
+
+.raseedi-hero-surface {
+  box-shadow: var(--shadow-hero), var(--highlight-hero-rim);
+}
+
+/* Calculated Coin-Gold Shine (reserved strictly for hero balance, primary CTAs, PRO badge) */
+@keyframes raseedi-gold-sweep {
+  0% {
+    transform: translateX(-115%);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(115%);
+    opacity: 0;
+  }
+}
+
+.raseedi-gold-sheen {
+  position: relative;
+  overflow: hidden;
+  background-image: var(--gold-sheen-static);
+}
+
+.raseedi-gold-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--gold-sheen-sweep);
+  transform: translateX(-115%);
+  opacity: 0;
+  animation: raseedi-gold-sweep 950ms cubic-bezier(0.22, 1, 0.36, 1) 180ms 1 both;
+}
+
+.raseedi-gold-badge {
+  background-image: var(--gold-metal-badge);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.25);
+}
+
+.raseedi-gold-cta {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(8, 66, 62, 0.16), 0 6px 16px -6px rgba(8, 66, 62, 0.32), var(--gold-cta-highlight);
+}
+
+.raseedi-gold-cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--gold-sheen-sweep);
+  transform: translateX(-115%);
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .raseedi-gold-cta:not(:disabled):hover::after {
+    animation: raseedi-gold-sweep 700ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+  }
+}
+
+/* Purposeful Press & Clickable Hover Lift (GPU transforms only) */
+.raseedi-press {
+  transition-property: transform, color, background-color, border-color, opacity, box-shadow;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.raseedi-press:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+.raseedi-lift {
+  transition-property: transform, box-shadow, border-color, filter;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .raseedi-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-raised), var(--highlight-inner-top);
+  }
+  .raseedi-lift-dark:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hero), var(--highlight-hero-rim);
+  }
+}
+
+/* Calm Staggered Entrance (transform + opacity only, small distance) */
+@keyframes raseedi-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.raseedi-enter {
+  animation: raseedi-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.raseedi-stagger-1 {
+  animation: raseedi-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+.raseedi-stagger-2 {
+  animation: raseedi-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
+}
+
+.raseedi-stagger-3 {
+  animation: raseedi-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
 }
 
 @keyframes raseedi-modal-enter {
@@ -94,7 +267,7 @@
 }
 
 .raseedi-modal-enter {
-  animation: raseedi-modal-enter 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: raseedi-modal-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes raseedi-shake {
@@ -198,8 +371,27 @@
   .animate-shake,
   .raseedi-pin-fill,
   .raseedi-scan-sweep,
-  .raseedi-soft-enter {
+  .raseedi-soft-enter,
+  .raseedi-enter,
+  .raseedi-stagger-1,
+  .raseedi-stagger-2,
+  .raseedi-stagger-3,
+  .raseedi-modal-enter {
     animation: none !important;
+    transform: none !important;
+  }
+
+  .raseedi-gold-sheen::after,
+  .raseedi-gold-cta::after {
+    animation: none !important;
+    opacity: 0 !important;
+    transform: none !important;
+    display: none !important;
+  }
+
+  .raseedi-press:not(:disabled):active,
+  .raseedi-lift:hover,
+  .raseedi-lift-dark:hover {
     transform: none !important;
   }
 
@@ -215,7 +407,7 @@
 }
 
 .num-tabular {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: 'tnum', 'zero';
 }
 

@@ -44,7 +44,7 @@ export const EmptyStateGuide: React.FC<EmptyStateGuideProps> = ({
     return (
       <div
         dir={isRTL ? 'rtl' : 'ltr'}
-        className={`rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] p-6 text-center flex flex-col items-center space-y-4 ${className}`}
+        className={`rounded-2xl raseedi-surface-rest p-6 text-center flex flex-col items-center space-y-4 ${className}`}
       >
         {icon && (
           <div className="w-12 h-12 rounded-2xl bg-[var(--color-accent)]/12 text-[var(--color-accent)] flex items-center justify-center shrink-0">
@@ -93,7 +93,7 @@ export const EmptyStateGuide: React.FC<EmptyStateGuideProps> = ({
           <button
             type="button"
             onClick={onAction}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[var(--color-accent)] hover:opacity-90 text-[var(--color-on-accent)] font-semibold rounded-xl text-xs transition min-h-[44px]"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 raseedi-gold-cta raseedi-press bg-[var(--color-accent)] hover:opacity-95 text-[var(--color-on-accent)] font-semibold rounded-xl text-xs transition-opacity min-h-[44px]"
           >
             <Plus className="w-4 h-4" />
             <span>{actionLabel}</span>
@@ -108,7 +108,7 @@ export const EmptyStateGuide: React.FC<EmptyStateGuideProps> = ({
   return (
     <div
       dir={isRTL ? 'rtl' : 'ltr'}
-      className={`rounded-2xl bg-[var(--color-bg)] border border-[var(--color-line)] p-3.5 text-start space-y-2.5 ${className}`}
+      className={`rounded-2xl bg-[var(--color-bg)] border border-[var(--color-line)] shadow-[var(--highlight-inner-top)] p-3.5 text-start space-y-2.5 ${className}`}
     >
       <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-ink)]">
         <span className="w-6 h-6 rounded-lg bg-[var(--color-gold-soft)] text-[var(--color-gold-text)] flex items-center justify-center shrink-0">

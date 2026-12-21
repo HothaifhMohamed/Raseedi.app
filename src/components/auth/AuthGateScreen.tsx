@@ -300,7 +300,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
       data-public-section={publicSection}
     >
       {/* Top Public Navigation Header (Always Accessible Without Login) */}
-      <header className="sticky top-0 z-30 w-full border-b border-[var(--color-line)] bg-[var(--color-surface)]/95 backdrop-blur-xs">
+      <header className="sticky top-0 z-30 w-full border-b border-[var(--color-line)] bg-[var(--color-surface)]/95 backdrop-blur-xs shadow-[var(--shadow-rest)]">
         <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <a
             href="/"
@@ -308,10 +308,10 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
               e.preventDefault();
               navigatePublicSection('overview');
             }}
-            className="flex items-center gap-3 min-w-0"
+            className="flex items-center gap-3 min-w-0 rounded-xl"
           >
             <BrandLogo
-              className="w-10 h-10 rounded-xl object-cover shadow-xs shrink-0"
+              className="w-10 h-10 rounded-xl object-cover shadow-[var(--shadow-rest)] shrink-0"
               title={isRTL ? 'رَصِيدِي' : 'Raseedi'}
             />
             <div className="min-w-0">
@@ -326,7 +326,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
 
           <nav
             aria-label={isRTL ? 'روابط التنقل الرئيسية' : 'Primary public navigation'}
-            className="flex items-center gap-2 text-xs font-semibold"
+            className="flex items-center gap-1.5 sm:gap-2 text-xs font-semibold"
           >
             <a
               href="/about"
@@ -335,10 +335,10 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                 e.preventDefault();
                 navigatePublicSection('about');
               }}
-              className={`px-3 py-1.5 rounded-lg border transition-colors min-h-[36px] inline-flex items-center ${
+              className={`px-3 py-1.5 rounded-lg border min-h-[40px] inline-flex items-center whitespace-nowrap shrink-0 raseedi-press ${
                 publicSection === 'about' || publicSection === 'overview'
-                  ? 'bg-[var(--color-accent)]/10 border-[var(--color-accent)]/40 text-[var(--color-accent)]'
-                  : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                  ? 'bg-[var(--color-accent)]/12 border-[var(--color-accent)]/45 text-[var(--color-accent)]'
+                  : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--color-accent)]/40'
               }`}
             >
               {isRTL ? 'عن رصيدي' : 'About'}
@@ -350,10 +350,10 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                 e.preventDefault();
                 navigatePublicSection('guide');
               }}
-              className={`px-3 py-1.5 rounded-lg border transition-colors min-h-[36px] inline-flex items-center ${
+              className={`px-3 py-1.5 rounded-lg border min-h-[40px] inline-flex items-center whitespace-nowrap shrink-0 raseedi-press ${
                 publicSection === 'guide'
-                  ? 'bg-[var(--color-accent)]/10 border-[var(--color-accent)]/40 text-[var(--color-accent)]'
-                  : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                  ? 'bg-[var(--color-accent)]/12 border-[var(--color-accent)]/45 text-[var(--color-accent)]'
+                  : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--color-accent)]/40'
               }`}
             >
               {isRTL ? 'الدليل' : 'Guide'}
@@ -365,10 +365,10 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                 e.preventDefault();
                 navigatePublicSection('support');
               }}
-              className={`px-3 py-1.5 rounded-lg border transition-colors min-h-[36px] inline-flex items-center ${
+              className={`px-3 py-1.5 rounded-lg border min-h-[40px] inline-flex items-center whitespace-nowrap shrink-0 raseedi-press ${
                 publicSection === 'support'
-                  ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-[var(--color-accent)]'
-                  : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                  ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-[var(--color-accent)] raseedi-gold-cta'
+                  : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--color-accent)]/40'
               }`}
             >
               {isRTL ? 'الدعم' : 'Support'}
@@ -388,7 +388,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                   ? 'التبديل للوضع الليلي'
                   : 'Switch to Dark mode'
               }
-              className="p-2 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] min-h-[36px] min-w-[36px] flex items-center justify-center"
+              className="p-2 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--color-accent)]/40 min-h-[40px] min-w-[40px] flex items-center justify-center raseedi-press"
             >
               {isEffectiveDarkTheme ? (
                 <Sun className="w-4 h-4 text-[var(--color-gold)]" />
@@ -400,9 +400,9 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
             <button
               type="button"
               onClick={() => updateSettings({ language: isRTL ? 'en' : 'ar' })}
-              className="px-3 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-muted)] hover:text-[var(--color-ink)] flex items-center gap-1.5 min-h-[36px]"
+              className="px-3 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--color-accent)]/40 flex items-center gap-1.5 min-h-[40px] whitespace-nowrap raseedi-press"
             >
-              <Globe className="w-3.5 h-3.5" />
+              <Globe className="w-3.5 h-3.5 shrink-0" />
               <span>{settings.language === 'ar' ? 'English' : 'عربي'}</span>
             </button>
           </div>
@@ -627,7 +627,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
             {/* HERO SPLIT: Editorial Platform Intro + Sign-In / Guest Card */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               {/* Primary Auth Card (Start column on desktop, first on mobile) */}
-              <section className="lg:col-span-5 w-full rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] shadow-md p-5 sm:p-6 space-y-5">
+              <section className="lg:col-span-5 w-full rounded-2xl raseedi-surface-raised raseedi-enter p-5 sm:p-6 space-y-5">
                 <div className="space-y-2">
                   <div className="text-xs font-semibold text-[var(--color-accent)]">
                     {isRTL ? 'متاح للأفراد والشركات' : 'Personal & Business Ready'}
@@ -635,6 +635,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                   <h1 className="font-title text-3xl sm:text-4xl font-bold text-[var(--color-ink)] leading-[1.3]">
                     {isRTL ? 'مصاريفك وميزانيتك ومحافظك في مكان واحد' : 'Your Expenses, Budgets & Wallets in One Place'}
                   </h1>
+                  <div className="h-px w-10 bg-[var(--color-gold)]/70" aria-hidden="true" />
                   <p className="text-sm text-[var(--color-muted)] leading-relaxed">
                     {isRTL
                       ? 'رصيدي هو تطبيق لتتبع المصاريف وإدارة الميزانية، صُمم للأفراد والعائلات في مصر والعالم العربي الذين يريدون معرفة أين يذهب دخلهم كل شهر. سجّل دخلك ومصروفاتك، وزّع ميزانيتك على فئات واضحة، وتابع رصيدك ومحافظك وديونك وأهدافك في مكان واحد، مع إحصائيات وتقارير شهرية تساعدك على الالتزام بخطتك. يمكنك البدء مجانًا كضيف دون تسجيل، والترقية إلى رصيدي PRO بسعر 2.99 دولار شهريًا (99 جنيهًا مصريًا) للحصول على ميزات إضافية مثل المسح الذكي للإيصالات. سجّل دخولك بحساب جوجل لاستعادة محافظك واشتراكك من السحابة، أو ادخل كزائر لتجربة التطبيق فوراً.'
@@ -716,7 +717,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                     data-testid="auth-gate-google-btn"
                     disabled={isSigningIn}
                     onClick={() => void handleGoogleSignIn()}
-                    className="w-full py-3 px-4 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] font-bold text-sm hover:opacity-95 transition-opacity flex items-center justify-center gap-2 shadow-sm min-h-[48px] whitespace-nowrap disabled:opacity-60"
+                    className="w-full py-3 px-4 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] font-bold text-sm hover:opacity-95 flex items-center justify-center gap-2 min-h-[48px] whitespace-nowrap disabled:opacity-60 raseedi-gold-cta raseedi-press"
                   >
                     {isSigningIn ? (
                       <Loader2 className="w-4 h-4 animate-spin shrink-0" />
@@ -756,7 +757,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                     data-testid="auth-gate-guest-btn"
                     disabled={isSigningIn}
                     onClick={enterGuestMode}
-                    className="w-full py-3 px-4 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-[var(--color-ink)] font-semibold text-xs flex items-center justify-center gap-2 transition-colors min-h-[48px] whitespace-nowrap disabled:opacity-50"
+                    className="w-full py-3 px-4 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] hover:bg-[var(--color-surface)] text-[var(--color-ink)] font-semibold text-xs flex items-center justify-center gap-2 min-h-[48px] whitespace-nowrap disabled:opacity-50 raseedi-press"
                   >
                     <UserRound className="w-4 h-4 text-[var(--color-muted)] shrink-0" />
                     <span>
@@ -777,82 +778,85 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
               {/* Code-Built Product Preview (Pass 6 & 8) */}
               <section
                 aria-label={isRTL ? 'معاينة تفاعلية لتطبيق رصيدي' : 'Raseedi App Preview'}
-                className="lg:col-span-7 w-full rounded-2xl bg-[var(--color-hero-bg)] border border-[var(--color-gold)]/30 p-5 sm:p-6 space-y-4 shadow-md text-[#FFFDF8] relative overflow-hidden"
+                className="lg:col-span-7 w-full rounded-2xl bg-[var(--color-hero-bg)] border border-[var(--color-gold)]/35 p-5 sm:p-6 space-y-4 text-[#FFFDF8] raseedi-gold-sheen raseedi-hero-surface raseedi-stagger-1"
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-8 h-8 rounded-xl bg-[var(--color-gold)]/20 text-[var(--color-gold)] flex items-center justify-center font-bold">
+                <div className="relative flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-9 h-9 rounded-xl bg-[var(--color-gold)]/20 border border-[var(--color-gold)]/35 text-[var(--color-gold)] flex items-center justify-center font-title font-bold text-base shrink-0">
                       ر
                     </span>
-                    <div>
-                      <div className="text-sm font-bold">{isRTL ? 'رَصِيدِي — نظرة عامة' : 'Raseedi — Live Overview'}</div>
-                      <div className="text-xs opacity-80">{isRTL ? 'إدارة الميزانية والمحافظ والسيولة' : 'Budget, Wallets & Liquidity'}</div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold truncate">{isRTL ? 'رَصِيدِي — نظرة عامة' : 'Raseedi — Live Overview'}</div>
+                      <div className="text-xs text-white/80 truncate">{isRTL ? 'إدارة الميزانية والمحافظ والسيولة' : 'Budget, Wallets & Liquidity'}</div>
                     </div>
                   </div>
-                  <span className="text-xs px-2.5 py-1 rounded bg-[var(--color-gold)]/15 text-[var(--color-gold)] font-bold">
+                  <span className="text-xs px-2.5 py-1 rounded-md raseedi-gold-badge text-[#F5D680] font-bold shrink-0" dir="ltr">
                     PRO
                   </span>
                 </div>
 
                 {/* Hero Balance Card Preview */}
-                <div className="p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] space-y-2">
-                  <div className="flex items-center justify-between text-xs font-semibold text-[var(--color-muted)]">
+                <div className="relative p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] shadow-[var(--shadow-rest)] space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--color-muted)] flex-wrap">
                     <span>{isRTL ? 'إجمالي الرصيد والسيولة' : 'Total Balance & Liquidity'}</span>
                     <bdi dir="ltr" className="num-tabular font-bold text-[var(--color-accent)]">24,850 EGP</bdi>
                   </div>
-                  <div className="text-xl sm:text-2xl font-bold num-tabular">
+                  <div className="text-2xl sm:text-3xl font-bold num-tabular text-[var(--color-ink)] leading-tight">
                     <bdi dir="ltr">24,850.00 EGP</bdi>
                   </div>
-                  <div className="h-px w-8 bg-[var(--color-gold)]/60 mt-1" aria-hidden="true" />
-                  <div className="flex items-center gap-4 text-xs pt-1">
-                    <span className="text-[var(--color-income)] font-semibold num-tabular">+12,400</span>
-                    <span className="text-[var(--color-expense)] font-semibold num-tabular">-4,200</span>
+                  <div className="h-px w-8 bg-[var(--color-gold)]/70 mt-1" aria-hidden="true" />
+                  <div className="flex items-center gap-4 text-xs pt-1 flex-wrap">
+                    <bdi dir="ltr" className="text-[var(--color-income)] font-bold num-tabular">+12,400</bdi>
+                    <bdi dir="ltr" className="text-[var(--color-expense)] font-bold num-tabular">−4,200</bdi>
                   </div>
                 </div>
 
                 {/* WalletCard styled preview with gold chip & NFC */}
-                <div className="p-4 rounded-xl bg-gradient-to-br from-[#0F2625] to-[#0E5E58] text-white space-y-3 relative shadow-inner">
-                  <div className="flex items-center justify-between">
-                    <div className="w-9 h-7 rounded bg-[var(--color-gold)]/40 border border-[var(--color-gold)]/60 flex items-center justify-center">
-                      <div className="w-5 h-3.5 border border-[var(--color-gold)]/80 rounded-xs grid grid-cols-2 gap-0.5 p-0.5">
-                        <div className="bg-[var(--color-gold)]/40 rounded-2xs" />
-                        <div className="bg-[var(--color-gold)]/40 rounded-2xs" />
+                <div className="relative p-4 rounded-xl bg-gradient-to-br from-[#0F2625] to-[#0E5E58] border border-white/15 text-white space-y-3 shadow-[inset_0_1px_0_rgba(255,253,248,0.14),0_6px_16px_-8px_rgba(2,12,11,0.45)] overflow-hidden">
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 pattern-wallet-lines opacity-40" />
+                  <div className="relative flex items-center justify-between">
+                    <div className="w-9 h-7 rounded-md bg-[var(--color-gold)]/35 border border-[var(--color-gold)]/60 flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,248,220,0.3)]">
+                      <div className="w-5 h-3.5 border border-[var(--color-gold)]/85 rounded-xs grid grid-cols-2 gap-0.5 p-0.5">
+                        <div className="bg-[var(--color-gold)]/45 rounded-2xs" />
+                        <div className="bg-[var(--color-gold)]/45 rounded-2xs" />
                       </div>
                     </div>
-                    <svg className="w-5 h-5 text-[var(--color-gold)] opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <svg className="w-5 h-5 text-[var(--color-gold)] opacity-85" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                       <path d="M5 12.55a11 11 0 0 1 14.08 0" />
                       <path d="M8.5 16a6 6 0 0 1 7 0" />
                       <circle cx="12" cy="19" r="1" fill="currentColor" />
                     </svg>
                   </div>
-                  <div className="flex items-center justify-between pt-1">
-                    <div>
-                      <div className="text-xs opacity-75">{isRTL ? 'محفظة البنك الرئيسي' : 'Primary Bank Wallet'}</div>
-                      <div className="text-sm font-bold font-mono">•••• 8421</div>
+                  <div className="relative flex items-end justify-between gap-2 pt-1 flex-wrap">
+                    <div className="min-w-0">
+                      <div className="text-xs text-white/80">{isRTL ? 'محفظة البنك الرئيسي' : 'Primary Bank Wallet'}</div>
+                      <div className="text-sm font-bold font-mono num-tabular" dir="ltr">•••• 8421</div>
                     </div>
-                    <div className="text-end">
-                      <div className="text-xs opacity-75">{isRTL ? 'المتبقي' : 'Available'}</div>
-                      <div className="text-sm font-bold num-tabular" dir="ltr">18,500.00 EGP</div>
+                    <div className="text-end min-w-0">
+                      <div className="text-xs text-white/80">{isRTL ? 'المتبقي' : 'Available'}</div>
+                      <div className="text-sm sm:text-base font-bold num-tabular" dir="ltr">
+                        <bdi dir="ltr">18,500.00 EGP</bdi>
+                      </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Two transaction rows with plausible data */}
-                <div className="space-y-2 pt-1">
-                  <div className="p-2.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] flex items-center justify-between text-xs">
+                <div className="relative space-y-2 pt-1">
+                  <div className="p-3 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] flex items-center justify-between gap-2 text-xs shadow-[var(--shadow-rest)]">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-2 h-2 rounded-full bg-[var(--color-income)] shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-[var(--color-income)] shrink-0" aria-hidden="true" />
                       <span className="font-semibold truncate">{isRTL ? 'راتب شهر ديسمبر' : 'Monthly Salary'}</span>
                     </div>
-                    <span className="font-bold text-[var(--color-income)] num-tabular shrink-0" dir="ltr">+8,000.00 EGP</span>
+                    <bdi className="font-bold text-[var(--color-income)] num-tabular shrink-0" dir="ltr">+8,000.00 EGP</bdi>
                   </div>
 
-                  <div className="p-2.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] flex items-center justify-between text-xs">
+                  <div className="p-3 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] flex items-center justify-between gap-2 text-xs shadow-[var(--shadow-rest)]">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-2 h-2 rounded-full bg-[var(--color-expense)] shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-[var(--color-expense)] shrink-0" aria-hidden="true" />
                       <span className="font-semibold truncate">{isRTL ? 'بنزين وقود السيارة' : 'Car Fuel / Petrol'}</span>
                     </div>
-                    <span className="font-bold text-[var(--color-expense)] num-tabular shrink-0" dir="ltr">−200.00 EGP</span>
+                    <bdi className="font-bold text-[var(--color-expense)] num-tabular shrink-0" dir="ltr">−200.00 EGP</bdi>
                   </div>
                 </div>
               </section>
@@ -862,7 +866,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
             <section
               aria-labelledby="raseedi-summary-heading"
               data-testid="raseedi-summary-section"
-              className="w-full rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] p-5 sm:p-6 space-y-3"
+              className="w-full rounded-2xl raseedi-surface-rest raseedi-stagger-2 p-5 sm:p-6 space-y-3"
             >
               <h2
                 id="raseedi-summary-heading"
@@ -880,7 +884,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
             <section
               aria-labelledby="auth-about-heading"
               data-testid="auth-gate-overview-section"
-              className="w-full rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] p-5 sm:p-6 space-y-5"
+              className="w-full rounded-2xl raseedi-surface-rest raseedi-stagger-3 p-5 sm:p-6 space-y-5"
             >
                 <div className="space-y-2">
                   <h2

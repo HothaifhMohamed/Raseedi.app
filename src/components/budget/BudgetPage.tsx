@@ -164,7 +164,7 @@ export const BudgetPage: React.FC = () => {
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-y-auto px-4 py-3 pb-24 space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
       {/* Header */}
-      <div className="p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] flex items-center justify-between gap-3">
+      <div className="p-4 rounded-2xl raseedi-surface-rest flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <HairlineFigure
             figure="terrain"
@@ -188,7 +188,7 @@ export const BudgetPage: React.FC = () => {
 
         <button
           onClick={() => openCreateModal()}
-          className="flex items-center gap-1.5 px-3.5 py-2 bg-[var(--color-accent)] text-[var(--color-on-accent)] font-medium rounded-xl text-xs hover:opacity-95 transition-opacity min-h-[44px] shrink-0"
+          className="flex items-center gap-1.5 px-3.5 py-2 raseedi-gold-cta raseedi-press bg-[var(--color-accent)] text-[var(--color-on-accent)] font-semibold rounded-xl text-xs hover:opacity-95 transition-opacity min-h-[44px] shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>{t('addBudget')}</span>
@@ -220,7 +220,7 @@ export const BudgetPage: React.FC = () => {
 
       {/* Budgets List */}
       {budgetStatuses.length === 0 ? (
-        <div className="my-2 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl p-3 space-y-3">
+        <div className="my-2 raseedi-surface-rest rounded-2xl p-3 space-y-3">
           <HairlineEmptyState
             figure="plot"
             surface="surface"
@@ -229,7 +229,7 @@ export const BudgetPage: React.FC = () => {
             action={
               <button
                 onClick={() => openCreateModal()}
-                className="flex items-center gap-1.5 px-4 py-2 bg-[var(--color-accent)] text-[var(--color-on-accent)] font-medium rounded-xl text-xs hover:opacity-95 min-h-[44px]"
+                className="flex items-center gap-1.5 px-4 py-2 raseedi-gold-cta raseedi-press bg-[var(--color-accent)] text-[var(--color-on-accent)] font-semibold rounded-xl text-xs hover:opacity-95 min-h-[44px]"
               >
                 <Plus className="w-4 h-4" />
                 <span>{t('addBudget')}</span>
@@ -257,12 +257,12 @@ export const BudgetPage: React.FC = () => {
           {budgetStatuses.map((item) => (
             <div
               key={item.budget.id}
-              className={`p-4 rounded-xl border transition-colors ${
+              className={`p-4 rounded-2xl border transition-colors ${
                 item.isExceeded
-                  ? 'bg-[var(--color-expense)]/10 border-[var(--color-expense)]/40 raseedi-soft-enter'
+                  ? 'bg-[var(--color-expense)]/10 border-[var(--color-expense)]/40 shadow-[var(--shadow-rest)] raseedi-soft-enter'
                   : item.isWarning
-                  ? 'bg-[var(--color-warning)]/10 border-[var(--color-warning)]/40 raseedi-soft-enter'
-                  : 'bg-[var(--color-surface)] border border-[var(--color-line)]'
+                  ? 'bg-[var(--color-warning)]/10 border-[var(--color-warning)]/40 shadow-[var(--shadow-rest)] raseedi-soft-enter'
+                  : 'raseedi-surface-rest'
               }`}
             >
               {/* Top Row: Name + Badges + Edit/Delete */}
@@ -348,14 +348,14 @@ export const BudgetPage: React.FC = () => {
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => openCreateModal(item.budget)}
-                    className="p-1.5 text-[var(--color-muted)] hover:text-[var(--color-ink)] rounded-lg min-h-[36px] min-w-[36px] flex items-center justify-center"
+                    className="p-2 text-[var(--color-muted)] hover:text-[var(--color-ink)] rounded-xl min-h-[40px] min-w-[40px] flex items-center justify-center raseedi-press transition-colors"
                     title={t('edit')}
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={() => setConfirmDeleteId(item.budget.id)}
-                    className="p-1.5 text-[var(--color-muted)] hover:text-[var(--color-expense)] rounded-lg min-h-[36px] min-w-[36px] flex items-center justify-center"
+                    className="p-2 text-[var(--color-muted)] hover:text-[var(--color-expense)] rounded-xl min-h-[40px] min-w-[40px] flex items-center justify-center raseedi-press transition-colors"
                     title={t('delete')}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -417,7 +417,7 @@ export const BudgetPage: React.FC = () => {
       {/* Add / Edit Budget Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] p-5 text-[var(--color-ink)] shadow-xl">
+          <div className="w-full max-w-sm rounded-2xl raseedi-surface-overlay p-5 text-[var(--color-ink)] raseedi-modal-enter">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--color-line)] mb-4">
               <h3 className="font-title text-sm font-bold">
                 {editingBudget ? t('editBudget') : t('addBudget')}

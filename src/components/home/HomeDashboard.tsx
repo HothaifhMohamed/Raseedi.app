@@ -320,7 +320,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <section
           key="hero"
           data-testid="smart-dashboard-hero"
-          className="relative overflow-hidden rounded-3xl bg-[var(--color-hero-bg)] text-white p-5 sm:p-6 shadow-sm border border-white/10 transition-colors duration-200"
+          className="relative overflow-hidden rounded-3xl bg-[var(--color-hero-bg)] text-white p-5 sm:p-6 raseedi-gold-sheen raseedi-hero-surface raseedi-enter transition-colors duration-200"
         >
           <div className="relative space-y-5">
             {/* Hero Header Row */}
@@ -334,7 +334,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     : 'Total Available Balance'}
                 </span>
 
-                <div className="flex items-baseline gap-2 pt-0.5">
+                <div className="flex items-baseline gap-2 pt-0.5 flex-wrap">
                   {hideBalance ? (
                     <span className="text-3xl sm:text-4xl font-bold text-white num-tabular">
                       ••••••••
@@ -371,7 +371,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setHideBalance((prev) => !prev)}
-                className="min-h-[44px] min-w-[44px] rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-white flex items-center justify-center transition-colors duration-200 shrink-0"
+                className="min-h-[44px] min-w-[44px] rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-white flex items-center justify-center raseedi-press transition-colors duration-200 shrink-0"
                 aria-label={hideBalance ? t('showBalances') : t('hideBalances')}
                 title={hideBalance ? t('showBalances') : t('hideBalances')}
               >
@@ -485,7 +485,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 setEditingTransaction(null);
                 openTransactionWithPreset(undefined);
               }}
-              className="min-h-[48px] px-3 py-2 rounded-2xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold flex items-center justify-center gap-2 shadow-xs hover:opacity-95 active:scale-[0.98] transition-opacity"
+              className="min-h-[48px] px-3 py-2 rounded-2xl raseedi-gold-cta bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold flex items-center justify-center gap-2 hover:opacity-95 active:scale-[0.98] transition-opacity"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span className="truncate">{isRTL ? 'إضافة عملية' : 'Add Entry'}</span>
@@ -494,7 +494,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <button
             type="button"
             onClick={() => setActiveNav('wallets')}
-            className="min-h-[48px] px-3 py-2 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-accent)]/50 text-xs font-bold text-[var(--color-ink)] flex items-center justify-center gap-2 transition-colors"
+            className="min-h-[48px] px-3 py-2 rounded-2xl raseedi-surface-rest raseedi-press raseedi-lift hover:border-[var(--color-accent)]/50 text-xs font-bold text-[var(--color-ink)] flex items-center justify-center gap-2 transition-colors"
           >
             <WalletIcon className="w-4 h-4 text-[var(--color-accent)] shrink-0" />
             <span className="truncate">{isRTL ? 'المحافظ والأصول' : 'Wallets & Assets'}</span>
@@ -502,7 +502,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <button
             type="button"
             onClick={() => setActiveNav('budget')}
-            className="min-h-[48px] px-3 py-2 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-gold)]/60 text-xs font-bold text-[var(--color-ink)] flex items-center justify-center gap-2 transition-colors"
+            className="min-h-[48px] px-3 py-2 rounded-2xl raseedi-surface-rest raseedi-press raseedi-lift hover:border-[var(--color-gold)]/60 text-xs font-bold text-[var(--color-ink)] flex items-center justify-center gap-2 transition-colors"
           >
             <PieChart className="w-4 h-4 text-[var(--color-gold-text)] shrink-0" />
             <span className="truncate">{isRTL ? 'الميزانية والفواتير' : 'Budgets & Bills'}</span>
@@ -511,7 +511,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             type="button"
             data-testid="open-arrange-sections-btn"
             onClick={() => setIsArrangeOpen(true)}
-            className="min-h-[48px] px-3 py-2 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-accent)]/50 text-xs font-bold text-[var(--color-ink)] flex items-center justify-center gap-2 transition-colors"
+            className="min-h-[48px] px-3 py-2 rounded-2xl raseedi-surface-rest raseedi-press raseedi-lift hover:border-[var(--color-accent)]/50 text-xs font-bold text-[var(--color-ink)] flex items-center justify-center gap-2 transition-colors"
           >
             <LayoutGrid className="w-4 h-4 text-[var(--color-muted)] shrink-0" />
             <span className="truncate">{isRTL ? 'ترتيب الأقسام' : 'Arrange Home'}</span>
@@ -568,7 +568,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Net Cashflow Card (Shared — Prominent in Org & Personal) */}
           <div
             data-testid="net-cashflow-card"
-            className={`p-4 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] flex items-center justify-between gap-3 ${
+            className={`p-4 rounded-2xl raseedi-surface-rest raseedi-stagger-1 flex items-center justify-between gap-3 ${
               isOrgWorkspace ? '' : 'sm:col-span-7'
             }`}
           >
@@ -613,7 +613,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <button
               type="button"
               onClick={onOpenStatistics}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-xs font-bold text-[var(--color-accent)] shrink-0 transition-colors"
+              className="min-h-[44px] px-3.5 py-1.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-xs font-bold text-[var(--color-accent)] shrink-0 raseedi-press transition-colors"
             >
               {isRTL ? 'التفاصيل' : 'Details'}
             </button>
@@ -623,7 +623,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {!isOrgWorkspace && (
             <div
               data-testid="savings-rate-card"
-              className="sm:col-span-5 p-4 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] flex items-center justify-between gap-3"
+              className="sm:col-span-5 p-4 rounded-2xl raseedi-surface-rest raseedi-stagger-2 flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-muted)]">
@@ -687,10 +687,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <button
             type="button"
             onClick={() => setActiveNav('budget')}
-            className={`w-full p-4 rounded-2xl border text-start flex items-center justify-between gap-3 transition-colors duration-200 min-h-[72px] ${
+            className={`w-full p-4 rounded-2xl border text-start flex items-center justify-between gap-3 raseedi-press raseedi-lift transition-colors duration-200 min-h-[72px] ${
               safeToSpend.hasBudget && safeToSpend.isNegative
-                ? 'bg-[var(--color-expense)]/10 border-[var(--color-expense)]/30'
-                : 'bg-[var(--color-surface)] border-[var(--color-line)] hover:border-[var(--color-accent)]/45'
+                ? 'bg-[var(--color-expense)]/10 border-[var(--color-expense)]/30 shadow-[var(--shadow-rest)]'
+                : 'raseedi-surface-rest hover:border-[var(--color-accent)]/45'
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -742,7 +742,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               type="button"
               onClick={onOpenStatistics}
               data-testid="dashboard-open-stats-btn"
-              className="p-4 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-accent)]/50 flex flex-col justify-between gap-2 text-start transition-colors duration-200 min-h-[72px]"
+              className="p-4 rounded-2xl raseedi-surface-rest raseedi-press raseedi-lift hover:border-[var(--color-accent)]/50 flex flex-col justify-between gap-2 text-start transition-colors duration-200 min-h-[72px]"
             >
               <span className="w-8 h-8 rounded-full bg-[var(--color-accent)]/12 text-[var(--color-accent)] flex items-center justify-center">
                 <BarChart3 className="w-4 h-4" />
@@ -756,7 +756,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               type="button"
               onClick={onOpenTemplates}
               data-testid="dashboard-open-templates-btn"
-              className="p-4 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-gold)]/60 flex flex-col justify-between gap-2 text-start transition-colors duration-200 min-h-[72px]"
+              className="p-4 rounded-2xl raseedi-surface-rest raseedi-press raseedi-lift hover:border-[var(--color-gold)]/60 flex flex-col justify-between gap-2 text-start transition-colors duration-200 min-h-[72px]"
             >
               <span className="w-8 h-8 rounded-full bg-[var(--color-gold)]/18 text-[var(--color-gold-text)] flex items-center justify-center">
                 <Zap className="w-4 h-4" />
@@ -884,7 +884,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </button>
           </div>
 
-          <div className="bg-[var(--color-surface)] border border-[var(--color-line)] rounded-2xl overflow-hidden divide-y divide-[var(--color-line)] shadow-xs">
+          <div className="raseedi-surface-rest rounded-2xl overflow-hidden divide-y divide-[var(--color-line)]">
             {recentTransactions.length === 0 ? (
               <div className="p-3 sm:p-4 space-y-3">
                 <HairlineEmptyState
@@ -1026,7 +1026,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <button
               type="button"
               onClick={onOpenFullLedger}
-              className="w-full py-3 px-4 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-xs font-bold text-[var(--color-accent)] flex items-center justify-center gap-2 transition-colors duration-200 min-h-[48px]"
+              className="w-full py-3 px-4 rounded-2xl raseedi-surface-rest raseedi-press hover:border-[var(--color-accent)] text-xs font-bold text-[var(--color-accent)] flex items-center justify-center gap-2 transition-colors duration-200 min-h-[48px]"
             >
               <span>
                 {isRTL
