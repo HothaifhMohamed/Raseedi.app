@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/**/*.ts": {
+      "includeFiles": "{server.js,firebase-applet-config.json}"
+    }
+  },
   "rewrites": [
     {
       "source": "/((?!api/|ads\\.txt|version\\.json|manifest\\.json|about$|expense-tracker$|expense-management$|monthly-budget$|arabic-expense-app|privacy$|terms$|support$|guide$).*)",
