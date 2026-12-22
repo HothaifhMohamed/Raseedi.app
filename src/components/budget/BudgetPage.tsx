@@ -26,6 +26,11 @@ import { HairlineEmptyState, HairlineFigure } from '../common/HairlineVisuals';
 import { EmptyStateGuide } from '../common/EmptyStateGuide';
 import { shouldShowPersonalUpgradeUi } from '../../services/subscriptionHelpers';
 import { useAdSuppressingOverlay } from '../../hooks/useAdSuppressingOverlay';
+import {
+  HoldToTriggerButton,
+  SaveActionButton,
+  useSaveButtonState,
+} from '../common/MicroInteractions';
 
 export const BudgetPage: React.FC = () => {
   const {
@@ -47,6 +52,7 @@ export const BudgetPage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const saveState = useSaveButtonState();
 
   useModalBackHandler(isModalOpen, () => setIsModalOpen(false), 'budget-edit');
   useModalBackHandler(confirmDeleteId !== null, () => setConfirmDeleteId(null), 'budget-confirm-delete');
@@ -87,6 +93,7 @@ export const BudgetPage: React.FC = () => {
       setBudgetWalletId('');
       setRollover(false);
     }
+    saveState.reset();
     setIsModalOpen(true);
   };
 
@@ -100,6 +107,8 @@ export const BudgetPage: React.FC = () => {
       return;
     }
 
+    if (!saveState.begin()) return;
+
     const payload = {
       name: budgetName.trim(),
       amount: amountNum,
@@ -109,13 +118,16 @@ export const BudgetPage: React.FC = () => {
       rollover,
     };
 
-    if (editingBudget) {
-      updateBudget(editingBudget.id, payload);
-    } else {
-      addBudget(payload);
+    try {
+      if (editingBudget) {
+        updateBudget(editingBudget.id, payload);
+      } else {
+        addBudget(payload);
+      }
+      saveState.succeed(() => setIsModalOpen(false));
+    } catch {
+      saveState.fail();
     }
-
-    setIsModalOpen(false);
   };
 
   const includedTransactions = useMemo(
@@ -353,13 +365,15 @@ export const BudgetPage: React.FC = () => {
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                   </button>
-                  <button
-                    onClick={() => setConfirmDeleteId(item.budget.id)}
-                    className="p-2 text-[var(--color-muted)] hover:text-[var(--color-expense)] rounded-xl min-h-[40px] min-w-[40px] flex items-center justify-center raseedi-press transition-colors"
+                  <HoldToTriggerButton
+                    onTrigger={() => setConfirmDeleteId(item.budget.id)}
+                    ariaLabel={t('delete')}
+                    isRTL={isRTL}
                     title={t('delete')}
+                    className="p-2 text-[var(--color-muted)] hover:text-[var(--color-expense)] rounded-xl min-h-[44px] min-w-[44px] flex items-center justify-center raseedi-press transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  </HoldToTriggerButton>
                 </div>
               </div>
 
@@ -528,12 +542,15 @@ export const BudgetPage: React.FC = () => {
               </div>
 
               <div className="pt-2 flex items-center gap-2">
-                <button
+                <SaveActionButton
                   type="submit"
-                  className="flex-1 py-2.5 bg-[var(--color-accent)] text-[var(--color-on-accent)] font-medium rounded-xl text-xs hover:opacity-95 transition-opacity min-h-[44px]"
+                  phase={saveState.phase}
+                  pendingLabel={isRTL ? 'جاري الحفظ...' : 'Saving...'}
+                  successLabel={isRTL ? 'تم الحفظ' : 'Saved'}
+                  className="flex-1 py-2.5 raseedi-gold-cta bg-[var(--color-accent)] text-[var(--color-on-accent)] font-medium rounded-xl text-xs hover:opacity-95 transition-opacity min-h-[44px] inline-flex items-center justify-center"
                 >
                   {t('save')}
-                </button>
+                </SaveActionButton>
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}

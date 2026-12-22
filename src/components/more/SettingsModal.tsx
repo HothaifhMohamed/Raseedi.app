@@ -38,6 +38,11 @@ import {
 import { ConfirmationModal } from '../common/ConfirmationModal';
 import { PinSlotsInput, usePrefersReducedMotion } from '../common/SensitiveFeedback';
 import { getPinSuccessDisplayMs, PinVisualStatus } from '../../services/sensitiveUiHelpers';
+import {
+  HoldToTriggerButton,
+  SaveActionButton,
+  useSaveButtonState,
+} from '../common/MicroInteractions';
 import { hashPin } from '../../services/security';
 import { auth, resolveFirebaseUserEmail } from '../../services/firebase';
 import { canUserAccessAdminPanelUi } from '../../services/adminAuth';
@@ -187,7 +192,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   } | null>(null);
   const [usernameDraft, setUsernameDraft] = useState(user?.username || '');
   const [isCheckingUsername, setIsCheckingUsername] = useState(false);
-  const [isSavingUsername, setIsSavingUsername] = useState(false);
+  const usernameSaveState = useSaveButtonState();
+  const isSavingUsername = usernameSaveState.isBusy;
   const [copiedUsername, setCopiedUsername] = useState(false);
   const [usernameFeedback, setUsernameFeedback] = useState<{
     text: string;
@@ -369,7 +375,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       });
       return;
     }
-    setIsSavingUsername(true);
+    if (!usernameSaveState.begin()) return;
     setUsernameFeedback(null);
     try {
       const res = await updateUsername(normalized);
@@ -381,6 +387,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             : `Username ${formatUsernameHandle(res.username)} saved successfully!`,
           type: 'ok',
         });
+        usernameSaveState.succeed();
       } else {
         setUsernameFeedback({
           text:
@@ -388,9 +395,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             (isRTL ? 'تعذر حفظ اسم المستخدم.' : 'Failed to save username.'),
           type: 'error',
         });
+        usernameSaveState.fail(res.error);
       }
-    } finally {
-      setIsSavingUsername(false);
+    } catch (err) {
+      usernameSaveState.fail(err instanceof Error ? err.message : undefined);
     }
   };
 
@@ -482,24 +490,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     'Check'
                   )}
                 </button>
-                <button
+                <SaveActionButton
                   type="submit"
-                  data-testid="settings-username-save-btn"
+                  testId="settings-username-save-btn"
+                  phase={usernameSaveState.phase}
+                  pendingLabel={isRTL ? 'جاري الحفظ...' : 'Saving...'}
+                  successLabel={isRTL ? 'تم الحفظ' : 'Saved'}
                   disabled={
-                    isSavingUsername ||
                     !usernameDraft.trim() ||
                     normalizeUsername(usernameDraft) === user.username
                   }
-                  className="px-3 py-2 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[11px] font-bold min-h-[38px] shrink-0 disabled:opacity-45"
+                  className="px-3 py-2 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[11px] font-bold min-h-[44px] shrink-0 disabled:opacity-45 inline-flex items-center justify-center"
                 >
-                  {isSavingUsername ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : isRTL ? (
-                    'حفظ'
-                  ) : (
-                    'Save'
-                  )}
-                </button>
+                  {isRTL ? 'حفظ' : 'Save'}
+                </SaveActionButton>
               </div>
 
               {usernameFeedback && (
@@ -1475,19 +1479,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setConfirmDeleteAll(true)}
+            <HoldToTriggerButton
+              ariaLabel={t('deleteAllData')}
+              isRTL={isRTL}
+              onTrigger={() => setConfirmDeleteAll(true)}
+              fillClassName="bg-white/25"
               className="w-full py-2.5 px-3 bg-[var(--color-expense)] text-white hover:opacity-90 font-semibold rounded-lg text-xs flex items-center justify-center gap-2 transition-opacity min-h-[44px]"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="w-4 h-4 shrink-0" />
               <span>{t('deleteAllData')}</span>
-            </button>
+            </HoldToTriggerButton>
 
-            <button
-              type="button"
+            <HoldToTriggerButton
               disabled={isDeletingAccount}
-              onClick={() => {
+              ariaLabel={
+                user?.isLoggedIn
+                  ? isRTL
+                    ? 'حذف حسابي وبياناتي السحابية'
+                    : 'Delete my account and cloud data'
+                  : isRTL
+                  ? 'مسح بيانات هذا الجهاز فقط'
+                  : 'Wipe this device data only'
+              }
+              isRTL={isRTL}
+              onTrigger={() => {
                 setDeleteAccountError(null);
                 setDeleteAccountStatus(null);
                 setNeedsRecentReauth(false);
@@ -1496,9 +1511,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               className="w-full py-2.5 px-3 bg-[var(--color-surface)] border border-[var(--color-expense)]/40 text-[var(--color-expense)] hover:bg-[var(--color-expense)]/10 font-semibold rounded-lg text-xs flex items-center justify-center gap-2 transition-colors min-h-[44px] disabled:opacity-50"
             >
               {isDeletingAccount ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
               ) : (
-                <UserX className="w-4 h-4" />
+                <UserX className="w-4 h-4 shrink-0" />
               )}
               <span>
                 {isDeletingAccount
@@ -1513,7 +1528,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   ? 'مسح بيانات هذا الجهاز فقط'
                   : 'Wipe this device data only'}
               </span>
-            </button>
+            </HoldToTriggerButton>
 
             {deleteAccountError && (
               <div

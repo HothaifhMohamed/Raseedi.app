@@ -9,6 +9,7 @@ import { Wallet } from '../../types';
 import { formatCurrencyAmount } from '../../services/calculations';
 import { normalizeArabicPersianNumerals } from '../../services/numbers';
 import { calculateBalanceAdjustment } from '../../services/wealthAnalytics';
+import { SaveActionButton, useSaveButtonState } from '../common/MicroInteractions';
 
 interface AdjustBalanceModalProps {
   wallet: Wallet | null;
@@ -37,16 +38,16 @@ export const AdjustBalanceModal: React.FC<AdjustBalanceModalProps> = ({
   const [targetInput, setTargetInput] = useState('');
   const [mode, setMode] = useState<'transaction' | 'opening_balance'>('transaction');
   const [note, setNote] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
+  const saveState = useSaveButtonState();
 
   useEffect(() => {
     if (wallet) {
       setTargetInput(String(wallet.balance));
       setMode('transaction');
       setNote('');
-      setIsSaving(false);
+      saveState.reset();
     }
-  }, [wallet]);
+  }, [wallet, saveState.reset]);
 
   const parsedTarget = useMemo(() => {
     const cleaned = normalizeArabicPersianNumerals(targetInput).replace(/,/g, '').trim();
@@ -71,8 +72,8 @@ export const AdjustBalanceModal: React.FC<AdjustBalanceModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (parsedTarget === null || !plan || plan.transactionType === null || isSaving) return;
-    setIsSaving(true);
+    if (parsedTarget === null || !plan || plan.transactionType === null) return;
+    if (!saveState.begin()) return;
     try {
       await onConfirmAdjustment({
         wallet,
@@ -80,9 +81,9 @@ export const AdjustBalanceModal: React.FC<AdjustBalanceModalProps> = ({
         mode,
         note: note.trim(),
       });
-      onClose();
-    } finally {
-      setIsSaving(false);
+      saveState.succeed(onClose);
+    } catch {
+      saveState.fail();
     }
   };
 
@@ -228,23 +229,20 @@ export const AdjustBalanceModal: React.FC<AdjustBalanceModalProps> = ({
             </div>
           )}
 
-          <button
+          <SaveActionButton
             type="submit"
-            data-testid="adjust-balance-confirm-btn"
-            disabled={!plan || plan.transactionType === null || isSaving}
-            className="w-full min-h-[48px] rounded-2xl bg-[var(--color-accent)] hover:bg-[var(--color-accent-strong)] disabled:opacity-45 disabled:cursor-not-allowed text-[var(--color-on-accent)] text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
+            testId="adjust-balance-confirm-btn"
+            phase={saveState.phase}
+            disabled={!plan || plan.transactionType === null}
+            pendingLabel={isRTL ? 'جاري الحفظ...' : 'Saving...'}
+            successLabel={isRTL ? 'تم الحفظ' : 'Saved'}
+            className="w-full min-h-[48px] rounded-2xl bg-[var(--color-accent)] hover:bg-[var(--color-accent-strong)] disabled:opacity-45 disabled:cursor-not-allowed text-[var(--color-on-accent)] text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors raseedi-gold-cta"
           >
             <Check className="w-4 h-4" />
             <span>
-              {isSaving
-                ? isRTL
-                  ? 'جاري الحفظ...'
-                  : 'Saving...'
-                : isRTL
-                ? 'تأكيد تعديل الرصيد'
-                : 'Confirm Balance Adjustment'}
+              {isRTL ? 'تأكيد تعديل الرصيد' : 'Confirm Balance Adjustment'}
             </span>
-          </button>
+          </SaveActionButton>
         </form>
       </div>
     </div>

@@ -55,6 +55,7 @@ import { prepareReceiptImageDataUrl, ReceiptScanError, scanReceiptWithAI } from 
 import { matchMerchantRule, sanitizeMerchantRules } from '../services/merchantRules';
 import { CreditsContextualPrompt } from './rewards/CreditsContextualPrompt';
 import { SensitiveStatusBanner, usePrefersReducedMotion } from './common/SensitiveFeedback';
+import { SaveActionButton, useSaveButtonState } from './common/MicroInteractions';
 
 import { TransactionDraftPreset } from '../services/walletQuickActions';
 
@@ -215,6 +216,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const receiptInputRef = useRef<HTMLInputElement>(null);
+  const saveState = useSaveButtonState();
 
   // Filter categories by type
   const filteredCategories = useMemo(() => {
@@ -411,6 +413,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     manualWalletOverrideRef.current = false;
     manualCostCenterOverrideRef.current = false;
     setMatchedRuleKeyword(null);
+    saveState.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, editTransaction, presetDraft]);
 
@@ -922,6 +925,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       return;
     }
 
+    if (!saveState.begin()) return;
+
     const finalAmount = vatPreview ? vatPreview.grossAmount : evaluated.result;
     const orgId = isOrgWorkspace ? activeOrganization?.id : undefined;
     const newDataUrls = orgId ? attachments.filter((src) => src.startsWith('data:')) : [];
@@ -1041,13 +1046,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
         }
       }
     } catch (err) {
-      setErrorMsg(
+      const msg =
         err instanceof Error
           ? err.message
           : isRTL
           ? 'تعذر حفظ المعاملة.'
-          : 'Failed to save transaction.'
-      );
+          : 'Failed to save transaction.';
+      saveState.fail(msg);
+      setErrorMsg(msg);
       return;
     }
 
@@ -1084,7 +1090,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       });
     }
 
-    onClose();
+    saveState.succeed(onClose);
   };
 
   if (!isOpen) return null;
@@ -2401,11 +2407,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 <span>{errorMsg}</span>
               </div>
             )}
-            <button
+            <SaveActionButton
               type="submit"
-              data-testid="tx-submit-btn"
+              testId="tx-submit-btn"
+              phase={saveState.phase}
+              pendingLabel={isRTL ? 'جاري الحفظ...' : 'Saving...'}
+              successLabel={editTransaction ? (isRTL ? 'تم التحديث' : 'Updated') : (isRTL ? 'تمت الإضافة' : 'Added')}
               disabled={isLockedDate || (isOrgWorkspace && (isOrgReadOnly || !canOrgWrite))}
-              className="w-full py-3 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] font-medium text-sm hover:opacity-95 transition-opacity shadow-sm min-h-[44px] disabled:opacity-50"
+              className="w-full py-3 rounded-xl raseedi-gold-cta bg-[var(--color-accent)] text-[var(--color-on-accent)] font-medium text-sm hover:opacity-95 transition-opacity shadow-sm min-h-[44px] disabled:opacity-50 inline-flex items-center justify-center"
             >
               {isOrgWorkspace && isOrgReadOnly
                 ? isRTL
@@ -2422,7 +2431,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 : isRTL
                 ? 'إضافة المعاملة'
                 : 'Add Transaction'}
-            </button>
+            </SaveActionButton>
           </div>
         </form>
       </div>

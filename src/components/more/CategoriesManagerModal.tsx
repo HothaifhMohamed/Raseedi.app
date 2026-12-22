@@ -15,6 +15,7 @@ import { useApp } from '../../context/AppContext';
 import { Category } from '../../types';
 import { IconRenderer } from '../common/IconRenderer';
 import { ConfirmationModal } from '../common/ConfirmationModal';
+import { HoldToTriggerButton } from '../common/MicroInteractions';
 
 const CATEGORY_COLORS = [
   '#B5523B', // Terracotta
@@ -224,8 +225,11 @@ export const CategoriesManagerModal: React.FC<CategoriesManagerModalProps> = ({ 
                 </button>
 
                 {/* Delete */}
-                <button
-                  onClick={() => {
+                <HoldToTriggerButton
+                  ariaLabel={isRTL ? 'حذف التصنيف' : 'Delete category'}
+                  isRTL={isRTL}
+                  title={isRTL ? 'حذف التصنيف' : 'Delete category'}
+                  onTrigger={() => {
                     const deps = getCategoryDependencies(c.id);
                     if (deps.totalCount > 0) {
                       const firstOther = categories.find((other) => other.id !== c.id);
@@ -235,10 +239,10 @@ export const CategoriesManagerModal: React.FC<CategoriesManagerModalProps> = ({ 
                       setConfirmDeleteId(c.id);
                     }
                   }}
-                  className="p-1.5 text-[var(--color-muted)] hover:text-[var(--color-expense)] min-h-[32px] min-w-[32px] flex items-center justify-center"
+                  className="p-2 text-[var(--color-muted)] hover:text-[var(--color-expense)] rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                </HoldToTriggerButton>
               </div>
             </div>
           ))}

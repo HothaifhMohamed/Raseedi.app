@@ -43,6 +43,11 @@ import { ConfirmationModal } from '../common/ConfirmationModal';
 import { PinLockModal } from '../common/PinLockModal';
 import { PinSlotsInput, usePrefersReducedMotion } from '../common/SensitiveFeedback';
 import { getPinSuccessDisplayMs, PinVisualStatus } from '../../services/sensitiveUiHelpers';
+import {
+  HoldToTriggerButton,
+  SaveActionButton,
+  useSaveButtonState,
+} from '../common/MicroInteractions';
 import { hashPin } from '../../services/security';
 import { MoneyText } from '../common/MoneyText';
 import { useModalBackHandler } from '../../hooks/useModalBackHandler';
@@ -117,6 +122,7 @@ export const WalletsPage: React.FC = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingWallet, setEditingWallet] = useState<Wallet | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const walletSaveState = useSaveButtonState();
   const [dependencyWalletId, setDependencyWalletId] = useState<string | null>(null);
   const [migrationTargetWalletId, setMigrationTargetWalletId] = useState<string>('');
 
@@ -430,6 +436,7 @@ export const WalletsPage: React.FC = () => {
     setAssetSubtype('cash');
     setCustodianMemberUid('');
     setExcludeFromTotal(false);
+    walletSaveState.reset();
     setIsEditModalOpen(true);
   };
 
@@ -449,58 +456,63 @@ export const WalletsPage: React.FC = () => {
     setAssetSubtype(w.assetSubtype || (resolvedClass === 'asset' ? 'savings' : 'cash'));
     setCustodianMemberUid(w.custodianMemberUid || '');
     setExcludeFromTotal(Boolean(w.excludeFromTotal));
+    walletSaveState.reset();
     setIsEditModalOpen(true);
   };
 
   const handleSaveWallet = (e: React.FormEvent) => {
     e.preventDefault();
     if (!walletName.trim()) return;
+    if (!walletSaveState.begin()) return;
 
     const parsed = parseLocalizedNumber(initialBalance);
     const initBal = Number.isNaN(parsed) ? 0 : parsed;
 
-    if (editingWallet) {
-      updateWallet(editingWallet.id, {
-        name: walletName.trim(),
-        currency: walletCurrency,
-        initialBalance: initBal,
-        color: walletColor,
-        icon: walletIcon,
-        assetClass,
-        assetSubtype,
-        excludeFromTotal,
-        ...(isOrgWorkspace
-          ? {
-              walletType,
-              custodianMemberUid:
-                walletType === 'petty_cash' && custodianMemberUid ? custodianMemberUid : undefined,
-            }
-          : {}),
-      });
-    } else {
-      addWallet({
-        name: walletName.trim(),
-        currency: walletCurrency,
-        initialBalance: initBal,
-        balance: initBal,
-        color: walletColor,
-        icon: walletIcon,
-        assetClass,
-        assetSubtype,
-        isArchived: false,
-        excludeFromTotal,
-        order: wallets.length + 1,
-        ...(isOrgWorkspace
-          ? {
-              walletType,
-              custodianMemberUid:
-                walletType === 'petty_cash' && custodianMemberUid ? custodianMemberUid : undefined,
-            }
-          : {}),
-      });
+    try {
+      if (editingWallet) {
+        updateWallet(editingWallet.id, {
+          name: walletName.trim(),
+          currency: walletCurrency,
+          initialBalance: initBal,
+          color: walletColor,
+          icon: walletIcon,
+          assetClass,
+          assetSubtype,
+          excludeFromTotal,
+          ...(isOrgWorkspace
+            ? {
+                walletType,
+                custodianMemberUid:
+                  walletType === 'petty_cash' && custodianMemberUid ? custodianMemberUid : undefined,
+              }
+            : {}),
+        });
+      } else {
+        addWallet({
+          name: walletName.trim(),
+          currency: walletCurrency,
+          initialBalance: initBal,
+          balance: initBal,
+          color: walletColor,
+          icon: walletIcon,
+          assetClass,
+          assetSubtype,
+          isArchived: false,
+          excludeFromTotal,
+          order: wallets.length + 1,
+          ...(isOrgWorkspace
+            ? {
+                walletType,
+                custodianMemberUid:
+                  walletType === 'petty_cash' && custodianMemberUid ? custodianMemberUid : undefined,
+              }
+            : {}),
+        });
+      }
+      walletSaveState.succeed(() => setIsEditModalOpen(false));
+    } catch {
+      walletSaveState.fail();
     }
-
-    setIsEditModalOpen(false);
   };
 
   const handleConfirmBalanceAdjustment = async (params: {
@@ -1094,23 +1106,26 @@ export const WalletsPage: React.FC = () => {
               </div>
 
               <div className="pt-2 flex items-center gap-2">
-                <button
+                <SaveActionButton
                   type="submit"
-                  className="flex-1 py-2.5 bg-[var(--color-accent)] text-[var(--color-on-accent)] font-medium rounded-xl text-xs hover:opacity-95 transition-opacity min-h-[44px]"
+                  phase={walletSaveState.phase}
+                  pendingLabel={isRTL ? 'جاري الحفظ...' : 'Saving...'}
+                  successLabel={isRTL ? 'تم الحفظ' : 'Saved'}
+                  className="flex-1 py-2.5 raseedi-gold-cta bg-[var(--color-accent)] text-[var(--color-on-accent)] font-medium rounded-xl text-xs hover:opacity-95 transition-opacity min-h-[44px] inline-flex items-center justify-center"
                 >
                   {editingWallet ? t('submitSaveTransaction') : t('save')}
-                </button>
+                </SaveActionButton>
 
                 {editingWallet && (
-                  <button
-                    type="button"
-                    onClick={() => handleRequestDeleteWallet(editingWallet)}
-                    className="p-2.5 bg-[var(--color-expense)]/10 text-[var(--color-expense)] border border-[var(--color-expense)]/20 rounded-xl min-h-[44px] min-w-[44px] flex items-center justify-center"
+                  <HoldToTriggerButton
+                    onTrigger={() => handleRequestDeleteWallet(editingWallet)}
+                    ariaLabel={t('deleteWallet')}
+                    isRTL={isRTL}
                     title={t('deleteWallet')}
-                    aria-label={t('deleteWallet')}
+                    className="p-2.5 bg-[var(--color-expense)]/10 text-[var(--color-expense)] border border-[var(--color-expense)]/20 rounded-xl min-h-[44px] min-w-[44px] flex items-center justify-center"
                   >
                     <Trash2 className="w-4 h-4" />
-                  </button>
+                  </HoldToTriggerButton>
                 )}
               </div>
             </form>

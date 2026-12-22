@@ -43,6 +43,7 @@ import {
   indexById,
 } from '../../services/lookupCache';
 import { TransactionsListSkeleton } from '../common/SkeletonLoaders';
+import { HoldToTriggerButton } from '../common/MicroInteractions';
 import { useAdSuppressingOverlay } from '../../hooks/useAdSuppressingOverlay';
 
 export const TransactionsTab: React.FC = () => {
@@ -512,14 +513,16 @@ export const TransactionsTab: React.FC = () => {
               <FolderInput className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">{t('moveToWallet')}</span>
             </button>
-            <button
-              onClick={() => setConfirmDeleteSelected(true)}
-              className="px-3 py-2 rounded-lg bg-[var(--color-expense)]/10 text-[var(--color-expense)] border border-[var(--color-expense)]/20 flex items-center gap-1 hover:bg-[var(--color-expense)]/20 min-h-[36px]"
+            <HoldToTriggerButton
+              ariaLabel={t('delete')}
+              isRTL={isRTL}
               title={t('delete')}
+              onTrigger={() => setConfirmDeleteSelected(true)}
+              className="px-3 py-2 rounded-lg bg-[var(--color-expense)]/10 text-[var(--color-expense)] border border-[var(--color-expense)]/20 flex items-center gap-1 hover:bg-[var(--color-expense)]/20 min-h-[44px]"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">{t('delete')}</span>
-            </button>
+            </HoldToTriggerButton>
             <button
               onClick={clearSelectedTransactions}
               className="p-1.5 text-[var(--color-muted)] hover:text-[var(--color-ink)] min-h-[36px] min-w-[36px] flex items-center justify-center"

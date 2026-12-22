@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { Wallet } from '../../types';
+import { HoldToTriggerButton } from '../common/MicroInteractions';
 import { IconRenderer } from '../common/IconRenderer';
 import { MoneyText } from '../common/MoneyText';
 import { canTransferFromWallet } from '../../services/walletQuickActions';
@@ -429,15 +430,16 @@ export const WalletQuickActionsSheet: React.FC<WalletQuickActionsSheetProps> = (
               )}
             </button>
 
-            <button
-              type="button"
-              data-testid="quick-action-delete"
-              onClick={() => onDelete(wallet)}
+            <HoldToTriggerButton
+              testId="quick-action-delete"
+              ariaLabel={isRTL ? 'حذف المحفظة' : 'Delete Wallet'}
+              isRTL={isRTL}
+              onTrigger={() => onDelete(wallet)}
               className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl bg-[var(--color-expense)]/10 hover:bg-[var(--color-expense)]/16 border border-[var(--color-expense)]/25 text-xs font-semibold text-[var(--color-expense)] transition-colors duration-200 min-h-[46px]"
             >
               <Trash2 className="w-4 h-4 shrink-0" />
               <span className="truncate">{isRTL ? 'حذف المحفظة' : 'Delete Wallet'}</span>
-            </button>
+            </HoldToTriggerButton>
           </div>
         </div>
       </div>

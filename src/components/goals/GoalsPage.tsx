@@ -19,6 +19,11 @@ import { MoneyText } from '../common/MoneyText';
 import { getCurrencyDecimals, roundCurrency } from '../../services/currency';
 import { normalizeArabicPersianNumerals, parseLocalizedNumber } from '../../services/numbers';
 import { EmptyStateGuide } from '../common/EmptyStateGuide';
+import {
+  HoldToTriggerButton,
+  SaveActionButton,
+  useSaveButtonState,
+} from '../common/MicroInteractions';
 
 const GOAL_ICONS = ['Target', 'Trophy', 'Car', 'Home', 'Plane', 'ShieldCheck', 'Smartphone', 'GraduationCap', 'Heart'];
 const GOAL_COLORS = [
@@ -47,6 +52,8 @@ export const GoalsPage: React.FC = () => {
   const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
   const [contributeGoal, setContributeGoal] = useState<{ goal: SavingsGoal; isWithdrawal: boolean } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const goalSaveState = useSaveButtonState();
+  const contributionSaveState = useSaveButtonState();
 
   // Form State
   const [goalName, setGoalName] = useState('');
@@ -84,6 +91,7 @@ export const GoalsPage: React.FC = () => {
       setGoalColor(GOAL_COLORS[0]);
       setLinkedWalletId(wallets[0]?.id || '');
     }
+    goalSaveState.reset();
     setIsAddModalOpen(true);
   };
 
@@ -93,6 +101,7 @@ export const GoalsPage: React.FC = () => {
     const parsedCurr = parseLocalizedNumber(currentAmount);
     const curr = Number.isNaN(parsedCurr) ? 0 : parsedCurr;
     if (!goalName.trim() || isNaN(target) || target <= 0) return;
+    if (!goalSaveState.begin()) return;
 
     const payload = {
       name: goalName.trim(),
@@ -105,13 +114,16 @@ export const GoalsPage: React.FC = () => {
       walletId: linkedWalletId || undefined,
     };
 
-    if (editingGoal) {
-      updateGoal(editingGoal.id, payload);
-    } else {
-      addGoal(payload);
+    try {
+      if (editingGoal) {
+        updateGoal(editingGoal.id, payload);
+      } else {
+        addGoal(payload);
+      }
+      goalSaveState.succeed(() => setIsAddModalOpen(false));
+    } catch {
+      goalSaveState.fail();
     }
-
-    setIsAddModalOpen(false);
   };
 
   const handleContributionSubmit = (e: React.FormEvent) => {
@@ -119,16 +131,22 @@ export const GoalsPage: React.FC = () => {
     if (!contributeGoal) return;
     const amountNum = parseLocalizedNumber(actionAmount);
     if (isNaN(amountNum) || amountNum <= 0) return;
+    if (!contributionSaveState.begin()) return;
 
-    contributeToGoal(
-      contributeGoal.goal.id,
-      amountNum,
-      selectedWalletId || undefined,
-      contributeGoal.isWithdrawal
-    );
-
-    setContributeGoal(null);
-    setActionAmount('');
+    try {
+      contributeToGoal(
+        contributeGoal.goal.id,
+        amountNum,
+        selectedWalletId || undefined,
+        contributeGoal.isWithdrawal
+      );
+      contributionSaveState.succeed(() => {
+        setContributeGoal(null);
+        setActionAmount('');
+      });
+    } catch {
+      contributionSaveState.fail();
+    }
   };
 
   return (
@@ -235,13 +253,15 @@ export const GoalsPage: React.FC = () => {
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
-                    <button
-                      onClick={() => setConfirmDeleteId(g.id)}
-                      aria-label={t('delete')}
-                      className="p-2 text-[var(--color-muted)] hover:text-[var(--color-expense)] min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl raseedi-press transition-colors"
+                    <HoldToTriggerButton
+                      onTrigger={() => setConfirmDeleteId(g.id)}
+                      ariaLabel={t('delete')}
+                      isRTL={isRTL}
+                      title={t('delete')}
+                      className="p-2 text-[var(--color-muted)] hover:text-[var(--color-expense)] min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl raseedi-press transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    </HoldToTriggerButton>
                   </div>
                 </div>
 
@@ -291,7 +311,10 @@ export const GoalsPage: React.FC = () => {
                 {/* Action Buttons: Deposit or Withdraw */}
                 <div className="flex items-center gap-2 pt-2 border-t border-[var(--color-line)]">
                   <button
-                    onClick={() => setContributeGoal({ goal: g, isWithdrawal: false })}
+                    onClick={() => {
+                      contributionSaveState.reset();
+                      setContributeGoal({ goal: g, isWithdrawal: false });
+                    }}
                     className="flex-1 py-2 raseedi-press bg-[var(--color-accent)] hover:opacity-95 text-[var(--color-on-accent)] font-semibold rounded-xl text-xs transition-opacity flex items-center justify-center gap-1.5 min-h-[44px]"
                   >
                     <ArrowDownLeft className="w-4 h-4" />
@@ -299,7 +322,10 @@ export const GoalsPage: React.FC = () => {
                   </button>
 
                   <button
-                    onClick={() => setContributeGoal({ goal: g, isWithdrawal: true })}
+                    onClick={() => {
+                      contributionSaveState.reset();
+                      setContributeGoal({ goal: g, isWithdrawal: true });
+                    }}
                     className="flex-1 py-2 raseedi-press bg-[var(--color-bg)] hover:bg-[var(--color-surface-subtle)] border border-[var(--color-line)] text-[var(--color-ink)] font-semibold rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5 min-h-[44px]"
                   >
                     <ArrowUpRight className="w-4 h-4 text-[var(--color-expense)]" />
@@ -438,12 +464,15 @@ export const GoalsPage: React.FC = () => {
                 </div>
               </div>
 
-              <button
+              <SaveActionButton
                 type="submit"
-                className="w-full py-2.5 bg-[var(--color-accent)] hover:opacity-90 text-[var(--color-on-accent)] font-semibold rounded-lg text-xs transition min-h-[44px]"
+                phase={goalSaveState.phase}
+                pendingLabel={isRTL ? 'جاري الحفظ...' : 'Saving...'}
+                successLabel={isRTL ? 'تم الحفظ' : 'Saved'}
+                className="w-full py-2.5 raseedi-gold-cta bg-[var(--color-accent)] hover:opacity-90 text-[var(--color-on-accent)] font-semibold rounded-lg text-xs transition min-h-[44px] inline-flex items-center justify-center"
               >
                 {editingGoal ? t('submitSaveTransaction') : t('save')}
-              </button>
+              </SaveActionButton>
             </form>
           </div>
         </div>
@@ -504,18 +533,21 @@ export const GoalsPage: React.FC = () => {
                 </select>
               </div>
 
-              <button
+              <SaveActionButton
                 type="submit"
-                className={`w-full py-2.5 font-semibold rounded-lg text-xs transition min-h-[44px] ${
+                phase={contributionSaveState.phase}
+                pendingLabel={isRTL ? 'جاري التنفيذ...' : 'Processing...'}
+                successLabel={isRTL ? 'تم التنفيذ' : 'Done'}
+                className={`w-full py-2.5 font-semibold rounded-lg text-xs transition min-h-[44px] inline-flex items-center justify-center ${
                   contributeGoal.isWithdrawal
                     ? 'bg-[var(--color-expense)] text-white hover:opacity-90'
-                    : 'bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:opacity-90'
+                    : 'raseedi-gold-cta bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:opacity-90'
                 }`}
               >
                 {contributeGoal.isWithdrawal
                   ? (isRTL ? 'تأكيد السحب' : 'Confirm Withdrawal')
                   : (isRTL ? 'تأكيد الإيداع' : 'Confirm Deposit')}
-              </button>
+              </SaveActionButton>
             </form>
           </div>
         </div>

@@ -358,6 +358,19 @@
   animation: raseedi-soft-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes raseedi-save-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.raseedi-save-progress {
+  animation: raseedi-save-progress 950ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -399,6 +412,16 @@
   .raseedi-check-mark {
     animation: none !important;
     stroke-dashoffset: 0 !important;
+  }
+
+  .raseedi-save-progress {
+    animation: none !important;
+    transform: none !important;
+    opacity: 0 !important;
+  }
+
+  .raseedi-nav-indicator {
+    transition: none !important;
   }
 }
 

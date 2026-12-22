@@ -25,6 +25,7 @@ import { normalizeArabicPersianNumerals, parseLocalizedNumber } from '../../serv
 import { ConfirmationModal } from '../common/ConfirmationModal';
 import { MoneyText } from '../common/MoneyText';
 import { EmptyStateGuide } from '../common/EmptyStateGuide';
+import { HoldToTriggerButton } from '../common/MicroInteractions';
 
 export const DebtsPage: React.FC = () => {
   const {
@@ -573,13 +574,15 @@ export const DebtsPage: React.FC = () => {
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeletePartyId(party.id)}
-                            className="p-1.5 text-[var(--color-muted)] hover:text-[var(--color-expense)] rounded-lg min-h-[32px] min-w-[32px] flex items-center justify-center"
+                          <HoldToTriggerButton
+                            ariaLabel={t('delete')}
+                            isRTL={isRTL}
+                            title={t('delete')}
+                            onTrigger={() => setConfirmDeletePartyId(party.id)}
+                            className="p-2 text-[var(--color-muted)] hover:text-[var(--color-expense)] rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          </HoldToTriggerButton>
                         </div>
                       )}
                     </div>
@@ -976,12 +979,15 @@ export const DebtsPage: React.FC = () => {
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
-                    <button
-                      onClick={() => setConfirmDeleteId(debt.id)}
-                      className="p-1.5 text-[var(--color-muted)] hover:text-[var(--color-expense)] rounded-lg min-h-[36px] min-w-[36px] flex items-center justify-center"
+                    <HoldToTriggerButton
+                      ariaLabel={t('delete')}
+                      isRTL={isRTL}
+                      title={t('delete')}
+                      onTrigger={() => setConfirmDeleteId(debt.id)}
+                      className="p-2 text-[var(--color-muted)] hover:text-[var(--color-expense)] rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    </HoldToTriggerButton>
                   </div>
                 </div>
 
