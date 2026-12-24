@@ -1,12 +1,1 @@
-[
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "com.raseedi.app",
-      "sha256_cert_fingerprints": [
-        "REPLACE_WITH_PRODUCTION_RELEASE_SIGNING_KEY_SHA256_FINGERPRINT"
-      ]
-    }
-  }
-]
+[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.raseedi.app","sha256_cert_fingerprints":["F7:11:A3:B1:C2:77:A1:90:BC:8F:D7:DC:69:17:42:A8:B8:1C:0C:48:9A:AA:99:5D:C7:34:28:79:19:46:5C:1A"]}}]
