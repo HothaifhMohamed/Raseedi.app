@@ -1,18 +1,30 @@
 name: Android Signed Release APK
 
+# Wadah pattern: the fixed release keystore is generated ONCE inside a
+# GitHub Actions runner. It is never printed, uploaded, or committed in
+# plaintext. Only an AES-256 encrypted bundle
+# (.github/signing/raseedi-release.tar.gz.enc) is committed; the
+# passphrase lives solely in the ANDROID_SIGNING_PASSPHRASE Actions
+# secret. Later runs decrypt that same bundle, so every raseedi.apk is
+# signed with the same key and updates install over previous versions.
+# Fixed download link:
+# https://github.com/HothaifhMohamed/Raseedi.app/releases/download/android-latest/raseedi.apk
+
 on:
   workflow_dispatch:
-    inputs:
-      release_tag:
-        description: 'Optional Git tag for publishing a GitHub Release (leave blank to upload workflow artifact only)'
-        required: false
-        type: string
   push:
-    tags:
-      - 'v*'
+    branches:
+      - main
+    paths-ignore:
+      - '.github/signing/**'
+      - 'public/.well-known/assetlinks.json'
 
 permissions:
   contents: write
+
+concurrency:
+  group: android-signed-release
+  cancel-in-progress: false
 
 jobs:
   build-signed-apk:
@@ -21,113 +33,140 @@ jobs:
     env:
       NODE_VERSION: '22'
       JAVA_VERSION: '21'
-      FIXED_APK_NAME: 'raseedi.apk'
-
+      ENC_FILE: '.github/signing/raseedi-release.tar.gz.enc'
+      RELEASE_TAG: 'android-latest'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Fail fast if required signing secrets are missing
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Load or generate the fixed signing keystore (once, privately)
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_SIGNING_PASSPHRASE: ${{ secrets.ANDROID_SIGNING_PASSPHRASE }}
         run: |
-          missing=""
-          [ -z "$ANDROID_KEYSTORE_BASE64" ] && missing="$missing ANDROID_KEYSTORE_BASE64"
-          [ -z "$ANDROID_KEYSTORE_PASSWORD" ] && missing="$missing ANDROID_KEYSTORE_PASSWORD"
-          [ -z "$ANDROID_KEY_ALIAS" ] && missing="$missing ANDROID_KEY_ALIAS"
-          [ -z "$ANDROID_KEY_PASSWORD" ] && missing="$missing ANDROID_KEY_PASSWORD"
-          if [ -n "$missing" ]; then
-            echo "::error::Missing required GitHub Actions secret(s):$missing"
+          set -euo pipefail
+          if [ -z "${ANDROID_SIGNING_PASSPHRASE:-}" ]; then
+            echo "::error::Missing ANDROID_SIGNING_PASSPHRASE Actions secret."
             exit 1
+          fi
+          SIGN_DIR="$RUNNER_TEMP/signing"
+          mkdir -p "$SIGN_DIR"
+          chmod 700 "$SIGN_DIR"
+          if [ -f "$ENC_FILE" ]; then
+            echo "Encrypted signing bundle found; reusing the fixed keystore."
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$ENC_FILE" -pass env:ANDROID_SIGNING_PASSPHRASE | tar -xz -C "$SIGN_DIR"
+          else
+            echo "No signing bundle yet; generating the fixed keystore once inside this runner."
+            KS_PASS="$(openssl rand -hex 32)"
+            KEY_PASS="$(openssl rand -hex 32)"
+            echo "::add-mask::$KS_PASS"
+            echo "::add-mask::$KEY_PASS"
+            keytool -genkeypair -v -keystore "$SIGN_DIR/raseedi-release.jks" -alias raseedi -keyalg RSA -keysize 4096 -validity 10000 -storepass "$KS_PASS" -keypass "$KEY_PASS" -dname "CN=Raseedi, OU=Mobile, O=HothaifhMohamed, L=Cairo, C=EG"
+            printf 'ANDROID_KEYSTORE_PASSWORD=%s\nANDROID_KEY_ALIAS=raseedi\nANDROID_KEY_PASSWORD=%s\n' "$KS_PASS" "$KEY_PASS" > "$SIGN_DIR/signing.env"
+            chmod 600 "$SIGN_DIR/signing.env" "$SIGN_DIR/raseedi-release.jks"
+            mkdir -p "$(dirname "$ENC_FILE")"
+            tar -czf - -C "$SIGN_DIR" raseedi-release.jks signing.env | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -out "$ENC_FILE" -pass env:ANDROID_SIGNING_PASSPHRASE
+          fi
+          test -f "$SIGN_DIR/raseedi-release.jks"
+          test -f "$SIGN_DIR/signing.env"
+          while IFS='=' read -r k v; do
+            [ -n "$k" ] || continue
+            echo "::add-mask::$v"
+            echo "$k=$v" >> "$GITHUB_ENV"
+          done < "$SIGN_DIR/signing.env"
+          echo "ANDROID_KEYSTORE_PATH=$SIGN_DIR/raseedi-release.jks" >> "$GITHUB_ENV"
+
+      - name: Publish SHA-256 fingerprint to assetlinks.json
+        run: |
+          set -euo pipefail
+          FINGERPRINT="$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep -E 'SHA256:' | head -1 | awk '{print $2}')"
+          test -n "$FINGERPRINT"
+          echo "SIGNING_SHA256=$FINGERPRINT" >> "$GITHUB_ENV"
+          echo "Signing certificate SHA-256: $FINGERPRINT" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p public/.well-known
+          printf '[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.raseedi.app","sha256_cert_fingerprints":["%s"]}}]\n' "$FINGERPRINT" > public/.well-known/assetlinks.json
+          cat public/.well-known/assetlinks.json
+
+      - name: Commit encrypted signing bundle and assetlinks (if changed)
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$ENC_FILE" public/.well-known/assetlinks.json
+          if git diff --cached --quiet; then
+            echo "Signing bundle and assetlinks already up to date."
+          else
+            git commit -m "chore(android): fixed signing keystore (encrypted) and assetlinks fingerprint [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
           fi
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: ${{ env.JAVA_VERSION }}
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build web assets and offline fallback
+      - name: Build web assets
         run: npm run build
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
-      - name: Decode release keystore outside repository
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          KEYSTORE_FILE="$RUNNER_TEMP/raseedi-release.jks"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
-          if [ ! -s "$KEYSTORE_FILE" ]; then
-            echo "::error::Decoded keystore file is empty. Check ANDROID_KEYSTORE_BASE64 formatting."
-            exit 1
-          fi
-          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Assemble signed release APK
+      - name: Build signed release APK
         working-directory: android
-        env:
-          RELEASE_SIGNING_REQUIRED: 'true'
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          chmod +x ./gradlew
-          ./gradlew assembleRelease --no-daemon
+          chmod +x gradlew
+          ./gradlew assembleRelease --stacktrace
 
-      - name: Verify APK exists and is signed
+      - name: Collect and verify raseedi.apk signature
         run: |
-          APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
-          if [ ! -f "$APK_SRC" ]; then
-            echo "::error::Expected signed APK not found at $APK_SRC"
-            exit 1
-          fi
-          mkdir -p "$RUNNER_TEMP/release-out"
-          cp "$APK_SRC" "$RUNNER_TEMP/release-out/$FIXED_APK_NAME"
-          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
-          "$APKSIGNER" verify --verbose "$RUNNER_TEMP/release-out/$FIXED_APK_NAME"
+          set -euo pipefail
+          APK="$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)"
+          test -n "$APK"
+          cp "$APK" raseedi.apk
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs raseedi.apk | tee "$RUNNER_TEMP/apksigner.txt"
+          APK_FP="$(grep -i 'SHA-256 digest:' "$RUNNER_TEMP/apksigner.txt" | head -1 | awk '{print $NF}' | tr '[:lower:]' '[:upper:]')"
+          EXPECTED="$(echo "$SIGNING_SHA256" | tr -d ':')"
+          echo "APK signer SHA-256: $APK_FP"
+          echo "Expected SHA-256:   $EXPECTED"
+          test "$APK_FP" = "$EXPECTED"
+          ls -lh raseedi.apk
+          sha256sum raseedi.apk
+          echo "APK_SHA256=$(sha256sum raseedi.apk | awk '{print $1}')" >> "$GITHUB_ENV"
 
-      - name: Upload signed APK artifact
+      - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: raseedi-signed-apk
-          path: ${{ runner.temp }}/release-out/raseedi.apk
+          path: raseedi.apk
           if-no-files-found: error
-          retention-days: 30
 
-      - name: Attach raseedi.apk to GitHub Release (tags or explicit release_tag only)
-        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != ''
+      - name: Publish to fixed-link GitHub Release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${{ github.event.inputs.release_tag }}"
-          if [ -z "$TAG" ]; then
-            TAG="${GITHUB_REF_NAME}"
-          fi
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$RUNNER_TEMP/release-out/$FIXED_APK_NAME" --clobber
+          set -euo pipefail
+          NOTES="Signed release APK for com.raseedi.app. Fixed link: https://github.com/${{ github.repository }}/releases/download/${RELEASE_TAG}/raseedi.apk | Commit: ${{ github.sha }} | Signing certificate SHA-256: ${SIGNING_SHA256} | raseedi.apk SHA-256: ${APK_SHA256}"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" raseedi.apk --clobber
+            gh release edit "$RELEASE_TAG" --title "Raseedi Android (latest signed APK)" --notes "$NOTES"
           else
-            gh release create "$TAG" "$RUNNER_TEMP/release-out/$FIXED_APK_NAME" \
-              --title "Raseedi $TAG" \
-              --notes "Signed Android release APK (raseedi.apk)."
+            gh release create "$RELEASE_TAG" raseedi.apk --title "Raseedi Android (latest signed APK)" --notes "$NOTES" --target "${{ github.sha }}"
           fi
-
-      - name: Clean up temporary keystore
-        if: always()
-        run: rm -f "$RUNNER_TEMP/raseedi-release.jks"
+          echo "Fixed download: https://github.com/${{ github.repository }}/releases/download/${RELEASE_TAG}/raseedi.apk" >> "$GITHUB_STEP_SUMMARY"
