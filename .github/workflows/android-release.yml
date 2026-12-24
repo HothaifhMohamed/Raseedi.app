@@ -86,7 +86,7 @@ jobs:
       - name: Publish SHA-256 fingerprint to assetlinks.json
         run: |
           set -euo pipefail
-          FINGERPRINT="$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep -E 'SHA256:' | head -1 | awk '{print $2}')"
+          keytool -exportcert -alias "$ANDROID_KEY_ALIAS" -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -file "$RUNNER_TEMP/cert.der" >/dev/null; FINGERPRINT="$(sha256sum "$RUNNER_TEMP/cert.der" | awk '{print $1}' | tr '[:lower:]' '[:upper:]' | sed 's/../&:/g; s/:$//')"
           test -n "$FINGERPRINT"
           echo "SIGNING_SHA256=$FINGERPRINT" >> "$GITHUB_ENV"
           echo "Signing certificate SHA-256: $FINGERPRINT" >> "$GITHUB_STEP_SUMMARY"
@@ -124,7 +124,7 @@ jobs:
         run: npx cap sync android
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        run: echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME/build-tools"
 
       - name: Build signed release APK
         working-directory: android
