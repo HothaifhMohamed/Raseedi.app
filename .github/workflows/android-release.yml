@@ -130,7 +130,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --stacktrace
+          for i in 1 2 3 4; do ./gradlew assembleRelease && break; echo "Gradle attempt $i failed (possible Maven 429); retrying in 45s"; sleep 45; done; test -n "$(find app/build/outputs/apk/release -name '*.apk' -print -quit)"
 
       - name: Collect and verify raseedi.apk signature
         run: |
