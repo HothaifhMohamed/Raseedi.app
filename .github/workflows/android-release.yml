@@ -81,7 +81,7 @@ jobs:
             echo "::add-mask::$v"
             echo "$k=$v" >> "$GITHUB_ENV"
           done < "$SIGN_DIR/signing.env"
-          echo "ANDROID_KEYSTORE_PATH=$SIGN_DIR/raseedi-release.jks" >> "$GITHUB_ENV"; echo "RELEASE_SIGNING_REQUIRED=true" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PATH=$SIGN_DIR/raseedi-release.jks" >> "$GITHUB_ENV"; echo "RELEASE_SIGNING_REQUIRED=true" >> "$GITHUB_ENV"; KP="$(grep '^ANDROID_KEYSTORE_PASSWORD=' "$SIGN_DIR/signing.env" | cut -d= -f2-)"; echo "ANDROID_KEY_PASSWORD=$KP" >> "$GITHUB_ENV"
 
       - name: Publish SHA-256 fingerprint to assetlinks.json
         run: |
@@ -124,7 +124,8 @@ jobs:
         run: npx cap sync android
 
       - name: Set up Android SDK
-        run: echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME/build-tools"
+        run: echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME/build-tools"; mkdir -p ~/.gradle; printf '%s
+' 'beforeSettings { settings -> settings.pluginManagement { repositories { maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") } } } }' 'allprojects { repositories { maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") } } }' > ~/.gradle/init.gradle; cat ~/.gradle/init.gradle
 
       - name: Build signed release APK
         working-directory: android
