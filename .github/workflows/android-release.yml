@@ -31,7 +31,7 @@ jobs:
     name: Build Signed Release APK
     runs-on: ubuntu-latest
     env:
-      NODE_VERSION: '22'
+      NODE_VERSION: '24'
       JAVA_VERSION: '21'
       ENC_FILE: '.github/signing/raseedi-release.tar.gz.enc'
       RELEASE_TAG: 'android-latest'
@@ -81,7 +81,7 @@ jobs:
             echo "::add-mask::$v"
             echo "$k=$v" >> "$GITHUB_ENV"
           done < "$SIGN_DIR/signing.env"
-          echo "ANDROID_KEYSTORE_PATH=$SIGN_DIR/raseedi-release.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PATH=$SIGN_DIR/raseedi-release.jks" >> "$GITHUB_ENV"; echo "RELEASE_SIGNING_REQUIRED=true" >> "$GITHUB_ENV"
 
       - name: Publish SHA-256 fingerprint to assetlinks.json
         run: |
@@ -115,7 +115,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Build web assets
         run: npm run build
