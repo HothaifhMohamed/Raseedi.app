@@ -1,0 +1,327 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  ANDROID_APK_ASSET_NAME,
+  ANDROID_DOWNLOAD_URL,
+  DOWNLOADS_PAGE_PATH,
+  LIVE_APP_HOST,
+  LIVE_APP_ORIGIN,
+  MOBILE_DOWNLOAD_NOTICE_STORAGE_KEY,
+  classifyExternalUrl,
+  computeOfflineTransition,
+  isMobileWebUserAgent,
+  parseDeepLinkUrl,
+  resolveAndroidBackAction,
+  resolveBiometricLockAction,
+  resolveBiometricSettingState,
+  shouldShowMobileDownloadNotice,
+} from './androidPlatform.ts';
+
+const ROOT = process.cwd();
+const readRepoFile = (relPath: string) =>
+  fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+
+describe('androidPlatform: classifyExternalUrl', () => {
+  it('keeps live Raseedi HTTPS URLs, relative paths, and hashes internal', () => {
+    assert.equal(classifyExternalUrl(`${LIVE_APP_ORIGIN}/downloads`), 'internal');
+    assert.equal(classifyExternalUrl(`${LIVE_APP_ORIGIN}/`), 'internal');
+    assert.equal(classifyExternalUrl('/budget'), 'internal');
+    assert.equal(classifyExternalUrl('/downloads'), 'internal');
+    assert.equal(classifyExternalUrl('#features'), 'internal');
+  });
+
+  it('routes WhatsApp, social, GitHub, and other external hosts outside WebView', () => {
+    assert.equal(classifyExternalUrl('https://wa.me/201000000000'), 'external');
+    assert.equal(
+      classifyExternalUrl('https://api.whatsapp.com/send?phone=201000000000'),
+      'external'
+    );
+    assert.equal(classifyExternalUrl('whatsapp://send?text=hi'), 'external');
+    assert.equal(classifyExternalUrl('https://facebook.com/raseedi'), 'external');
+    assert.equal(classifyExternalUrl('https://www.instagram.com/raseedi'), 'external');
+    assert.equal(classifyExternalUrl('https://t.me/raseedi'), 'external');
+    assert.equal(classifyExternalUrl(ANDROID_DOWNLOAD_URL), 'external');
+    assert.equal(classifyExternalUrl('https://example-ad-network.test/offer'), 'external');
+    assert.equal(classifyExternalUrl(`http://${LIVE_APP_HOST}/`), 'external');
+    assert.equal(classifyExternalUrl('//evil.example/path'), 'external');
+    assert.equal(classifyExternalUrl('mailto:support@raseedi.app'), 'external');
+    assert.equal(classifyExternalUrl('tel:+201000000000'), 'external');
+  });
+
+  it('blocks empty, malformed, and unsafe schemes', () => {
+    assert.equal(classifyExternalUrl(''), 'unsafe');
+    assert.equal(classifyExternalUrl(null), 'unsafe');
+    assert.equal(classifyExternalUrl('javascript:alert(1)'), 'unsafe');
+    assert.equal(classifyExternalUrl('data:text/html,<h1>x</h1>'), 'unsafe');
+    assert.equal(classifyExternalUrl('vbscript:msgbox(1)'), 'unsafe');
+    assert.equal(classifyExternalUrl('file:///etc/passwd'), 'unsafe');
+    assert.equal(classifyExternalUrl('blob:https://raseedi-app-steel.vercel.app/1'), 'unsafe');
+    assert.equal(classifyExternalUrl('not-a-valid-url'), 'unsafe');
+  });
+});
+
+describe('androidPlatform: parseDeepLinkUrl', () => {
+  it('allows valid HTTPS live host and custom raseedi:// scheme routes', () => {
+    const downloadsHttps = parseDeepLinkUrl(`${LIVE_APP_ORIGIN}/downloads`);
+    assert.deepEqual(downloadsHttps, {
+      allowed: true,
+      targetPath: '/downloads',
+      publicSection: 'downloads',
+    });
+
+    const privacyHttps = parseDeepLinkUrl(`${LIVE_APP_ORIGIN}/privacy/`);
+    assert.deepEqual(privacyHttps, {
+      allowed: true,
+      targetPath: '/privacy',
+      publicSection: 'privacy',
+    });
+
+    const walletsHttps = parseDeepLinkUrl(`${LIVE_APP_ORIGIN}/wallets`);
+    assert.deepEqual(walletsHttps, {
+      allowed: true,
+      targetPath: '/wallets',
+    });
+
+    const customDownloads = parseDeepLinkUrl('raseedi://downloads');
+    assert.deepEqual(customDownloads, {
+      allowed: true,
+      targetPath: '/downloads',
+      publicSection: 'downloads',
+    });
+
+    const customOpenBudget = parseDeepLinkUrl('raseedi://open/budget');
+    assert.deepEqual(customOpenBudget, {
+      allowed: true,
+      targetPath: '/budget',
+    });
+  });
+
+  it('rejects wrong hosts, unsafe schemes, traversal, and unknown routes', () => {
+    assert.deepEqual(parseDeepLinkUrl(''), { allowed: false, reason: 'EMPTY' });
+    assert.deepEqual(parseDeepLinkUrl('javascript:alert(1)'), {
+      allowed: false,
+      reason: 'UNSAFE_SCHEME',
+    });
+    assert.deepEqual(parseDeepLinkUrl(`http://${LIVE_APP_HOST}/downloads`), {
+      allowed: false,
+      reason: 'UNSAFE_SCHEME',
+    });
+    assert.deepEqual(parseDeepLinkUrl('https://evil.example/downloads'), {
+      allowed: false,
+      reason: 'DISALLOWED_HOST',
+    });
+    assert.deepEqual(parseDeepLinkUrl(`${LIVE_APP_ORIGIN}/../admin`), {
+      allowed: false,
+      reason: 'UNSAFE_PATH',
+    });
+    assert.deepEqual(parseDeepLinkUrl(`${LIVE_APP_ORIGIN}/unknown-secret-page`), {
+      allowed: false,
+      reason: 'UNKNOWN_ROUTE',
+    });
+  });
+});
+
+describe('androidPlatform: resolveAndroidBackAction', () => {
+  it('follows strict priority: close_modal -> history_back -> exit_app', () => {
+    assert.equal(
+      resolveAndroidBackAction({
+        hasOpenModal: true,
+        canGoBackInHistory: true,
+        isAtRoot: false,
+      }),
+      'close_modal'
+    );
+    assert.equal(
+      resolveAndroidBackAction({
+        hasOpenModal: false,
+        canGoBackInHistory: true,
+        isAtRoot: false,
+      }),
+      'history_back'
+    );
+    assert.equal(
+      resolveAndroidBackAction({
+        hasOpenModal: false,
+        canGoBackInHistory: true,
+        isAtRoot: true,
+      }),
+      'exit_app'
+    );
+    assert.equal(
+      resolveAndroidBackAction({
+        hasOpenModal: false,
+        canGoBackInHistory: false,
+        isAtRoot: false,
+      }),
+      'exit_app'
+    );
+  });
+});
+
+describe('androidPlatform: mobile download notice eligibility', () => {
+  const baseEligible = {
+    isNative: false,
+    isMobileViewportOrUA: true,
+    isDownloadsPage: false,
+    alreadyShownOrDismissed: false,
+    isNotificationPrimerVisible: false,
+    isOverlayOpen: false,
+  };
+
+  it('shows once on mobile web only and never stacks or repeats', () => {
+    assert.equal(shouldShowMobileDownloadNotice(baseEligible), true);
+    assert.equal(shouldShowMobileDownloadNotice({ ...baseEligible, isNative: true }), false);
+    assert.equal(
+      shouldShowMobileDownloadNotice({ ...baseEligible, isMobileViewportOrUA: false }),
+      false
+    );
+    assert.equal(
+      shouldShowMobileDownloadNotice({ ...baseEligible, isDownloadsPage: true }),
+      false
+    );
+    assert.equal(
+      shouldShowMobileDownloadNotice({ ...baseEligible, alreadyShownOrDismissed: true }),
+      false
+    );
+    assert.equal(
+      shouldShowMobileDownloadNotice({ ...baseEligible, isNotificationPrimerVisible: true }),
+      false
+    );
+    assert.equal(
+      shouldShowMobileDownloadNotice({ ...baseEligible, isOverlayOpen: true }),
+      false
+    );
+  });
+
+  it('detects mobile web user agents conservatively', () => {
+    assert.equal(isMobileWebUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile'), true);
+    assert.equal(isMobileWebUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)'), true);
+    assert.equal(isMobileWebUserAgent('Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0.0.0'), false);
+    assert.equal(isMobileWebUserAgent(''), false);
+  });
+});
+
+describe('androidPlatform: biometric lock & setting invariants', () => {
+  const baseEligible = {
+    isNative: true,
+    isPinEnabled: true,
+    isBiometricEnabled: true,
+    isBiometricAvailable: true,
+    biometricFailedOrUnavailable: false,
+    isPinLockedOut: false,
+  };
+
+  it('offers biometric only when native, PIN set, opted in, available, and not failed/locked out', () => {
+    assert.equal(resolveBiometricLockAction(baseEligible), 'offer_biometric');
+    assert.equal(resolveBiometricLockAction({ ...baseEligible, isNative: false }), 'pin_only');
+    assert.equal(resolveBiometricLockAction({ ...baseEligible, isPinEnabled: false }), 'pin_only');
+    assert.equal(
+      resolveBiometricLockAction({ ...baseEligible, isBiometricEnabled: false }),
+      'pin_only'
+    );
+    assert.equal(
+      resolveBiometricLockAction({ ...baseEligible, isBiometricAvailable: false }),
+      'pin_only'
+    );
+    assert.equal(
+      resolveBiometricLockAction({ ...baseEligible, biometricFailedOrUnavailable: true }),
+      'pin_only'
+    );
+    assert.equal(resolveBiometricLockAction({ ...baseEligible, isPinLockedOut: true }), 'pin_only');
+  });
+
+  it('forces biometric off when PIN is disabled', () => {
+    assert.equal(
+      resolveBiometricSettingState({ isPinEnabled: false, requestedEnabled: true }),
+      false
+    );
+    assert.equal(
+      resolveBiometricSettingState({ isPinEnabled: true, requestedEnabled: true }),
+      true
+    );
+    assert.equal(
+      resolveBiometricSettingState({ isPinEnabled: true, requestedEnabled: false }),
+      false
+    );
+  });
+});
+
+describe('androidPlatform: offline transition', () => {
+  it('computes banner visibility and auto-recovery cleanly', () => {
+    assert.deepEqual(computeOfflineTransition(true, false), {
+      isOnline: false,
+      showOfflineBanner: true,
+      shouldAutoRecover: false,
+    });
+    assert.deepEqual(computeOfflineTransition(false, false), {
+      isOnline: false,
+      showOfflineBanner: true,
+      shouldAutoRecover: false,
+    });
+    assert.deepEqual(computeOfflineTransition(false, true), {
+      isOnline: true,
+      showOfflineBanner: false,
+      shouldAutoRecover: true,
+    });
+    assert.deepEqual(computeOfflineTransition(true, true), {
+      isOnline: true,
+      showOfflineBanner: false,
+      shouldAutoRecover: false,
+    });
+  });
+});
+
+describe('androidPlatform: repository & security configuration invariants', () => {
+  it('keeps fixed APK download URL, asset name, and storage key', () => {
+    assert.equal(DOWNLOADS_PAGE_PATH, '/downloads');
+    assert.equal(ANDROID_APK_ASSET_NAME, 'raseedi.apk');
+    assert.equal(
+      ANDROID_DOWNLOAD_URL,
+      'https://github.com/HothaifhMohamed/Raseedi.app/releases/latest/download/raseedi.apk'
+    );
+    assert.equal(MOBILE_DOWNLOAD_NOTICE_STORAGE_KEY, 'raseedi_android_download_notice_v1');
+  });
+
+  it('configures Capacitor live site securely with offline fallback', () => {
+    const capConfig = readRepoFile('capacitor.config.ts');
+    assert.ok(capConfig.includes(`'${LIVE_APP_ORIGIN}/'`));
+    assert.ok(capConfig.includes('url: LIVE_SITE_URL'));
+    assert.ok(capConfig.includes('cleartext: false'));
+    assert.ok(capConfig.includes(`'${LIVE_APP_HOST}'`));
+    assert.ok(capConfig.includes("errorPath: 'offline.html'"));
+    assert.ok(capConfig.includes('launchAutoHide: false'));
+    assert.ok(capConfig.includes("backgroundColor: '#F5EFE3'"));
+  });
+
+  it('exposes /downloads in sitemap.xml and excludes static/SEO routes in vercel.json', () => {
+    const sitemap = readRepoFile('public/sitemap.xml');
+    assert.ok(sitemap.includes(`${LIVE_APP_ORIGIN}/downloads`));
+
+    const vercelConfig = JSON.parse(readRepoFile('vercel.json'));
+    const source: string = vercelConfig.rewrites[0].source;
+    assert.ok(source.includes('downloads$'));
+    assert.ok(source.includes('\\.well-known/'));
+    assert.ok(source.includes('offline\\.html'));
+    assert.ok(source.includes('ads\\.txt'));
+  });
+
+  it('keeps assetlinks.json placeholder explicit without fabricated SHA-256 fingerprint', () => {
+    const raw = readRepoFile('public/.well-known/assetlinks.json');
+    const parsed = JSON.parse(raw);
+    assert.ok(Array.isArray(parsed) && parsed.length === 1);
+    assert.equal(parsed[0].target.package_name, 'com.raseedi.app');
+    assert.ok(
+      parsed[0].target.sha256_cert_fingerprints.includes(
+        'REPLACE_WITH_PRODUCTION_RELEASE_SIGNING_KEY_SHA256_FINGERPRINT'
+      )
+    );
+  });
+
+  it('removes push registration token logging from capacitorIntegration.ts', () => {
+    const capIntegration = readRepoFile('src/services/capacitorIntegration.ts');
+    assert.equal(capIntegration.includes('Push registration token'), false);
+    assert.equal(/console\.(log|info|warn|error)\([^)]*token\.value/.test(capIntegration), false);
+  });
+});

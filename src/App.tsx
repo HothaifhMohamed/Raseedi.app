@@ -41,6 +41,15 @@ import { ToastNotification } from './components/common/ToastNotification';
 import { PinLockModal } from './components/common/PinLockModal';
 import { PWAInstallPrompt, OfflineIndicator } from './components/common/PWAInstallPrompt';
 import { NotificationPermissionPrompt } from './components/common/NotificationPermissionPrompt';
+import { MobileAppDownloadNotice } from './components/common/MobileAppDownloadNotice';
+import {
+  armNativeSplashSafetyTimeout,
+  hideNativeSplashSafely,
+  installNativeExternalLinkInterceptor,
+  registerAndroidBackButton,
+  registerAndroidDeepLinkListener,
+  subscribePlatformNetworkStatus,
+} from './services/nativeShell';
 import { BackgroundSyncBanner } from './components/common/BackgroundSyncBanner';
 import { TruncatedCacheBanner } from './components/common/TruncatedCacheBanner';
 import { AppUpdateBanner } from './components/common/AppUpdateBanner';
@@ -202,6 +211,8 @@ const MainLayout: React.FC = () => {
     truncatedCachePrompt,
     orgActionError,
     orgMigrationSuccessMessage,
+    notificationPromptTrigger,
+    setActiveNav,
     isPro,
     subscriptionSummary,
     hasActiveAdFreePass,
@@ -274,15 +285,127 @@ const MainLayout: React.FC = () => {
   }, []);
 
   React.useEffect(() => {
-    const handleOnline = () => setIsBrowserOnline(true);
-    const handleOffline = () => setIsBrowserOnline(false);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
+    return subscribePlatformNetworkStatus((connected) => {
+      setIsBrowserOnline(connected);
+    });
   }, []);
+
+  // Native splash safety timeout on mount + hide once app loading completes
+  React.useEffect(() => {
+    return armNativeSplashSafetyTimeout(6000);
+  }, []);
+
+  React.useEffect(() => {
+    if (!isLoading) {
+      hideNativeSplashSafely(400);
+    }
+  }, [isLoading]);
+
+  // Native external link interceptor (WhatsApp, social, ads, non-live origins leave WebView)
+  React.useEffect(() => {
+    return installNativeExternalLinkInterceptor();
+  }, []);
+
+  // Native deep link handler (https://raseedi-app-steel.vercel.app/* and raseedi://*)
+  React.useEffect(() => {
+    return registerAndroidDeepLinkListener((result) => {
+      if (result.publicSection) {
+        if (typeof window !== 'undefined') {
+          window.history.pushState(null, '', result.targetPath);
+          window.dispatchEvent(new PopStateEvent('popstate'));
+        }
+        return;
+      }
+      if (result.targetPath === '/budget') setActiveNav('budget');
+      else if (result.targetPath === '/wallets') setActiveNav('wallets');
+      else if (result.targetPath === '/more') setActiveNav('more');
+      else setActiveNav('home');
+    });
+  }, [setActiveNav]);
+
+  // Native Android hardware back button: modal/sheet first -> history back -> root exit
+  React.useEffect(() => {
+    return registerAndroidBackButton({
+      hasOpenModal: () => Boolean(
+        isAddModalOpen ||
+          isFilterOpen ||
+          isSettingsOpen ||
+          isBackupOpen ||
+          isUpgradeModalOpen ||
+          isLogoutModalOpen ||
+          isAdminCodeModalOpen ||
+          isOrgHubOpen ||
+          isCreditsModalOpen ||
+          isRewardedAdModalOpen ||
+          isWorkspaceModalOpen ||
+          (currencyPickerOpen && Boolean(onCurrencySelectCallback)) ||
+          getActiveAdSuppressingOverlaysCount() > 0
+      ),
+      closeTopModal: () => {
+        if (typeof window !== 'undefined' && window.history.length > 1) {
+          window.history.back();
+          return true;
+        }
+        if (isAddModalOpen) { setIsAddModalOpen(false); return true; }
+        if (isFilterOpen) { setIsFilterOpen(false); return true; }
+        if (isSettingsOpen) { setIsSettingsOpen(false); return true; }
+        if (isBackupOpen) { setIsBackupOpen(false); return true; }
+        if (isUpgradeModalOpen) { setIsUpgradeModalOpen(false); return true; }
+        if (isLogoutModalOpen) { setIsLogoutModalOpen(false); return true; }
+        if (isAdminCodeModalOpen) { setIsAdminCodeModalOpen(false); return true; }
+        if (isOrgHubOpen) { setIsOrgHubOpen(false); return true; }
+        if (currencyPickerOpen && onCurrencySelectCallback) { closeCurrencyPicker(); return true; }
+        return false;
+      },
+      canGoBackInHistory: () =>
+        typeof window !== 'undefined' && window.history.length > 1,
+      goBackInHistory: () => {
+        if (showFullLedger) {
+          setShowFullLedger(false);
+          return;
+        }
+        if (homeTab !== 'transactions') {
+          setHomeTab('transactions');
+          return;
+        }
+        if (activeNav !== 'home') {
+          setActiveNav('home');
+          return;
+        }
+        if (typeof window !== 'undefined') window.history.back();
+      },
+      isAtRoot: () => activeNav === 'home' && homeTab === 'transactions' && !showFullLedger,
+    });
+  }, [
+    isAddModalOpen,
+    isFilterOpen,
+    isSettingsOpen,
+    isBackupOpen,
+    isUpgradeModalOpen,
+    isLogoutModalOpen,
+    isAdminCodeModalOpen,
+    isOrgHubOpen,
+    isCreditsModalOpen,
+    isRewardedAdModalOpen,
+    isWorkspaceModalOpen,
+    currencyPickerOpen,
+    onCurrencySelectCallback,
+    setIsAddModalOpen,
+    setIsFilterOpen,
+    setIsSettingsOpen,
+    setIsBackupOpen,
+    setIsUpgradeModalOpen,
+    setIsLogoutModalOpen,
+    setIsAdminCodeModalOpen,
+    setIsOrgHubOpen,
+    closeCurrencyPicker,
+    showFullLedger,
+    setShowFullLedger,
+    homeTab,
+    setHomeTab,
+    activeNav,
+    setActiveNav,
+  ]);
 
   const activeWalletIsLocked = Boolean(
     activeWalletId &&
@@ -500,6 +623,7 @@ const MainLayout: React.FC = () => {
         onSuccess={() => {}}
         title={isRTL ? 'تطبيق رَصِيدِي مقفل' : 'Raseedi is Locked'}
         onCancel={undefined}
+        allowBiometric={true}
       />
     );
   }
@@ -692,6 +816,10 @@ const MainLayout: React.FC = () => {
         <UndoSnackbar />
         <ToastNotification />
         <NotificationPermissionPrompt isMainShellReady={isMainShellReady} />
+        <MobileAppDownloadNotice
+          isNotificationPrimerVisible={Boolean(notificationPromptTrigger)}
+          isOverlayOpen={hasBlockingUiOverlay}
+        />
 
         {/* Raseedi Credits Floating Toast (top-positioned so it never covers BottomNav or modal actions) */}
         {creditsToast && (

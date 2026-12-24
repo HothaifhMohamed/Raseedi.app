@@ -32,7 +32,11 @@ import {
   Wand2,
   Bug,
   Lightbulb,
+  GraduationCap,
+  Smartphone,
 } from 'lucide-react';
+import { DOWNLOADS_PAGE_PATH } from '../../services/androidPlatform';
+import { isNativeAndroidOrCapacitor } from '../../services/nativeShell';
 import { useApp } from '../../context/AppContext';
 import { sanitizeMerchantRules } from '../../services/merchantRules';
 import { RaseediCreditsCard } from '../rewards/RaseediCreditsCard';
@@ -64,6 +68,7 @@ const loadSupportAndLegalModal = () => import('./SupportAndLegalModal');
 const loadMoneyCirclesModal = () => import('./MoneyCirclesModal');
 const loadMerchantRulesModal = () => import('./MerchantRulesModal');
 const loadWhatsNewModal = () => import('./WhatsNewModal');
+const loadAcademyTemplateModal = () => import('../academy/AcademyTemplateModal');
 
 const ReportsModal = React.lazy(() =>
   loadReportsModal().then((m) => ({ default: m.ReportsModal }))
@@ -88,6 +93,9 @@ const MerchantRulesModal = React.lazy(() =>
 );
 const WhatsNewModal = React.lazy(() =>
   loadWhatsNewModal().then((m) => ({ default: m.WhatsNewModal }))
+);
+const AcademyTemplateModal = React.lazy(() =>
+  loadAcademyTemplateModal().then((m) => ({ default: m.AcademyTemplateModal }))
 );
 
 export const MoreMenu: React.FC = () => {
@@ -168,6 +176,7 @@ export const MoreMenu: React.FC = () => {
   const [moneyCirclesOpen, setMoneyCirclesOpen] = useState(false);
   const [merchantRulesOpen, setMerchantRulesOpen] = useState(false);
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  const [academyModalOpen, setAcademyModalOpen] = useState(false);
   const [supportLegalTab, setSupportLegalTab] = useState<'support' | 'legal' | null>(null);
   const [activeSubModal, setActiveSubModal] = useState<string | null>(null);
 
@@ -182,6 +191,7 @@ export const MoreMenu: React.FC = () => {
   useModalBackHandler(moneyCirclesOpen, () => setMoneyCirclesOpen(false), 'more-money-circles');
   useModalBackHandler(merchantRulesOpen, () => setMerchantRulesOpen(false), 'more-merchant-rules');
   useModalBackHandler(whatsNewOpen, () => setWhatsNewOpen(false), 'more-whats-new');
+  useModalBackHandler(academyModalOpen, () => setAcademyModalOpen(false), 'more-academy');
   useModalBackHandler(supportLegalTab !== null, () => setSupportLegalTab(null), 'more-support-legal');
   useModalBackHandler(activeSubModal !== null, () => setActiveSubModal(null), 'more-submodal');
   useAdSuppressingOverlay(
@@ -192,6 +202,7 @@ export const MoreMenu: React.FC = () => {
         moneyCirclesOpen ||
         merchantRulesOpen ||
         whatsNewOpen ||
+        academyModalOpen ||
         supportLegalTab !== null ||
         activeSubModal !== null
     )
@@ -735,6 +746,29 @@ export const MoreMenu: React.FC = () => {
             </div>
             <ArrowIcon className="w-4 h-4 text-[var(--color-muted)]" />
           </button>
+
+          {/* Academy Template (isolated preview, zero mutation to main/org wallets) */}
+          <button
+            type="button"
+            data-testid="more-open-academy-btn"
+            onClick={() => setAcademyModalOpen(true)}
+            className="w-full p-3.5 flex items-center justify-between text-xs hover:bg-[var(--color-bg)] transition-colors text-start min-h-[44px]"
+          >
+            <div className="flex items-center gap-3">
+              <GraduationCap className="w-5 h-5 text-[var(--color-accent)] shrink-0" />
+              <div>
+                <div className="font-semibold text-[var(--color-ink)]">
+                  {isRTL ? 'قالب الأكاديمية (أكاديمية طيبة)' : 'Academy Template (Tiba Academy)'}
+                </div>
+                <div className="text-[11px] text-[var(--color-muted)]">
+                  {isRTL
+                    ? 'محافظ المدرسين والتوزيع 70/30 والمتأخرات والربط (معاينة معزولة)'
+                    : 'Teacher wallets, 70/30 split, arrears & webhook preview (isolated)'}
+                </div>
+              </div>
+            </div>
+            <ArrowIcon className="w-4 h-4 text-[var(--color-muted)]" />
+          </button>
         </div>
       </div>
 
@@ -815,6 +849,27 @@ export const MoreMenu: React.FC = () => {
           </button>
 
           <DirectPWAInstallButton variant="menu" />
+
+          {!isNativeAndroidOrCapacitor() && (
+            <a
+              href={DOWNLOADS_PAGE_PATH}
+              data-testid="more-download-android-link"
+              className="w-full p-3.5 flex items-center justify-between text-xs hover:bg-[var(--color-bg)] transition-colors text-start min-h-[44px]"
+            >
+              <div className="flex items-center gap-3">
+                <Smartphone className="w-5 h-5 text-[var(--color-accent)] shrink-0" aria-hidden="true" />
+                <div>
+                  <div className="font-semibold text-[var(--color-ink)]">
+                    {isRTL ? 'تحميل تطبيق الأندرويد' : 'Download Android App'}
+                  </div>
+                  <div className="text-[11px] text-[var(--color-muted)]">
+                    {isRTL ? 'تنزيل النسخة الرسمية بصيغة APK' : 'Get the official APK release'}
+                  </div>
+                </div>
+              </div>
+              <ArrowIcon className="w-4 h-4 text-[var(--color-muted)]" />
+            </a>
+          )}
 
           {/* What's New */}
           <button
@@ -1393,6 +1448,15 @@ export const MoreMenu: React.FC = () => {
             isOpen={whatsNewOpen}
             onClose={() => setWhatsNewOpen(false)}
             isRTL={isRTL}
+          />
+        </React.Suspense>
+      )}
+
+      {academyModalOpen && (
+        <React.Suspense fallback={<ModalOverlaySkeleton isRTL={isRTL} />}>
+          <AcademyTemplateModal
+            isOpen={academyModalOpen}
+            onClose={() => setAcademyModalOpen(false)}
           />
         </React.Suspense>
       )}

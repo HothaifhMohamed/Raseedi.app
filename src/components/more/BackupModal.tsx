@@ -53,6 +53,7 @@ import {
   getForceCloudSyncAvailability,
   tagTransactionsWithWorkspace,
 } from '../../services/workspaceSync';
+import { shareContentSafe } from '../../services/nativeShell';
 import { buildRestoredPersonalDatabaseState } from '../../services/safeRecovery';
 import { sanitizeMerchantRules } from '../../services/merchantRules';
 import {
@@ -359,16 +360,6 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
       return;
     }
 
-    if (typeof navigator === 'undefined' || !navigator.share) {
-      setMessage({
-        text: isRTL
-          ? 'المشاركة المباشرة غير مدعومة في هذا المتصفح — استخدم زر التصدير بدلاً منها.'
-          : 'Web Share is not supported in this browser — use Export instead.',
-        error: true,
-      });
-      return;
-    }
-
     setIsProcessingJson(true);
     try {
       const { content, isEncrypted } = await buildBackupJsonString();
@@ -376,31 +367,36 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
       const fileName = isEncrypted
         ? `raseedi-backup-encrypted-${dateStamp}.json`
         : `raseedi-backup-${dateStamp}.json`;
-      const file = new File([content], fileName, { type: 'application/json' });
 
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          title: isRTL ? 'نسخة رَصِيدِي الاحتياطية' : 'Raseedi Backup',
-          files: [file],
+      const outcome = await shareContentSafe({
+        title: isRTL ? 'نسخة رَصِيدِي الاحتياطية' : 'Raseedi Backup',
+        fileName,
+        fileContent: content,
+        mimeType: 'application/json',
+      });
+
+      if (outcome === 'cancelled') {
+        return;
+      }
+      if (outcome === 'unavailable') {
+        setMessage({
+          text: isRTL
+            ? 'المشاركة المباشرة غير مدعومة حالياً — استخدم زر التصدير بدلاً منها.'
+            : 'Direct sharing is unavailable — use Export instead.',
+          error: true,
         });
-      } else {
-        await navigator.share({
-          title: isRTL ? 'نسخة رَصِيدِي الاحتياطية' : 'Raseedi Backup',
-          text: content,
-        });
+        return;
       }
 
       updateSettings({ lastBackupAt: Date.now() });
       setMessage({
         text: isRTL ? 'تمت مشاركة النسخة الاحتياطية بنجاح!' : 'Backup shared successfully!',
       });
-    } catch (err: any) {
-      if (err?.name !== 'AbortError') {
-        setMessage({
-          text: isRTL ? 'تعذرت مشاركة الملف، يمكنك استخدام زر التصدير.' : 'Share failed, please use Export.',
-          error: true,
-        });
-      }
+    } catch {
+      setMessage({
+        text: isRTL ? 'تعذرت مشاركة الملف، يمكنك استخدام زر التصدير.' : 'Share failed, please use Export.',
+        error: true,
+      });
     } finally {
       setIsProcessingJson(false);
     }

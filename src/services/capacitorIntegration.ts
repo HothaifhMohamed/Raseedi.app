@@ -35,20 +35,20 @@ function attachPushListenersOnce(): void {
   if (pushListenersAttached || !Capacitor.isNativePlatform()) return;
   pushListenersAttached = true;
 
-  PushNotifications.addListener('registration', (token) => {
-    console.log('Push registration token:', token.value);
+  PushNotifications.addListener('registration', () => {
+    // Registration succeeded; token is intentionally never logged to console.
   });
 
-  PushNotifications.addListener('registrationError', (error) => {
-    console.warn('Push registration error:', error);
+  PushNotifications.addListener('registrationError', () => {
+    // Intentionally silent without printing raw diagnostic payloads.
   });
 
-  PushNotifications.addListener('pushNotificationReceived', (notification) => {
-    console.log('Push notification received: ', notification);
+  PushNotifications.addListener('pushNotificationReceived', () => {
+    // Handled silently without logging notification content.
   });
 
-  PushNotifications.addListener('pushNotificationActionPerformed', (notification) => {
-    console.log('Push notification action performed', notification);
+  PushNotifications.addListener('pushNotificationActionPerformed', () => {
+    // Handled silently without logging action metadata.
   });
 }
 

@@ -122,6 +122,10 @@ const ROUTE_SEO_MAP: Record<string, { title: string; canonical: string }> = {
     title: 'ميزانية يوم الراتب | رصيدي',
     canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app/salary-budget-guide',
   },
+  downloads: {
+    title: 'تحميل تطبيق رصيدي للأندرويد | رصيدي',
+    canonical: 'https://raseedi-app-steel.vercel.app/downloads',
+  },
 };
 
 function applyRouteSeo(html: string, section: string): string {
@@ -174,6 +178,7 @@ function prerenderLandingPlugin(): Plugin {
         'money-circles-guide',
         'emergency-fund-guide',
         'salary-budget-guide',
+        'downloads',
       ];
 
       for (const section of seoSections) {

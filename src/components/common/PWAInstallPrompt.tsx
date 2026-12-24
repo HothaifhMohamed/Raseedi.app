@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, PlusSquare, Share2, WifiOff, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, PlusSquare, RotateCw, Share2, WifiOff, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
   getPWAInstallSnapshot,
@@ -9,6 +9,7 @@ import {
 } from '../../services/pwaInstallStore';
 import { canShowDirectInstallButton } from '../../services/pwaInstallLogic';
 import { useAdSuppressingOverlay } from '../../hooks/useAdSuppressingOverlay';
+import { subscribePlatformNetworkStatus } from '../../services/nativeShell';
 
 export function usePWAInstall() {
   const [snapshot, setSnapshot] = useState(() => getPWAInstallSnapshot());
@@ -322,55 +323,55 @@ export const OfflineIndicator: React.FC = () => {
   const [isDismissed, setIsDismissed] = useState(false);
 
   useEffect(() => {
-    const handleOnline = () => {
-      setIsOnline(true);
+    return subscribePlatformNetworkStatus((connected) => {
+      setIsOnline(connected);
       setIsDismissed(false);
-    };
-    const handleOffline = () => {
-      setIsOnline(false);
-      setIsDismissed(false);
-    };
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
+    });
   }, []);
 
-  useEffect(() => {
-    if (isOnline || isDismissed) return;
-    const timer = window.setTimeout(() => {
-      setIsDismissed(true);
-    }, 5000);
-    return () => window.clearTimeout(timer);
-  }, [isOnline, isDismissed]);
-
   if (isOnline || isDismissed) return null;
+
+  const handleRetry = () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine) {
+      setIsOnline(true);
+      setIsDismissed(false);
+    } else if (typeof window !== 'undefined') {
+      window.location.reload();
+    }
+  };
 
   return (
     <div
       role="status"
       data-testid="offline-banner"
-      className="relative w-full bg-[var(--color-warning)]/95 text-[#1C1A17] text-xs font-medium px-3 py-1 border-b border-black/10 flex items-center justify-between gap-2"
+      className="relative w-full bg-[var(--color-warning)]/95 text-[#1C1A17] text-xs font-medium px-3 py-1.5 border-b border-black/10 flex items-center justify-between gap-2"
     >
       <div className="flex items-center gap-1.5 min-w-0">
-        <WifiOff className="w-3.5 h-3.5 shrink-0" />
+        <WifiOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         <span className="truncate">
           وضع عدم الاتصال — بياناتك محفوظة محلياً وتعمل بدون إنترنت
         </span>
       </div>
-      <button
-        type="button"
-        onClick={() => setIsDismissed(true)}
-        data-testid="offline-banner-dismiss"
-        aria-label="إغلاق تنبيه وضع عدم الاتصال"
-        className="p-0.5 rounded hover:bg-black/10 text-[#1C1A17] shrink-0 flex items-center justify-center"
-      >
-        <X className="w-3.5 h-3.5" />
-      </button>
+      <div className="flex items-center gap-1 shrink-0">
+        <button
+          type="button"
+          onClick={handleRetry}
+          data-testid="offline-banner-retry"
+          className="px-2 py-1 rounded bg-black/10 hover:bg-black/15 text-[#1C1A17] text-[11px] font-bold inline-flex items-center gap-1 min-h-[28px]"
+        >
+          <RotateCw className="w-3 h-3" aria-hidden="true" />
+          <span>إعادة المحاولة</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsDismissed(true)}
+          data-testid="offline-banner-dismiss"
+          aria-label="إغلاق تنبيه وضع عدم الاتصال"
+          className="p-1 rounded hover:bg-black/10 text-[#1C1A17] shrink-0 flex items-center justify-center min-h-[28px] min-w-[28px]"
+        >
+          <X className="w-3.5 h-3.5" aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 };

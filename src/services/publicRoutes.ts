@@ -15,7 +15,8 @@ export type PublicRouteSection =
   | 'receipts-vouchers'
   | 'money-circles-guide'
   | 'emergency-fund-guide'
-  | 'salary-budget-guide';
+  | 'salary-budget-guide'
+  | 'downloads';
 
 export interface PublisherCapabilityGuide {
   id: string;
@@ -57,6 +58,7 @@ const VALID_PUBLIC_SECTIONS = new Set<PublicRouteSection>([
   'money-circles-guide',
   'emergency-fund-guide',
   'salary-budget-guide',
+  'downloads',
 ]);
 
 function normalizePathSegment(raw: string | null | undefined): string {
@@ -83,6 +85,7 @@ function mapSegmentToPublicSection(segment: string): PublicRouteSection | null {
   if (clean === 'arabic-expense-app/money-circles-guide' || clean === 'money-circles-guide') return 'money-circles-guide';
   if (clean === 'arabic-expense-app/emergency-fund-guide' || clean === 'emergency-fund-guide') return 'emergency-fund-guide';
   if (clean === 'arabic-expense-app/salary-budget-guide' || clean === 'salary-budget-guide') return 'salary-budget-guide';
+  if (clean === 'downloads' || clean === 'download') return 'downloads';
   return null;
 }
 
@@ -149,6 +152,8 @@ export function buildPublicRouteUrl(section: PublicRouteSection): string {
       return '/arabic-expense-app/emergency-fund-guide';
     case 'salary-budget-guide':
       return '/arabic-expense-app/salary-budget-guide';
+    case 'downloads':
+      return '/downloads';
     case 'overview':
     default:
       return '/';

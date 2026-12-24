@@ -471,6 +471,7 @@ export interface AppSettings {
   appPin?: string;
   appPinSalt?: string;
   isAppLockEnabled: boolean;
+  isBiometricUnlockEnabled?: boolean;
   lastUsedWalletId?: string;
   lastUsedTransactionType?: TransactionType;
   notificationsEnabled: boolean;

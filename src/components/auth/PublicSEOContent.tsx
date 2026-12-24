@@ -1,6 +1,7 @@
 import React from 'react';
 import { BookOpen, ArrowLeft, ArrowRight, CheckCircle2, Sparkles, Home, Layers, FileText } from 'lucide-react';
 import type { PublicRouteSection } from '../../services/publicRoutes';
+import { DownloadsCard } from '../downloads/DownloadsCard';
 
 interface PublicSEOContentProps {
   section: PublicRouteSection;
@@ -364,5 +365,9 @@ export const PublicSEOContent: React.FC<PublicSEOContentProps> = ({ section, onN
       </article>
     );
   }
+  if (section === 'downloads') {
+    return <DownloadsCard onBackHome={() => onNavigate('overview')} isRTL={isRTL} />;
+  }
+
   return null;
 };

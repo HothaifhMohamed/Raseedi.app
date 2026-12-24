@@ -214,6 +214,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
       about: 'عن رصيدي | رصيدي',
       support: 'الدعم الفني | رصيدي',
       guide: 'دليل الاستخدام | رصيدي',
+      downloads: 'تحميل تطبيق رصيدي للأندرويد | رصيدي',
     };
     document.title = titles[publicSection] || 'رصيدي | تطبيق تتبع المصاريف وإدارة الميزانية الشهرية';
   }, [publicSection]);
@@ -1198,6 +1199,17 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
               className="hover:text-[var(--color-accent)] hover:underline font-bold"
             >
               تطبيق مصاريف عربي
+            </a>
+            <span aria-hidden="true">•</span>
+            <a
+              href="/downloads"
+              onClick={(e) => {
+                e.preventDefault();
+                navigatePublicSection('downloads');
+              }}
+              className="hover:text-[var(--color-accent)] hover:underline"
+            >
+              {isRTL ? 'تحميل تطبيق الأندرويد' : 'Download Android App'}
             </a>
             <span aria-hidden="true">•</span>
             <span>

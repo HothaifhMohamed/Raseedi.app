@@ -1547,6 +1547,49 @@ service cloud.firestore {
           && incoming().createdAt == request.time;
         allow update, delete: if false;
       }
+
+      // Additive Academy Template Subcollections (fail-closed, zero mutation to existing org collections)
+      match /academyWallets/{walletId} {
+        allow get, list: if isValidId(orgId) && isOrgAccountantOrAbove(orgId);
+        allow create, update: if isValidId(orgId) && isValidId(walletId) && isVerifiedUser() && isOrgOwnerOrAdmin(orgId) && isOrgWritable(orgId);
+        allow delete: if false;
+      }
+
+      // Immutable append-only academy payment & reversal entries (never edit/delete posted entries)
+      match /academyPayments/{entryId} {
+        allow get, list: if isValidId(orgId) && isOrgAccountantOrAbove(orgId);
+        allow create: if isValidId(orgId) && isValidId(entryId) && isVerifiedUser() && isOrgAccountantOrAbove(orgId) && isOrgWritable(orgId);
+        allow update, delete: if false;
+      }
+
+      match /academyMappings/{mappingId} {
+        allow get, list: if isValidId(orgId) && isOrgAccountantOrAbove(orgId);
+        allow create, update: if isValidId(orgId) && isValidId(mappingId) && isVerifiedUser() && isOrgAccountantOrAbove(orgId) && isOrgWritable(orgId);
+        allow delete: if isValidId(orgId) && isValidId(mappingId) && isVerifiedUser() && isOrgOwnerOrAdmin(orgId) && isOrgWritable(orgId);
+      }
+
+      match /academyUnmappedEvents/{eventId} {
+        allow get, list: if isValidId(orgId) && isOrgAccountantOrAbove(orgId);
+        allow create, update: if isValidId(orgId) && isValidId(eventId) && isVerifiedUser() && isOrgAccountantOrAbove(orgId) && isOrgWritable(orgId);
+        allow delete: if false;
+      }
+
+      match /academyProposals/{proposalId} {
+        allow get, list: if isValidId(orgId) && isOrgAccountantOrAbove(orgId);
+        allow create, update: if isValidId(orgId) && isValidId(proposalId) && isVerifiedUser() && isOrgOwnerOrAdmin(orgId) && isOrgWritable(orgId);
+        allow delete: if false;
+      }
+
+      match /academyAuditLogs/{logId} {
+        allow get, list: if isValidId(orgId) && isOrgAccountantOrAbove(orgId);
+        allow create: if isValidId(orgId) && isValidId(logId) && isVerifiedUser() && isOrgAccountantOrAbove(orgId) && isOrgWritable(orgId);
+        allow update, delete: if false;
+      }
+
+      // Server-only Academy webhook secrets/keys: clients can NEVER read or write directly
+      match /academyIntegrationKeys/{keyId} {
+        allow read, write: if false;
+      }
     }
   }
 }

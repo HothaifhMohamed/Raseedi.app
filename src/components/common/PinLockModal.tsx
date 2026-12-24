@@ -1,6 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Lock, Delete, ShieldAlert } from 'lucide-react';
+import { Lock, Delete, ShieldAlert, Fingerprint } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { resolveBiometricLockAction } from '../../services/androidPlatform';
+import {
+  checkNativeBiometricAvailable,
+  isNativeAndroidOrCapacitor,
+  verifyNativeBiometric,
+} from '../../services/nativeShell';
 import {
   verifyPin,
   getPinLockoutState,
@@ -30,6 +36,7 @@ interface PinLockModalProps {
   expectedPinHash?: string;
   expectedPinSalt?: string;
   onVerify?: (enteredPin: string) => Promise<boolean> | boolean;
+  allowBiometric?: boolean;
 }
 
 export const PinLockModal: React.FC<PinLockModalProps> = ({
@@ -42,11 +49,16 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({
   expectedPinHash,
   expectedPinSalt,
   onVerify,
+  allowBiometric = false,
 }) => {
   const [pin, setPin] = useState('');
   const [visualStatus, setVisualStatus] = useState<PinVisualStatus>('idle');
   const [errorSeq, setErrorSeq] = useState(0);
   const [lockout, setLockout] = useState<PinLockoutState>(() => getPinLockoutState(lockoutKey));
+  const [biometricAvailable, setBiometricAvailable] = useState(false);
+  const [biometricFallbackToPin, setBiometricFallbackToPin] = useState(false);
+  const [biometricInProgress, setBiometricInProgress] = useState(false);
+  const biometricAutoAttemptedRef = useRef(false);
   const { settings, t } = useApp();
   const isEnglish = settings.language === 'en';
   const isRTL = !isEnglish;
@@ -98,12 +110,83 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({
     setPin('');
     setVisualStatus(current.isLocked ? 'locked' : 'idle');
     setErrorSeq(0);
+    setBiometricFallbackToPin(false);
+    setBiometricInProgress(false);
+    biometricAutoAttemptedRef.current = false;
+
+    if (allowBiometric && isNativeAndroidOrCapacitor() && settings.isAppLockEnabled && settings.isBiometricUnlockEnabled) {
+      let cancelled = false;
+      void checkNativeBiometricAvailable().then((avail) => {
+        if (cancelled || !mountedRef.current) return;
+        setBiometricAvailable(avail);
+      });
+      window.setTimeout(() => {
+        if (mountedRef.current) {
+          dialogRef.current?.focus();
+        }
+      }, 0);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setBiometricAvailable(false);
     window.setTimeout(() => {
       if (mountedRef.current) {
         dialogRef.current?.focus();
       }
     }, 0);
-  }, [isOpen, lockoutKey, clearSuccessTimer, cancelClear]);
+  }, [isOpen, lockoutKey, clearSuccessTimer, cancelClear, allowBiometric, settings.isAppLockEnabled, settings.isBiometricUnlockEnabled]);
+
+  const handleTriggerBiometric = useCallback(async () => {
+    if (biometricInProgress || lockout.isLocked || visualStatus === 'success') return;
+    setBiometricInProgress(true);
+    try {
+      const result = await verifyNativeBiometric({
+        title: isRTL ? 'فتح قفل رَصِيدِي' : 'Unlock Raseedi',
+        reason: isRTL ? 'تحقق بهويتك لفتح التطبيق' : 'Verify your identity to unlock Raseedi',
+        negativeButtonText: isRTL ? 'استخدام رمز PIN' : 'Use PIN',
+      });
+      if (!mountedRef.current) return;
+      if (result.verified) {
+        resetPinLockout(lockoutKey);
+        setLockout(getPinLockoutState(lockoutKey));
+        setVisualStatus('success');
+        clearSuccessTimer();
+        successTimerRef.current = window.setTimeout(() => {
+          successTimerRef.current = null;
+          if (!mountedRef.current) return;
+          onSuccess();
+          setPin('');
+          setVisualStatus('idle');
+        }, getPinSuccessDisplayMs(reducedMotion));
+      } else {
+        // Any cancel, error, or enrollment change silently falls back to PIN without counting against PIN lockout
+        setBiometricFallbackToPin(true);
+      }
+    } finally {
+      if (mountedRef.current) {
+        setBiometricInProgress(false);
+      }
+    }
+  }, [biometricInProgress, lockout.isLocked, visualStatus, isRTL, lockoutKey, clearSuccessTimer, onSuccess, reducedMotion]);
+
+  const biometricAction = allowBiometric
+    ? resolveBiometricLockAction({
+        isNative: isNativeAndroidOrCapacitor(),
+        isPinEnabled: Boolean(settings.isAppLockEnabled),
+        isBiometricEnabled: Boolean(settings.isBiometricUnlockEnabled),
+        isBiometricAvailable: biometricAvailable,
+        biometricFailedOrUnavailable: biometricFallbackToPin,
+        isPinLockedOut: lockout.isLocked,
+      })
+    : 'pin_only';
+
+  useEffect(() => {
+    if (!isOpen || biometricAction !== 'offer_biometric' || biometricAutoAttemptedRef.current) return;
+    biometricAutoAttemptedRef.current = true;
+    void handleTriggerBiometric();
+  }, [isOpen, biometricAction, handleTriggerBiometric]);
 
   useEffect(() => {
     if (!isOpen || !lockout.isLocked) return;
@@ -297,6 +380,19 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({
             ? 'Enter your 4-digit security PIN'
             : 'أدخل رمز الحماية المكون من 4 أرقام'}
         </p>
+
+        {allowBiometric && biometricAction === 'offer_biometric' && (
+          <button
+            type="button"
+            data-testid="pin-lock-biometric-btn"
+            disabled={biometricInProgress}
+            onClick={() => void handleTriggerBiometric()}
+            className="w-full min-h-[44px] mb-3 px-4 py-2 rounded-xl bg-[var(--color-accent)]/12 border border-[var(--color-accent)]/35 hover:border-[var(--color-accent)] text-[var(--color-accent)] text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+          >
+            <Fingerprint className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{isRTL ? 'فتح بالبصمة' : 'Unlock with Biometrics'}</span>
+          </button>
+        )}
 
         {/* Shared PIN Slots (dots fill sequentially, gold active frame, green check, gentle shake + red clear) */}
         <PinSlotsInput

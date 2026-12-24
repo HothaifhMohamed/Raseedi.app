@@ -26,6 +26,7 @@ import {
   Loader2,
   Crown,
   Megaphone,
+  Fingerprint,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useOrg } from '../../context/OrgContext';
@@ -38,6 +39,11 @@ import {
 import { ConfirmationModal } from '../common/ConfirmationModal';
 import { PinSlotsInput, usePrefersReducedMotion } from '../common/SensitiveFeedback';
 import { getPinSuccessDisplayMs, PinVisualStatus } from '../../services/sensitiveUiHelpers';
+import { resolveBiometricSettingState } from '../../services/androidPlatform';
+import {
+  checkNativeBiometricAvailable,
+  isNativeAndroidOrCapacitor,
+} from '../../services/nativeShell';
 import {
   HoldToTriggerButton,
   SaveActionButton,
@@ -200,12 +206,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     type: 'ok' | 'error' | 'info';
   } | null>(null);
 
+  const [biometricAvailable, setBiometricAvailable] = useState(false);
+  const isNativeShell = isNativeAndroidOrCapacitor();
+
   useEffect(() => {
     if (!isOpen) return;
     let cancelled = false;
     void checkPlatformNotificationPermission().then((status) => {
       if (!cancelled) setNotifPerm(status);
     });
+    if (isNativeShell) {
+      void checkNativeBiometricAvailable().then((avail) => {
+        if (!cancelled) setBiometricAvailable(avail);
+      });
+    } else {
+      setBiometricAvailable(false);
+    }
     return () => {
       cancelled = true;
     };
@@ -991,7 +1007,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   if (e.target.checked) {
                     setShowPinInput(true);
                   } else {
-                    updateSettings({ isAppLockEnabled: false, appPin: undefined, appPinSalt: undefined });
+                    updateSettings({
+                      isAppLockEnabled: false,
+                      appPin: undefined,
+                      appPinSalt: undefined,
+                      isBiometricUnlockEnabled: false,
+                    });
                   }
                 }}
                 className="w-4 h-4 accent-[var(--color-accent)] rounded cursor-pointer"
@@ -1013,6 +1034,51 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 >
                   {isRTL ? 'تغيير الرمز' : 'Change PIN'}
                 </button>
+              </div>
+            )}
+
+            {isNativeShell && (
+              <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--color-line)]">
+                <div className="flex items-start gap-2 min-w-0">
+                  <Fingerprint className="w-4 h-4 text-[var(--color-accent)] shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-[var(--color-ink)]">
+                      {isRTL ? 'فتح القفل بالبصمة (اختياري)' : 'Unlock with Biometrics (optional)'}
+                    </div>
+                    <div className="text-[11px] text-[var(--color-muted)]">
+                      {!settings.isAppLockEnabled
+                        ? isRTL
+                          ? 'فعّل رمز PIN أولاً لاستخدام البصمة كبديل سريع.'
+                          : 'Enable a PIN first to use biometrics.'
+                        : !biometricAvailable
+                        ? isRTL
+                          ? 'البصمة غير متاحة أو غير مسجلة على هذا الجهاز.'
+                          : 'Biometrics unavailable or not enrolled on this device.'
+                        : isRTL
+                        ? 'بديل سريع لقفل التطبيق مع بقاء رمز PIN متاحاً دائماً.'
+                        : 'Optional fast unlock alongside your PIN fallback.'}
+                    </div>
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  data-testid="settings-biometric-toggle"
+                  disabled={!settings.isAppLockEnabled || !biometricAvailable}
+                  checked={resolveBiometricSettingState({
+                    isPinEnabled: Boolean(settings.isAppLockEnabled),
+                    requestedEnabled: Boolean(settings.isBiometricUnlockEnabled),
+                  })}
+                  onChange={(e) => {
+                    updateSettings({
+                      isBiometricUnlockEnabled: resolveBiometricSettingState({
+                        isPinEnabled: Boolean(settings.isAppLockEnabled),
+                        requestedEnabled: e.target.checked,
+                      }),
+                    });
+                  }}
+                  aria-label={isRTL ? 'تفعيل فتح القفل بالبصمة' : 'Enable biometric unlock'}
+                  className="w-4 h-4 accent-[var(--color-accent)] rounded cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                />
               </div>
             )}
 

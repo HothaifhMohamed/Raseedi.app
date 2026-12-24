@@ -6,7 +6,7 @@
   },
   "rewrites": [
     {
-      "source": "/((?!api/|ads\\.txt|version\\.json|manifest\\.json|about$|expense-tracker$|expense-management$|monthly-budget$|arabic-expense-app|privacy$|terms$|support$|guide$).*)",
+      "source": "/((?!api/|ads\\.txt|version\\.json|manifest\\.json|\\.well-known/|offline\\.html|about$|expense-tracker$|expense-management$|monthly-budget$|arabic-expense-app|privacy$|terms$|support$|guide$|downloads$).*)",
       "destination": "/index.html"
     }
   ],

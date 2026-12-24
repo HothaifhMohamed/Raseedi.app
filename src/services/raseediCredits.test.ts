@@ -837,6 +837,7 @@ test('Upgrading a free user to PRO/Business/Admin/Active Org hides credits & ads
       billingCycle: 'monthly',
       expiresAt: now + 30 * CREDITS_24H_MS,
     },
+    nowMs: now,
   });
   assert.equal(shouldShowRaseediCreditsUi(proSummary), false);
   assert.equal(shouldShowAds(proSummary), false);

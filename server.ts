@@ -22,6 +22,13 @@ import {
   createStarterCostCentersForIndustry,
 } from './src/services/db';
 import { toMinor } from './src/services/currency';
+import {
+  createAcademyWebhookMemoryRegistry,
+  sanitizeAcademyAuditMetadata,
+  validateAcademyWebhookPayload,
+  verifyAcademyWebhookHmac,
+  type AcademyKeyScope,
+} from './src/services/academyWebhookSecurity';
 import type {
   OrganizationIndustry,
   OrganizationRole,
@@ -879,6 +886,19 @@ export async function createExpressApp(options?: { apiOnly?: boolean }) {
     },
   });
 
+  const academyWebhookLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      error: 'RATE_LIMITED',
+      message: 'تم تجاوز حد طلبات تكامل الأكاديمية. انتظر قليلاً وحاول مجدداً.',
+    },
+  });
+
+  const academyRegistry = createAcademyWebhookMemoryRegistry();
+
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, service: 'raseedi-server', cloudAdminReady: adminDbReady });
   });
@@ -1545,8 +1565,263 @@ Return JSON matching the schema with:
   app.post('/api/billing/webhook', express.raw({ type: 'application/json', limit: '64kb' }), handlePaymentWebhook);
   app.post('/api/webhooks/payment', express.raw({ type: 'application/json', limit: '64kb' }), handlePaymentWebhook);
 
+  // Academy Payments Webhook (raw body for HMAC-SHA256 over `${timestamp}.${rawBody}`)
+  app.post(
+    '/api/integrations/academy/payments',
+    academyWebhookLimiter,
+    express.raw({ type: 'application/json', limit: '64kb' }),
+    async (req: Request, res: Response) => {
+      const rawBody = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '';
+      const tsHeader = String(
+        req.headers['x-academy-timestamp'] || req.headers['x-raseedi-timestamp'] || ''
+      ).trim();
+      const sigHeader = String(
+        req.headers['x-academy-signature'] || req.headers['x-raseedi-signature'] || ''
+      ).trim();
+      const keyIdHeader = String(req.headers['x-academy-key-id'] || '').trim();
+
+      let secret = '';
+      let resolvedKeyId: string | null = null;
+
+      if (keyIdHeader) {
+        const keyLookup = academyRegistry.getWriteKeySecretForVerification(keyIdHeader);
+        if (!keyLookup) {
+          academyRegistry.recordAudit({
+            eventId: 'unknown',
+            sourceRef: 'unknown',
+            keyId: keyIdHeader.slice(0, 64),
+            outcome: 'rejected_key',
+            timestampHeader: tsHeader || null,
+            receivedAtMs: Date.now(),
+          });
+          res.status(401).json({ error: 'INVALID_OR_REVOKED_KEY' });
+          return;
+        }
+        if (keyLookup.record.scope !== 'write') {
+          academyRegistry.recordAudit({
+            eventId: 'unknown',
+            sourceRef: 'unknown',
+            keyId: keyLookup.record.keyId,
+            outcome: 'rejected_scope',
+            timestampHeader: tsHeader || null,
+            receivedAtMs: Date.now(),
+          });
+          res.status(403).json({ error: 'WRITE_SCOPE_REQUIRED' });
+          return;
+        }
+        secret = keyLookup.secret;
+        resolvedKeyId = keyLookup.record.keyId;
+      } else {
+        const envSecret = process.env.ACADEMY_WEBHOOK_SECRET?.trim() || '';
+        if (!envSecret) {
+          res.status(503).json({ error: 'ACADEMY_WEBHOOK_NOT_CONFIGURED' });
+          return;
+        }
+        secret = envSecret;
+        resolvedKeyId = 'env_primary_write';
+      }
+
+      const sigCheck = verifyAcademyWebhookHmac({
+        secret,
+        timestamp: tsHeader,
+        rawBody,
+        signature: sigHeader,
+      });
+
+      if (sigCheck.ok === false) {
+        const failCode = 'code' in sigCheck ? sigCheck.code : 'INVALID_SIGNATURE';
+        academyRegistry.recordAudit({
+          eventId: 'unknown',
+          sourceRef: 'unknown',
+          keyId: resolvedKeyId,
+          outcome: failCode === 'STALE_TIMESTAMP' ? 'rejected_timestamp' : 'rejected_signature',
+          timestampHeader: tsHeader || null,
+          receivedAtMs: Date.now(),
+        });
+        res.status(401).json({ error: failCode });
+        return;
+      }
+
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(rawBody);
+      } catch {
+        academyRegistry.recordAudit({
+          eventId: 'unknown',
+          sourceRef: 'unknown',
+          keyId: resolvedKeyId,
+          outcome: 'rejected_payload',
+          timestampHeader: tsHeader || null,
+          receivedAtMs: Date.now(),
+        });
+        res.status(400).json({ error: 'INVALID_JSON' });
+        return;
+      }
+
+      const validated = validateAcademyWebhookPayload(parsed);
+      if (validated.ok === false) {
+        const errCode = 'error' in validated ? validated.error : 'INVALID_PAYLOAD_FIELDS';
+        academyRegistry.recordAudit({
+          eventId: 'unknown',
+          sourceRef: 'unknown',
+          keyId: resolvedKeyId,
+          outcome: 'rejected_payload',
+          timestampHeader: tsHeader || null,
+          receivedAtMs: Date.now(),
+        });
+        res.status(400).json({ error: errCode });
+        return;
+      }
+
+      const payload = validated.payload;
+      if (academyRegistry.hasProcessed(payload.event_id, payload.source_ref)) {
+        academyRegistry.recordAudit({
+          eventId: payload.event_id,
+          sourceRef: payload.source_ref,
+          keyId: resolvedKeyId,
+          outcome: 'duplicate',
+          timestampHeader: tsHeader || null,
+          receivedAtMs: Date.now(),
+          currency: payload.currency,
+          amount: payload.amount,
+          period: payload.period,
+        });
+        res.status(200).json({
+          ok: true,
+          duplicate: true,
+          posted: false,
+          event_id: payload.event_id,
+          source_ref: payload.source_ref,
+        });
+        return;
+      }
+
+      // Persist idempotency & secret-free audit log entry (no secrets/signatures stored)
+      academyRegistry.markProcessed(payload.event_id, payload.source_ref);
+      const auditEntry = academyRegistry.recordAudit({
+        eventId: payload.event_id,
+        sourceRef: payload.source_ref,
+        keyId: resolvedKeyId,
+        outcome: 'accepted',
+        timestampHeader: tsHeader || null,
+        receivedAtMs: Date.now(),
+        currency: payload.currency,
+        amount: payload.amount,
+        period: payload.period,
+      });
+
+      res.status(200).json({
+        ok: true,
+        duplicate: false,
+        posted: true,
+        event_id: payload.event_id,
+        source_ref: payload.source_ref,
+        audit_id: auditEntry.id,
+        metadata: sanitizeAcademyAuditMetadata({
+          period: payload.period,
+          currency: payload.currency,
+          method: payload.method,
+        }),
+      });
+    }
+  );
+
   // Small JSON parser for non-scan API routes
   app.use('/api', express.json({ limit: '64kb' }));
+
+  // Academy Integration Key Management (admin-verified + active admin session required; never returns stored secret/hash)
+  app.get(
+    '/api/integrations/academy/keys',
+    adminStatusLimiter,
+    requireFirebaseAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      const authUser = req.authUser!;
+      if (!isAdminRequestUser(authUser) || !(await verifyServerAdminSession(req, authUser.uid))) {
+        res.status(403).json({ error: 'FORBIDDEN' });
+        return;
+      }
+      res.json({
+        ok: true,
+        envWriteKeyConfigured: Boolean(process.env.ACADEMY_WEBHOOK_SECRET?.trim()),
+        keys: academyRegistry.listPublicKeys(),
+      });
+    }
+  );
+
+  app.post(
+    '/api/integrations/academy/keys/rotate',
+    adminStatusLimiter,
+    requireFirebaseAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      const authUser = req.authUser!;
+      if (!isAdminRequestUser(authUser) || !(await verifyServerAdminSession(req, authUser.uid))) {
+        res.status(403).json({ error: 'FORBIDDEN' });
+        return;
+      }
+      const rawScope = String(req.body?.scope || '').trim().toLowerCase();
+      if (rawScope !== 'read' && rawScope !== 'write') {
+        res.status(400).json({ error: 'INVALID_SCOPE' });
+        return;
+      }
+      const rotated = academyRegistry.rotateKey(rawScope as AcademyKeyScope);
+      res.status(201).json({
+        ok: true,
+        key: rotated.key,
+        // Returned strictly once at rotation time; stored server-side hashed (scrypt)
+        secretOnce: rotated.secretPlainOnce,
+      });
+    }
+  );
+
+  app.post(
+    '/api/integrations/academy/keys/revoke',
+    adminStatusLimiter,
+    requireFirebaseAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      const authUser = req.authUser!;
+      if (!isAdminRequestUser(authUser) || !(await verifyServerAdminSession(req, authUser.uid))) {
+        res.status(403).json({ error: 'FORBIDDEN' });
+        return;
+      }
+      const keyId = String(req.body?.keyId || '').trim();
+      if (!keyId) {
+        res.status(400).json({ error: 'MISSING_KEY_ID' });
+        return;
+      }
+      const revoked = academyRegistry.revokeKey(keyId);
+      if (!revoked) {
+        res.status(404).json({ error: 'KEY_NOT_FOUND' });
+        return;
+      }
+      res.json({ ok: true, key: revoked });
+    }
+  );
+
+  // Academy Audit Log (read-only): accepts active READ API key OR verified admin session
+  app.get(
+    '/api/integrations/academy/audit',
+    adminStatusLimiter,
+    async (req: Request, res: Response) => {
+      const readApiKey = String(req.headers['x-academy-api-key'] || '').trim();
+      if (readApiKey) {
+        const matched = academyRegistry.verifyReadKey(readApiKey);
+        if (!matched) {
+          res.status(401).json({ error: 'INVALID_READ_KEY' });
+          return;
+        }
+        res.json({ ok: true, scope: 'read', logs: academyRegistry.getAuditLogs() });
+        return;
+      }
+      await requireFirebaseAuth(req as AuthenticatedRequest, res, async () => {
+        const authUser = (req as AuthenticatedRequest).authUser!;
+        if (!isAdminRequestUser(authUser) || !(await verifyServerAdminSession(req as AuthenticatedRequest, authUser.uid))) {
+          res.status(403).json({ error: 'FORBIDDEN' });
+          return;
+        }
+        res.json({ ok: true, scope: 'admin', logs: academyRegistry.getAuditLogs() });
+      });
+    }
+  );
 
   const handleAdminStatusOrBootstrap = async (req: AuthenticatedRequest, res: Response) => {
     const authUser = req.authUser!;

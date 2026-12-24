@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>لا يوجد اتصال بالإنترنت | رَصِيدِي</title>
+    <style>
+      :root {
+        --bg: #f5efe3;
+        --surface: #fffdf8;
+        --ink: #172321;
+        --muted: #5b6a67;
+        --line: #e4dac8;
+        --petrol: #0e5e58;
+        --petrol-dark: #08423e;
+        --gold: #c98e1f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1716;
+          --surface: #162220;
+          --ink: #f2ece1;
+          --muted: #a6b4b1;
+          --line: #273835;
+          --petrol: #1c8078;
+          --petrol-dark: #14635d;
+          --gold: #e8be56;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      .card {
+        width: 100%;
+        max-width: 380px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 28px 24px;
+        text-align: center;
+        box-shadow: 0 12px 30px rgba(8, 66, 62, 0.08);
+      }
+      .icon-wrap {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 16px;
+        border-radius: 16px;
+        background: rgba(14, 94, 88, 0.1);
+        border: 1px solid rgba(201, 142, 31, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--petrol);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.4;
+      }
+      p {
+        margin: 0 0 20px;
+        font-size: 14px;
+        line-height: 1.7;
+        color: var(--muted);
+      }
+      button {
+        width: 100%;
+        min-height: 48px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--petrol);
+        color: #fffdf8;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 180ms ease;
+      }
+      button:hover {
+        background: var(--petrol-dark);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 2px;
+      }
+      .note {
+        margin-top: 14px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="main" aria-live="polite">
+      <div class="icon-wrap" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="2" x2="22" y1="2" y2="22"></line>
+          <path d="M8.5 16.5a5 5 0 0 1 7 0"></path>
+          <path d="M2 8.82a15 15 0 0 1 4.17-2.65"></path>
+          <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"></path>
+          <path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"></path>
+          <path d="M5 13a10 10 0 0 1 5.24-2.76"></path>
+          <line x1="12" x2="12.01" y1="20" y2="20"></line>
+        </svg>
+      </div>
+      <h1>تعذّر الاتصال بخادم رَصِيدِي</h1>
+      <p>تحقّق من اتصالك بالإنترنت ثم أعد المحاولة. سيتم تحديث الشاشة تلقائياً فور عودة الاتصال.</p>
+      <button type="button" id="retry-btn">إعادة المحاولة</button>
+      <div class="note" id="status-note">في انتظار عودة الشبكة</div>
+    </main>
+    <script>
+      (function () {
+        var LIVE_URL = 'https://raseedi-app-steel.vercel.app/';
+        var btn = document.getElementById('retry-btn');
+        var note = document.getElementById('status-note');
+        function retry() {
+          if (note) note.textContent = 'جارٍ إعادة الاتصال...';
+          if (btn) btn.disabled = true;
+          window.location.replace(LIVE_URL);
+        }
+        if (btn) btn.addEventListener('click', retry);
+        window.addEventListener('online', retry);
+      })();
+    </script>
+  </body>
+</html>
