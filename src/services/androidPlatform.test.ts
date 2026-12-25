@@ -428,10 +428,10 @@ describe('androidPlatform: repository & security configuration invariants', () =
     assert.ok(wf.includes('android/app/src/main/assets/capacitor.config.json'));
     assert.ok(wf.includes('Duplicate plugin classpath'));
     assert.ok(wf.includes('PushNotificationsPlugin'));
-    assert.ok(wf.includes('Verify APK badging, Arabic label, version, and safe plugin classes'));
+    assert.ok(wf.includes('Verify APK badging, English label, version, and safe plugin classes'));
     assert.ok(wf.includes("versionCode='3'"));
     assert.ok(wf.includes("versionName='1.0.2'"));
-    assert.ok(wf.includes("application-label:'رَصِيدِي'"));
+    assert.ok(wf.includes("application-label:'Raseedi'"));
     assert.ok(wf.includes('MobileAdsInitProvider'));
     assert.ok(wf.includes('FirebaseInitProvider'));
     assert.ok(wf.includes('Smoke test APK launch on Android emulator'));
@@ -447,7 +447,7 @@ describe('androidPlatform: repository & security configuration invariants', () =
     const syncIdx = wf.indexOf('npx cap sync android');
     const verifyIdx = wf.indexOf('Verify synced Capacitor assets and plugin list');
     const gradleIdx = wf.indexOf('./gradlew assembleRelease');
-    const badgingIdx = wf.indexOf('Verify APK badging, Arabic label, version, and safe plugin classes');
+    const badgingIdx = wf.indexOf('Verify APK badging, English label, version, and safe plugin classes');
     const smokeIdx = wf.indexOf('Smoke test APK launch on Android emulator');
     const uploadIdx = wf.indexOf('Upload workflow artifact');
     assert.ok(syncIdx > 0 && verifyIdx > syncIdx && gradleIdx > verifyIdx);
