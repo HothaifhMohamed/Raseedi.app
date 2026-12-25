@@ -1325,7 +1325,7 @@ export function calculateMonthlySummary(
         categoryId,
         nameAr: cat?.nameAr || 'أخرى',
         nameEn: cat?.nameEn || 'Other',
-        color: cat?.color || '#7A7468',
+        color: cat?.color || '#615B50',
         amount: rounded,
         sharePct,
       };

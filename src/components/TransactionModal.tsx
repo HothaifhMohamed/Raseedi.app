@@ -1098,7 +1098,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4">
       <div
-        className="w-full sm:max-w-md max-h-[90vh] flex flex-col rounded-t-xl sm:rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] shadow-xl overflow-hidden raseedi-modal-enter"
+        className="w-full sm:max-w-md max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] shadow-xl overflow-hidden raseedi-modal-enter"
         dir={isRTL ? 'rtl' : 'ltr'}
       >
         {/* Header */}
@@ -1243,7 +1243,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     </span>
                   </span>
                   {!isPro && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-accent)]/12 text-[var(--color-accent)] text-xs font-bold shrink-0">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--color-accent)]/12 text-[var(--color-accent)] text-xs font-bold shrink-0">
                       {effectiveRemainingScans <= 0 ? (
                         <>
                           <Crown className="w-3 h-3" />

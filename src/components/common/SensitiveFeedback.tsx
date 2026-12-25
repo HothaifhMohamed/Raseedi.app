@@ -58,7 +58,7 @@ const CHECK_SIZE_MAP = {
 
 const CHECK_TONE_MAP = {
   success: 'text-[var(--color-income)]',
-  gold: 'text-[var(--color-gold)]',
+  gold: 'text-[var(--color-gold-text)] dark:text-[var(--color-gold)]',
   error: 'text-[var(--color-expense)]',
 } as const;
 

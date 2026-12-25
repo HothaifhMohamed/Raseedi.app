@@ -360,7 +360,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveNav('wallets')}
-                    className="text-[var(--color-gold)] hover:underline font-semibold inline-flex items-center gap-1 min-h-[28px]"
+                    className="text-[#F5D680] hover:underline font-semibold inline-flex items-center gap-1 min-h-[28px]"
                   >
                     <span>{isRTL ? 'إدارة المحافظ' : 'Manage Wallets'}</span>
                     <ArrowEnd className="w-3.5 h-3.5" />
@@ -385,7 +385,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 <span className="font-semibold text-white/90">
                   {isRTL ? 'تدفق الشهر الحالي (الدخل مقابل المصروفات)' : 'This Month (Income vs Expenses)'}
                 </span>
-                <span className="font-semibold num-tabular text-[var(--color-gold)]">
+                <span className="font-semibold num-tabular text-[#F5D680]">
                   {currentMonthCashflow.status === 'empty'
                     ? isRTL
                       ? 'لا توجد حركة'

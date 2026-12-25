@@ -1200,16 +1200,16 @@ const AUTO_WALLET_COLORS = [
   '#3E4E63',
   '#6A5243',
   '#1E6F73',
-  '#5E7F3A',
+  '#476528',
   '#7E4C76',
-  '#9E6F38',
+  '#7D511E',
 ];
 
 const AUTO_CATEGORY_COLORS = [
   '#1E6F73',
-  '#B5523B',
-  '#5E7F3A',
-  '#C99A2E',
+  '#9C3F2A',
+  '#476528',
+  '#7E5606',
   '#545E75',
   '#8F4A63',
   '#415B76',
@@ -1344,7 +1344,7 @@ export function mapCsvRowsToTransactions(params: {
           nameAr: 'أخرى',
           nameEn: 'Other',
           icon: 'Layers',
-          color: '#7A7468',
+          color: '#615B50',
           type: 'both',
           order: 99,
         },
@@ -1538,7 +1538,7 @@ export function mapCsvRowsToTransactions(params: {
     } else if (rawCat.trim()) {
       // Keep display label clean for invalid preview row without mutating autoCreatedCategories
       matchedCat = {
-        ...(fallbackCategory || { id: 'cat-other', nameAr: 'أخرى', nameEn: 'Other', icon: 'Layers', color: '#7A7468', type: 'both', order: 99 }),
+        ...(fallbackCategory || { id: 'cat-other', nameAr: 'أخرى', nameEn: 'Other', icon: 'Layers', color: '#615B50', type: 'both', order: 99 }),
         nameAr: rawCat.trim(),
         nameEn: rawCat.trim(),
       };
@@ -1759,7 +1759,7 @@ export async function mapCsvRowsToTransactionsChunked(params: {
           nameAr: 'أخرى',
           nameEn: 'Other',
           icon: 'Layers',
-          color: '#7A7468',
+          color: '#615B50',
           type: 'both',
           order: 99,
         },
@@ -1962,7 +1962,7 @@ export async function mapCsvRowsToTransactionsChunked(params: {
             nameAr: 'أخرى',
             nameEn: 'Other',
             icon: 'Layers',
-            color: '#7A7468',
+            color: '#615B50',
             type: 'both',
             order: 99,
           }),

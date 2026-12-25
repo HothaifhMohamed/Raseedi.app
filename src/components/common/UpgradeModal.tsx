@@ -532,7 +532,7 @@ export const UpgradeModal: React.FC = () => {
                     </h3>
                   </div>
                 </div>
-                <span className="px-2 py-0.5 rounded-md bg-[var(--color-income)] text-white text-xs font-bold shrink-0">
+                <span className="px-2 py-0.5 rounded-lg bg-[var(--color-income)] text-white text-xs font-bold shrink-0">
                   {cycleHumanLabel}
                 </span>
               </div>

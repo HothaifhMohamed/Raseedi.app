@@ -95,11 +95,11 @@ export function mergeSettingsWithDefaults(
 }
 
 export const DEFAULT_CATEGORIES: Category[] = [
-  { id: 'cat-restaurants', nameAr: 'مطاعم', nameEn: 'Restaurants', icon: 'Utensils', color: '#B5523B', type: 'expense', order: 1 },
-  { id: 'cat-cafes', nameAr: 'كافيهات ومشروبات', nameEn: 'Cafes', icon: 'Coffee', color: '#C99A2E', type: 'expense', order: 2 },
-  { id: 'cat-groceries', nameAr: 'سوبرماركت وتموين', nameEn: 'Groceries', icon: 'ShoppingCart', color: '#5E7F3A', type: 'expense', order: 3 },
+  { id: 'cat-restaurants', nameAr: 'مطاعم', nameEn: 'Restaurants', icon: 'Utensils', color: '#9C3F2A', type: 'expense', order: 1 },
+  { id: 'cat-cafes', nameAr: 'كافيهات ومشروبات', nameEn: 'Cafes', icon: 'Coffee', color: '#7E5606', type: 'expense', order: 2 },
+  { id: 'cat-groceries', nameAr: 'سوبرماركت وتموين', nameEn: 'Groceries', icon: 'ShoppingCart', color: '#476528', type: 'expense', order: 3 },
   { id: 'cat-transport', nameAr: 'مواصلات وأجرة', nameEn: 'Transport', icon: 'Car', color: '#1E6F73', type: 'expense', order: 4 },
-  { id: 'cat-fuel', nameAr: 'بنزين ووقود', nameEn: 'Fuel', icon: 'Fuel', color: '#9E6F38', type: 'expense', order: 5 },
+  { id: 'cat-fuel', nameAr: 'بنزين ووقود', nameEn: 'Fuel', icon: 'Fuel', color: '#7D511E', type: 'expense', order: 5 },
   { id: 'cat-bills', nameAr: 'فواتير واشتراكات', nameEn: 'Bills & Utilities', icon: 'Receipt', color: '#545E75', type: 'expense', order: 6 },
   { id: 'cat-rent', nameAr: 'إيجار وسكن', nameEn: 'Rent & Housing', icon: 'Home', color: '#6A5243', type: 'expense', order: 7 },
   { id: 'cat-shopping', nameAr: 'تسوق وملابس', nameEn: 'Shopping', icon: 'ShoppingBag', color: '#8F4A63', type: 'expense', order: 8 },
@@ -110,10 +110,10 @@ export const DEFAULT_CATEGORIES: Category[] = [
   { id: 'cat-travel', nameAr: 'سفر وسياحة', nameEn: 'Travel', icon: 'Plane', color: '#386377', type: 'expense', order: 13 },
   { id: 'cat-gifts', nameAr: 'هدايا ومناسبات', nameEn: 'Gifts', icon: 'Gift', color: '#994553', type: 'expense', order: 14 },
   { id: 'cat-charity', nameAr: 'صدقة وتبرعات', nameEn: 'Charity', icon: 'HandHeart', color: '#496A42', type: 'expense', order: 15 },
-  { id: 'cat-salary', nameAr: 'راتب شهري', nameEn: 'Salary', icon: 'Briefcase', color: '#5E7F3A', type: 'income', order: 16 },
+  { id: 'cat-salary', nameAr: 'راتب شهري', nameEn: 'Salary', icon: 'Briefcase', color: '#476528', type: 'income', order: 16 },
   { id: 'cat-freelance', nameAr: 'عمل حر وأعمال خاصة', nameEn: 'Freelance', icon: 'Laptop', color: '#1E6F73', type: 'income', order: 17 },
   { id: 'cat-withdraw', nameAr: 'سحب رصيد / مكافأة', nameEn: 'Withdraw Balance', icon: 'ArrowDownToLine', color: '#5B4F73', type: 'income', order: 18 },
-  { id: 'cat-other', nameAr: 'أخرى ومتنوعة', nameEn: 'Other', icon: 'Layers', color: '#7A7468', type: 'both', order: 19 },
+  { id: 'cat-other', nameAr: 'أخرى ومتنوعة', nameEn: 'Other', icon: 'Layers', color: '#615B50', type: 'both', order: 19 },
 ];
 
 export function createCleanDefaultWallet(
@@ -1191,56 +1191,56 @@ export function createStarterOrgCategories(
     { id: 'org-cat-ops', nameAr: 'مصروفات تشغيلية وإدارية', nameEn: 'Operating & Admin Expenses', icon: 'Receipt', color: '#545E75', type: 'expense', order: 6 },
     { id: 'org-cat-rent', nameAr: 'إيجار المقر والمرافق', nameEn: 'Office Rent & Utilities', icon: 'Home', color: '#6A5243', type: 'expense', order: 7 },
     { id: 'org-cat-marketing', nameAr: 'تسويق وإعلانات', nameEn: 'Marketing & Ads', icon: 'Tv', color: '#7E4C76', type: 'expense', order: 8 },
-    { id: 'org-cat-travel', nameAr: 'بدلات سفر وعهد موظفين', nameEn: 'Travel & Reimbursements', icon: 'Car', color: '#9E6F38', type: 'expense', order: 9 },
-    { id: 'org-cat-other', nameAr: 'بنود أخرى', nameEn: 'Other', icon: 'Layers', color: '#7A7468', type: 'both', order: 10 },
+    { id: 'org-cat-travel', nameAr: 'بدلات سفر وعهد موظفين', nameEn: 'Travel & Reimbursements', icon: 'Car', color: '#7D511E', type: 'expense', order: 9 },
+    { id: 'org-cat-other', nameAr: 'بنود أخرى', nameEn: 'Other', icon: 'Layers', color: '#615B50', type: 'both', order: 10 },
   ];
 
   switch (industry) {
     case 'retail':
       return [
-        { id: 'org-cat-sales', nameAr: 'مبيعات المتجر ونقاط البيع', nameEn: 'POS & Store Sales', icon: 'ShoppingBag', color: '#5E7F3A', type: 'income', order: 1 },
+        { id: 'org-cat-sales', nameAr: 'مبيعات المتجر ونقاط البيع', nameEn: 'POS & Store Sales', icon: 'ShoppingBag', color: '#476528', type: 'income', order: 1 },
         { id: 'org-cat-services', nameAr: 'مبيعات المتجر الإلكتروني', nameEn: 'Online Store Revenue', icon: 'Laptop', color: '#1E6F73', type: 'income', order: 2 },
-        { id: 'org-cat-suppliers', nameAr: 'مشتريات البضاعة والمخزون', nameEn: 'Inventory & Stock Purchases', icon: 'ShoppingCart', color: '#B5523B', type: 'expense', order: 3 },
-        { id: 'org-cat-shipping', nameAr: 'الشحن والتوصيل والتغليف', nameEn: 'Shipping & Packaging', icon: 'Car', color: '#9E6F38', type: 'expense', order: 4 },
+        { id: 'org-cat-suppliers', nameAr: 'مشتريات البضاعة والمخزون', nameEn: 'Inventory & Stock Purchases', icon: 'ShoppingCart', color: '#9C3F2A', type: 'expense', order: 3 },
+        { id: 'org-cat-shipping', nameAr: 'الشحن والتوصيل والتغليف', nameEn: 'Shipping & Packaging', icon: 'Car', color: '#7D511E', type: 'expense', order: 4 },
         ...baseCommon,
       ];
     case 'restaurant':
       return [
-        { id: 'org-cat-sales', nameAr: 'مبيعات الصالة والتيك أواي', nameEn: 'Dine-in & Takeaway Sales', icon: 'Utensils', color: '#5E7F3A', type: 'income', order: 1 },
+        { id: 'org-cat-sales', nameAr: 'مبيعات الصالة والتيك أواي', nameEn: 'Dine-in & Takeaway Sales', icon: 'Utensils', color: '#476528', type: 'income', order: 1 },
         { id: 'org-cat-services', nameAr: 'طلبات تطبيقات التوصيل', nameEn: 'Delivery App Revenue', icon: 'Coffee', color: '#1E6F73', type: 'income', order: 2 },
-        { id: 'org-cat-suppliers', nameAr: 'مشتريات خامات ومواد غذائية', nameEn: 'Food & Ingredients Supply', icon: 'ShoppingCart', color: '#B5523B', type: 'expense', order: 3 },
-        { id: 'org-cat-kitchen', nameAr: 'صيانة مطبخ وغاز وكهرباء', nameEn: 'Kitchen Utilities & Maintenance', icon: 'Fuel', color: '#9E6F38', type: 'expense', order: 4 },
+        { id: 'org-cat-suppliers', nameAr: 'مشتريات خامات ومواد غذائية', nameEn: 'Food & Ingredients Supply', icon: 'ShoppingCart', color: '#9C3F2A', type: 'expense', order: 3 },
+        { id: 'org-cat-kitchen', nameAr: 'صيانة مطبخ وغاز وكهرباء', nameEn: 'Kitchen Utilities & Maintenance', icon: 'Fuel', color: '#7D511E', type: 'expense', order: 4 },
         ...baseCommon,
       ];
     case 'tech':
       return [
-        { id: 'org-cat-sales', nameAr: 'اشتراكات برمجية وعقود تطوير', nameEn: 'SaaS & Development Contracts', icon: 'Laptop', color: '#5E7F3A', type: 'income', order: 1 },
+        { id: 'org-cat-sales', nameAr: 'اشتراكات برمجية وعقود تطوير', nameEn: 'SaaS & Development Contracts', icon: 'Laptop', color: '#476528', type: 'income', order: 1 },
         { id: 'org-cat-services', nameAr: 'استشارات ودعم فني', nameEn: 'Technical Consulting', icon: 'Briefcase', color: '#1E6F73', type: 'income', order: 2 },
-        { id: 'org-cat-suppliers', nameAr: 'خوادم سحابية وتراخيص برمجية', nameEn: 'Cloud Servers & Software Licenses', icon: 'Receipt', color: '#B5523B', type: 'expense', order: 3 },
+        { id: 'org-cat-suppliers', nameAr: 'خوادم سحابية وتراخيص برمجية', nameEn: 'Cloud Servers & Software Licenses', icon: 'Receipt', color: '#9C3F2A', type: 'expense', order: 3 },
         { id: 'org-cat-equipment', nameAr: 'أجهزة ومعدات تقنية', nameEn: 'Hardware & IT Equipment', icon: 'Laptop', color: '#3E4E63', type: 'expense', order: 4 },
         ...baseCommon,
       ];
     case 'construction':
       return [
-        { id: 'org-cat-sales', nameAr: 'مستخلصات مشاريع ومقاولات', nameEn: 'Project Progress Billings', icon: 'Home', color: '#5E7F3A', type: 'income', order: 1 },
+        { id: 'org-cat-sales', nameAr: 'مستخلصات مشاريع ومقاولات', nameEn: 'Project Progress Billings', icon: 'Home', color: '#476528', type: 'income', order: 1 },
         { id: 'org-cat-services', nameAr: 'استشارات وإشراف هندسي', nameEn: 'Engineering Supervision', icon: 'Briefcase', color: '#1E6F73', type: 'income', order: 2 },
-        { id: 'org-cat-suppliers', nameAr: 'مواد بناء وتشطيبات', nameEn: 'Building Materials & Supplies', icon: 'ShoppingCart', color: '#B5523B', type: 'expense', order: 3 },
-        { id: 'org-cat-subcontractors', nameAr: 'مقاولي الباطن والمعدات', nameEn: 'Subcontractors & Equipment', icon: 'Car', color: '#9E6F38', type: 'expense', order: 4 },
+        { id: 'org-cat-suppliers', nameAr: 'مواد بناء وتشطيبات', nameEn: 'Building Materials & Supplies', icon: 'ShoppingCart', color: '#9C3F2A', type: 'expense', order: 3 },
+        { id: 'org-cat-subcontractors', nameAr: 'مقاولي الباطن والمعدات', nameEn: 'Subcontractors & Equipment', icon: 'Car', color: '#7D511E', type: 'expense', order: 4 },
         ...baseCommon,
       ];
     case 'medical':
       return [
-        { id: 'org-cat-sales', nameAr: 'كشوفات وخدمات طبية', nameEn: 'Medical Consultations & Visits', icon: 'HeartPulse', color: '#5E7F3A', type: 'income', order: 1 },
+        { id: 'org-cat-sales', nameAr: 'كشوفات وخدمات طبية', nameEn: 'Medical Consultations & Visits', icon: 'HeartPulse', color: '#476528', type: 'income', order: 1 },
         { id: 'org-cat-services', nameAr: 'تعاقدات التأمين والتحاليل', nameEn: 'Insurance & Lab Contracts', icon: 'Pill', color: '#1E6F73', type: 'income', order: 2 },
-        { id: 'org-cat-suppliers', nameAr: 'مستلزمات طبية وأدوية', nameEn: 'Medical Supplies & Pharma', icon: 'Pill', color: '#B5523B', type: 'expense', order: 3 },
+        { id: 'org-cat-suppliers', nameAr: 'مستلزمات طبية وأدوية', nameEn: 'Medical Supplies & Pharma', icon: 'Pill', color: '#9C3F2A', type: 'expense', order: 3 },
         { id: 'org-cat-lab', nameAr: 'صيانة أجهزة وتعقيم', nameEn: 'Equipment Calibration & Sterilization', icon: 'HeartPulse', color: '#A03838', type: 'expense', order: 4 },
         ...baseCommon,
       ];
     default:
       return [
-        { id: 'org-cat-sales', nameAr: 'مبيعات وإيرادات تشغيلية', nameEn: 'Operating Revenue', icon: 'Briefcase', color: '#5E7F3A', type: 'income', order: 1 },
+        { id: 'org-cat-sales', nameAr: 'مبيعات وإيرادات تشغيلية', nameEn: 'Operating Revenue', icon: 'Briefcase', color: '#476528', type: 'income', order: 1 },
         { id: 'org-cat-services', nameAr: 'استشارات وخدمات عملاء', nameEn: 'Client Services', icon: 'Laptop', color: '#1E6F73', type: 'income', order: 2 },
-        { id: 'org-cat-suppliers', nameAr: 'مشتريات وموردين', nameEn: 'Suppliers & Inventory', icon: 'ShoppingCart', color: '#B5523B', type: 'expense', order: 3 },
+        { id: 'org-cat-suppliers', nameAr: 'مشتريات وموردين', nameEn: 'Suppliers & Inventory', icon: 'ShoppingCart', color: '#9C3F2A', type: 'expense', order: 3 },
         ...baseCommon,
       ];
   }
@@ -1565,7 +1565,7 @@ export function generateDemoSeedData(mainCurrency = 'EGP'): Partial<AppDatabaseD
       currency: mainCurrency,
       deadline: '2027-03-31',
       icon: 'Smartphone',
-      color: '#5E7F3A',
+      color: '#476528',
       walletId: 'w-bank',
       isCompleted: false,
       createdAt: Date.now() - 1500000,

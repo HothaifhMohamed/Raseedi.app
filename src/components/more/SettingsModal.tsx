@@ -552,7 +552,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     data-testid="theme-btn-dark"
                     aria-pressed={settings.theme === 'dark'}
                     onClick={() => updateSettings({ theme: 'dark' })}
-                    className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors min-h-[32px] ${
+                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors min-h-[32px] ${
                       settings.theme === 'dark'
                         ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-xs'
                         : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -566,7 +566,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     data-testid="theme-btn-light"
                     aria-pressed={settings.theme === 'light'}
                     onClick={() => updateSettings({ theme: 'light' })}
-                    className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors min-h-[32px] ${
+                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors min-h-[32px] ${
                       settings.theme === 'light'
                         ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-xs'
                         : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -580,7 +580,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     data-testid="theme-btn-system"
                     aria-pressed={settings.theme === 'system'}
                     onClick={() => updateSettings({ theme: 'system' })}
-                    className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors min-h-[32px] ${
+                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors min-h-[32px] ${
                       settings.theme === 'system'
                         ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-xs'
                         : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -605,7 +605,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center gap-1 p-1 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg">
                 <button
                   onClick={() => updateSettings({ language: 'ar' })}
-                  className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors min-h-[32px] ${
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors min-h-[32px] ${
                     settings.language === 'ar'
                       ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-xs'
                       : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -615,7 +615,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </button>
                 <button
                   onClick={() => updateSettings({ language: 'en' })}
-                  className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors min-h-[32px] ${
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors min-h-[32px] ${
                     settings.language === 'en'
                       ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-xs'
                       : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -639,7 +639,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center gap-1 p-1 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg">
                 <button
                   onClick={() => updateSettings({ digitFormat: 'western' })}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors min-h-[32px] ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors min-h-[32px] ${
                     settings.digitFormat === 'western'
                       ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-xs'
                       : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -649,7 +649,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </button>
                 <button
                   onClick={() => updateSettings({ digitFormat: 'arabic' })}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors min-h-[32px] ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors min-h-[32px] ${
                     settings.digitFormat === 'arabic'
                       ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-xs'
                       : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -668,7 +668,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <button
                     key={dec}
                     onClick={() => updateSettings({ decimalPlaces: dec })}
-                    className={`w-7 h-7 rounded-md text-xs font-semibold transition-colors min-h-[28px] ${
+                    className={`w-7 h-7 rounded-lg text-xs font-semibold transition-colors min-h-[28px] ${
                       settings.decimalPlaces === dec
                         ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-xs'
                         : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -948,14 +948,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             return copy;
                           })
                         }
-                        className="w-24 px-2 py-1 bg-[var(--color-bg)] border border-[var(--color-line)] rounded-md text-xs font-bold text-center text-[var(--color-ink)] num-tabular min-h-[34px] focus:outline-none focus:border-[var(--color-accent)]"
+                        className="w-24 px-2 py-1 bg-[var(--color-bg)] border border-[var(--color-line)] rounded-lg text-xs font-bold text-center text-[var(--color-ink)] num-tabular min-h-[34px] focus:outline-none focus:border-[var(--color-accent)]"
                       />
                       {isCustom && (
                         <button
                           type="button"
                           onClick={() => handleResetSingleRate(code)}
                           title={isRTL ? 'استعادة السعر التلقائي' : 'Reset to auto rate'}
-                          className="p-1.5 rounded-md border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] min-h-[34px] min-w-[30px] flex items-center justify-center"
+                          className="p-1.5 rounded-lg border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] min-h-[34px] min-w-[30px] flex items-center justify-center"
                         >
                           <RotateCcw className="w-3 h-3" />
                         </button>

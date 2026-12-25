@@ -284,39 +284,104 @@ describe('androidPlatform: repository & security configuration invariants', () =
     assert.equal(MOBILE_DOWNLOAD_NOTICE_STORAGE_KEY, 'raseedi_android_download_notice_v1');
   });
 
-  it('configures Capacitor live site securely with offline fallback', () => {
+  it('configures Capacitor live site securely with Arabic-only label, safe plugin whitelist, and offline fallback', () => {
     const capConfig = readRepoFile('capacitor.config.ts');
+    assert.ok(capConfig.includes("appName: 'رَصِيدِي'"));
+    assert.equal(capConfig.includes('Raseedi /'), false);
     assert.ok(capConfig.includes(`'${LIVE_APP_ORIGIN}/'`));
     assert.ok(capConfig.includes('url: LIVE_SITE_URL'));
     assert.ok(capConfig.includes('cleartext: false'));
     assert.ok(capConfig.includes('allowMixedContent: false'));
     assert.ok(capConfig.includes(`'${LIVE_APP_HOST}'`));
     assert.ok(capConfig.includes("errorPath: 'offline.html'"));
+    assert.ok(capConfig.includes('includePlugins:'));
+    assert.equal(capConfig.includes("'@capacitor/push-notifications'"), false);
     assert.ok(capConfig.includes('launchAutoHide: true'));
     assert.ok(capConfig.includes('launchShowDuration: 3000'));
-    assert.ok(capConfig.includes("backgroundColor: '#F5EFE3'"));
+    assert.ok(capConfig.includes("backgroundColor: '#08423E'"));
   });
 
-  it('guards native startup in MainActivity, styles.xml, proguard-rules.pro, and build.gradle', () => {
+  it('keeps native startup minimal and crash-free across MainActivity, Manifest, styles, gradle, plugins, and icons', () => {
     const mainActivity = readRepoFile('android/app/src/main/java/com/raseedi/app/MainActivity.java');
-    assert.ok(mainActivity.includes('if (this.bridge != null)'));
-    assert.ok(mainActivity.includes('webView.post('));
-    assert.ok(mainActivity.includes('catch (Throwable'));
+    assert.ok(mainActivity.includes('public class MainActivity extends BridgeActivity'));
+    assert.equal(mainActivity.includes('MobileAds'), false);
+    assert.equal(mainActivity.includes('EdgeToEdge'), false);
+
+    const manifest = readRepoFile('android/app/src/main/AndroidManifest.xml');
+    assert.equal(manifest.includes('com.google.android.gms.ads.INTEGRATION_MANAGER'), false);
+    assert.ok(manifest.includes('android:label="@string/app_name"'));
+
+    const strings = readRepoFile('android/app/src/main/res/values/strings.xml');
+    assert.ok(strings.includes('<string name="app_name">رَصِيدِي</string>'));
+    assert.ok(strings.includes('<string name="title_activity_main">رَصِيدِي</string>'));
+    assert.equal(strings.includes('Raseedi'), false);
 
     const styles = readRepoFile('android/app/src/main/res/values/styles.xml');
     assert.ok(styles.includes('postSplashScreenTheme'));
-    assert.ok(styles.includes('windowSplashScreenBackground'));
+    assert.ok(styles.includes('<item name="windowSplashScreenBackground">#08423E</item>'));
     assert.ok(styles.includes('windowSplashScreenAnimatedIcon'));
+    assert.equal(styles.includes('android:background">@drawable/splash'), false);
 
     const proguard = readRepoFile('android/app/proguard-rules.pro');
     assert.ok(proguard.includes('com.getcapacitor.**'));
     assert.ok(proguard.includes('com.raseedi.app.MainActivity'));
-    assert.ok(proguard.includes('com.google.android.gms.ads.MobileAds'));
+    assert.equal(proguard.includes('MobileAds'), false);
+
+    const varsGradle = readRepoFile('android/variables.gradle');
+    assert.ok(/compileSdkVersion\s*=\s*37\b/.test(varsGradle));
+    assert.ok(/targetSdkVersion\s*=\s*35\b/.test(varsGradle));
+    assert.ok(/minSdkVersion\s*=\s*26\b/.test(varsGradle));
 
     const buildGradle = readRepoFile('android/app/build.gradle');
     assert.ok(buildGradle.includes('targetSdkVersion rootProject.ext.targetSdkVersion'));
-    assert.ok(/versionCode\s+2\b/.test(buildGradle));
-    assert.ok(/versionName\s+"1\.0\.1"/.test(buildGradle));
+    assert.equal(buildGradle.includes('play-services-ads'), false);
+    assert.ok(/minifyEnabled\s+false\b/.test(buildGradle));
+    assert.ok(/versionCode\s+3\b/.test(buildGradle));
+    assert.ok(/versionName\s+"1\.0\.2"/.test(buildGradle));
+
+    const pluginsJson = JSON.parse(readRepoFile('android/app/src/main/assets/capacitor.plugins.json'));
+    assert.ok(Array.isArray(pluginsJson) && pluginsJson.length === 7);
+    assert.equal(
+      pluginsJson.some((p: { pkg?: string }) => p.pkg === '@capacitor/push-notifications'),
+      false
+    );
+    assert.equal(
+      pluginsJson.some((p: { pkg?: string }) => p.pkg === '@capgo/capacitor-native-biometric'),
+      false
+    );
+
+    const settingsGradle = readRepoFile('android/capacitor.settings.gradle');
+    assert.equal(settingsGradle.includes('capacitor-push-notifications'), false);
+    const capBuildGradle = readRepoFile('android/app/capacitor.build.gradle');
+    assert.equal(capBuildGradle.includes('capacitor-push-notifications'), false);
+
+    const iconBg = readRepoFile('android/app/src/main/res/values/ic_launcher_background.xml');
+    assert.ok(iconBg.includes('#08423E'));
+    assert.equal(iconBg.includes('#F5EFE3'), false);
+
+    for (const adaptive of [
+      'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml',
+      'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml',
+    ]) {
+      const xml = readRepoFile(adaptive);
+      assert.ok(xml.includes('<background'));
+      assert.ok(xml.includes('<foreground'));
+      assert.ok(xml.includes('<monochrome'));
+    }
+
+    for (const density of ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
+      for (const file of [
+        'ic_launcher.png',
+        'ic_launcher_round.png',
+        'ic_launcher_foreground.png',
+        'ic_launcher_monochrome.png',
+      ]) {
+        assert.ok(
+          fs.existsSync(path.join(ROOT, `android/app/src/main/res/mipmap-${density}/${file}`)),
+          `Missing mipmap-${density}/${file}`
+        );
+      }
+    }
   });
 
   it('keeps native JS plugins dynamically imported, push/biometric deferred, and SW/reload skipped on native', () => {
@@ -348,7 +413,7 @@ describe('androidPlatform: repository & security configuration invariants', () =
     assert.ok(appSrc.includes('isStartupReady: () => !isLoading'));
   });
 
-  it('verifies CI workflow runs cap sync and checks synced assets & plugin uniqueness', () => {
+  it('verifies CI workflow runs cap sync, checks safe plugins, verifies APK badging, and runs emulator smoke test', () => {
     const wf = readRepoFile('.github/workflows/android-release.yml');
     assert.ok(wf.includes("NODE_VERSION: '24'"));
     assert.ok(wf.includes('npm run build'));
@@ -357,6 +422,16 @@ describe('androidPlatform: repository & security configuration invariants', () =
     assert.ok(wf.includes('android/app/src/main/assets/public/offline.html'));
     assert.ok(wf.includes('android/app/src/main/assets/capacitor.config.json'));
     assert.ok(wf.includes('Duplicate plugin classpath'));
+    assert.ok(wf.includes('PushNotificationsPlugin'));
+    assert.ok(wf.includes('Verify APK badging, Arabic label, version, and safe plugin classes'));
+    assert.ok(wf.includes("versionCode='3'"));
+    assert.ok(wf.includes("versionName='1.0.2'"));
+    assert.ok(wf.includes("application-label:'رَصِيدِي'"));
+    assert.ok(wf.includes('MobileAdsInitProvider'));
+    assert.ok(wf.includes('FirebaseInitProvider'));
+    assert.ok(wf.includes('Smoke test APK launch on Android emulator'));
+    assert.ok(wf.includes('reactivecircus/android-emulator-runner@v2'));
+    assert.ok(wf.includes('pidof com.raseedi.app'));
     assert.ok(wf.includes('ANDROID_SIGNING_PASSPHRASE'));
     assert.ok(wf.includes('.github/signing/raseedi-release.tar.gz.enc'));
     assert.ok(wf.includes('apksigner'));
@@ -367,7 +442,11 @@ describe('androidPlatform: repository & security configuration invariants', () =
     const syncIdx = wf.indexOf('npx cap sync android');
     const verifyIdx = wf.indexOf('Verify synced Capacitor assets and plugin list');
     const gradleIdx = wf.indexOf('./gradlew assembleRelease');
+    const badgingIdx = wf.indexOf('Verify APK badging, Arabic label, version, and safe plugin classes');
+    const smokeIdx = wf.indexOf('Smoke test APK launch on Android emulator');
+    const uploadIdx = wf.indexOf('Upload workflow artifact');
     assert.ok(syncIdx > 0 && verifyIdx > syncIdx && gradleIdx > verifyIdx);
+    assert.ok(badgingIdx > gradleIdx && smokeIdx > badgingIdx && uploadIdx > smokeIdx);
   });
 
   it('exposes /downloads in sitemap.xml and excludes static/SEO routes in vercel.json', () => {

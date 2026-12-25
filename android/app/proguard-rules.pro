@@ -17,10 +17,3 @@
 -keep @interface com.getcapacitor.annotation.** { *; }
 -keep @interface com.getcapacitor.PluginMethod { *; }
 
-# Keep biometric plugin entry points.
--keep public class ee.forgr.biometric.** { *; }
-
-# Keep Google Mobile Ads WebView registration API intact.
--keep public class com.google.android.gms.ads.MobileAds { *; }
--dontwarn com.google.android.gms.ads.**
--dontwarn com.google.firebase.messaging.**

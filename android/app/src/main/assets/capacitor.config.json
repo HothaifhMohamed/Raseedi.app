@@ -1,8 +1,40 @@
 {
 	"appId": "com.raseedi.app",
-	"appName": "Raseedi / رَصِيدِي",
+	"appName": "رَصِيدِي",
 	"webDir": "dist",
 	"server": {
-		"androidScheme": "https"
+		"url": "https://raseedi-app-steel.vercel.app/",
+		"androidScheme": "https",
+		"cleartext": false,
+		"allowNavigation": [
+			"raseedi-app-steel.vercel.app",
+			"gen-lang-client-0083178756.firebaseapp.com",
+			"accounts.google.com"
+		],
+		"errorPath": "offline.html"
+	},
+	"android": {
+		"allowMixedContent": false,
+		"includePlugins": [
+			"@capacitor/app",
+			"@capacitor/browser",
+			"@capacitor/camera",
+			"@capacitor/filesystem",
+			"@capacitor/network",
+			"@capacitor/share",
+			"@capacitor/splash-screen"
+		]
+	},
+	"plugins": {
+		"SplashScreen": {
+			"launchAutoHide": true,
+			"launchShowDuration": 3000,
+			"launchFadeOutDuration": 200,
+			"backgroundColor": "#08423E",
+			"androidScaleType": "CENTER_INSIDE",
+			"showSpinner": false,
+			"splashFullScreen": false,
+			"splashImmersive": false
+		}
 	}
 }

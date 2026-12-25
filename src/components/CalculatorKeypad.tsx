@@ -48,7 +48,7 @@ export const CalculatorKeypad: React.FC<CalculatorKeypadProps> = ({
         <button
           type="button"
           onClick={onOpenCurrencyPicker}
-          className="flex items-center gap-1.5 px-2.5 py-1 bg-[var(--color-accent)]/10 hover:bg-[var(--color-accent)]/20 text-[var(--color-accent)] font-semibold rounded-md text-xs transition border border-[var(--color-accent)]/30 min-h-[32px]"
+          className="flex items-center gap-1.5 px-2.5 py-1 bg-[var(--color-accent)]/10 hover:bg-[var(--color-accent)]/20 text-[var(--color-accent)] font-semibold rounded-lg text-xs transition border border-[var(--color-accent)]/30 min-h-[32px]"
         >
           <span>{currencyCode}</span>
         </button>

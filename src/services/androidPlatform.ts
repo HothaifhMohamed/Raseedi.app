@@ -14,7 +14,7 @@ export const ANDROID_DOWNLOAD_URL =
   'https://github.com/HothaifhMohamed/Raseedi.app/releases/latest/download/raseedi.apk';
 export const ANDROID_RELEASE_TAG_DOWNLOAD_URL =
   'https://github.com/HothaifhMohamed/Raseedi.app/releases/download/android-latest/raseedi.apk';
-export const ANDROID_APP_VERSION = '1.0.1';
+export const ANDROID_APP_VERSION = '1.0.2';
 export const ANDROID_SIGNING_SHA256 =
   'F7:11:A3:B1:C2:77:A1:90:BC:8F:D7:DC:69:17:42:A8:B8:1C:0C:48:9A:AA:99:5D:C7:34:28:79:19:46:5C:1A';
 export const DOWNLOADS_PAGE_PATH = '/downloads';

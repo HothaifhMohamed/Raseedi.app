@@ -991,7 +991,7 @@ export const OrganizationHubModal: React.FC = () => {
                   {t('orgHubTitle')} — {activeOrganization.name}
                 </h2>
                 {activeOrgRole && (
-                  <span className="px-2 py-0.5 rounded-md bg-[var(--color-accent)]/15 text-[var(--color-accent)] text-[11px] font-bold">
+                  <span className="px-2 py-0.5 rounded-lg bg-[var(--color-accent)]/15 text-[var(--color-accent)] text-[11px] font-bold">
                     {roleLabel(activeOrgRole)}
                   </span>
                 )}
@@ -1991,7 +1991,7 @@ export const OrganizationHubModal: React.FC = () => {
                       </span>
                     </h3>
                     <span
-                      className={`px-2 py-0.5 rounded-md text-[11px] font-bold num-tabular ${
+                      className={`px-2 py-0.5 rounded-lg text-[11px] font-bold num-tabular ${
                         seatStatus.canAdd
                           ? 'bg-[var(--color-income)]/12 text-[var(--color-income)]'
                           : 'bg-[var(--color-expense)]/12 text-[var(--color-expense)]'

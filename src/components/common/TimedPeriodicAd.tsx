@@ -182,7 +182,7 @@ export const TimedPeriodicAd: React.FC<TimedPeriodicAdProps> = ({
         {/* Top bar: subtle sponsored label + prominent fast Close button */}
         <div className="px-3.5 py-2 bg-[var(--color-bg)]/90 border-b border-[var(--color-line)] flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/35 text-xs font-bold text-[var(--color-gold-text)] shrink-0">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/35 text-xs font-bold text-[var(--color-gold-text)] shrink-0">
               <Tag className="w-3 h-3 shrink-0" />
               <span>{isRTL ? 'إعلان' : 'Sponsored'}</span>
             </span>

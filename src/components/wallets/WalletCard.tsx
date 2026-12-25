@@ -197,7 +197,7 @@ const WalletCardComponent: React.FC<WalletCardProps> = ({
               {isExcluded && (
                 <span
                   data-testid="wallet-excluded-badge"
-                  className="inline-flex items-center gap-1 bg-black/20 px-2 py-1 rounded-md text-xs font-semibold text-white/95 shrink-0"
+                  className="inline-flex items-center gap-1 bg-black/20 px-2 py-1 rounded-lg text-xs font-semibold text-white/95 shrink-0"
                 >
                   <EyeOff className="w-3.5 h-3.5 shrink-0" />
                   <span>{isRTL ? 'مستثناة' : 'Excluded'}</span>

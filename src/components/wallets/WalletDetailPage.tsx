@@ -276,7 +276,7 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
 
             <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/15 text-xs">
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-md bg-white/20 flex items-center justify-center shrink-0">
+                <div className="w-6 h-6 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
                   <TrendingUp className="w-3.5 h-3.5 text-white" />
                 </div>
                 <div>
@@ -290,7 +290,7 @@ export const WalletDetailPage: React.FC<WalletDetailPageProps> = ({ walletId }) 
               </div>
 
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-md bg-white/20 flex items-center justify-center shrink-0">
+                <div className="w-6 h-6 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
                   <TrendingDown className="w-3.5 h-3.5 text-white" />
                 </div>
                 <div>

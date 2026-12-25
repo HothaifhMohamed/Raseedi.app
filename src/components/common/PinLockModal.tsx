@@ -362,7 +362,7 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({
               ? 'bg-[var(--color-expense)]/10 border-[var(--color-expense)]/35 text-[var(--color-expense)]'
               : effectiveStatus === 'success'
               ? 'bg-[var(--color-income)]/10 border-[var(--color-income)]/35 text-[var(--color-income)]'
-              : 'bg-[var(--color-gold)]/10 border-[var(--color-gold)]/30 text-[var(--color-gold)]'
+              : 'bg-[var(--color-gold)]/10 border-[var(--color-gold)]/30 text-[var(--color-gold-text)] dark:text-[var(--color-gold)]'
           }`}
         >
           <Lock className="w-8 h-8" aria-hidden="true" />

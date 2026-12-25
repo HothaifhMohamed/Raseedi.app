@@ -15,8 +15,8 @@
   --color-gold: #C98E1F;
   --color-gold-soft: #FBF1D6;
   --color-gold-text: #7E5308;
-  --color-income: #117A54;
-  --color-expense: #BA3F33;
+  --color-income: #0B6645;
+  --color-expense: #A33025;
   --color-warning: #C98E1F;
   --color-warning-text: #7E5308;
   --color-hero-bg: #08423E;
@@ -24,6 +24,12 @@
   --color-hero-expense: #F5A89B;
   --color-fab-from: #0E5E58;
   --color-fab-to: #13766E;
+
+  /* Canonical Radius System (8 / 12 / 16 / 24 px; use rounded-full strictly for pills/circles) */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
 
   /* Material Depth — Petrol-tinted layered shadows (never pure black) */
   --shadow-rest: 0 1px 2px rgba(8, 66, 62, 0.05), 0 4px 12px -4px rgba(8, 66, 62, 0.07);
@@ -56,7 +62,7 @@
   --color-gold-soft: #252012;
   --color-gold-text: #F5D680;
   --color-income: #42CF95;
-  --color-expense: #F07668;
+  --color-expense: #F58B7E;
   --color-warning: #E8BE56;
   --color-warning-text: #F5D680;
   --color-hero-bg: #0C3633;
@@ -114,6 +120,23 @@
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
+}
+
+/* Canonical Radius Utilities (8 / 12 / 16 / 24 px) */
+.raseedi-radius-sm {
+  border-radius: var(--radius-sm);
+}
+
+.raseedi-radius-md {
+  border-radius: var(--radius-md);
+}
+
+.raseedi-radius-lg {
+  border-radius: var(--radius-lg);
+}
+
+.raseedi-radius-xl {
+  border-radius: var(--radius-xl);
 }
 
 /* Shared Material Elevation Utilities (resting / raised / overlay) */

@@ -86,7 +86,7 @@ export const TruncatedCacheBanner: React.FC = () => {
             data-testid="truncated-cache-restore-btn"
             disabled={isRestoring}
             onClick={() => void handlePrimaryAction()}
-            className="px-2.5 py-1.5 rounded-md bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold whitespace-nowrap flex items-center gap-1 min-h-[30px] disabled:opacity-60"
+            className="px-2.5 py-1.5 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold whitespace-nowrap flex items-center gap-1 min-h-[30px] disabled:opacity-60"
           >
             {isRestoring ? (
               <RefreshCw className="w-3 h-3 animate-spin" />
@@ -115,7 +115,7 @@ export const TruncatedCacheBanner: React.FC = () => {
             data-testid="truncated-cache-dismiss-btn"
             onClick={dismissTruncatedCachePrompt}
             aria-label={isRTL ? 'إغلاق' : 'Dismiss'}
-            className="p-1 rounded-md hover:bg-black/5 text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+            className="p-1 rounded-lg hover:bg-black/5 text-[var(--color-muted)] hover:text-[var(--color-ink)]"
           >
             <X className="w-3.5 h-3.5" />
           </button>

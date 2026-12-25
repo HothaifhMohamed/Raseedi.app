@@ -47,7 +47,7 @@ export const FilterModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4">
-      <div className="w-full sm:max-w-md max-h-[85vh] flex flex-col bg-[var(--color-surface)] border border-[var(--color-line)] rounded-t-2xl sm:rounded-xl shadow-xl overflow-hidden text-[var(--color-ink)]">
+      <div className="w-full sm:max-w-md max-h-[85vh] flex flex-col bg-[var(--color-surface)] border border-[var(--color-line)] rounded-t-2xl sm:rounded-2xl shadow-xl overflow-hidden text-[var(--color-ink)]">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-[var(--color-line)] bg-[var(--color-bg)]">
           <div className="flex items-center gap-2">

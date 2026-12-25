@@ -140,7 +140,7 @@ export const OnboardingModal: React.FC = () => {
               <span className="font-bold text-sm text-[var(--color-ink)]">{t('appName')}</span>
             </div>
 
-            <span className="text-xs font-semibold text-[var(--color-accent)] bg-[var(--color-accent)]/10 px-2 py-0.5 rounded-md border border-[var(--color-accent)]/20">
+            <span className="text-xs font-semibold text-[var(--color-accent)] bg-[var(--color-accent)]/10 px-2 py-0.5 rounded-lg border border-[var(--color-accent)]/20">
               {isRTL ? `خطوة ${step} من 3` : `Step ${step} of 3`}
             </span>
           </div>

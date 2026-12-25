@@ -127,7 +127,7 @@ describe('mobilePolish: /downloads page, Play Protect guidance & signing fingerp
 
     const gradle = readRepoFile('android/app/build.gradle');
     assert.ok(gradle.includes(`versionName "${ANDROID_APP_VERSION}"`));
-    assert.equal(ANDROID_APP_VERSION, '1.0.1');
+    assert.equal(ANDROID_APP_VERSION, '1.0.2');
     assert.equal(
       ANDROID_RELEASE_TAG_DOWNLOAD_URL,
       'https://github.com/HothaifhMohamed/Raseedi.app/releases/download/android-latest/raseedi.apk'

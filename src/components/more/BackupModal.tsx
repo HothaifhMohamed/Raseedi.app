@@ -1279,7 +1279,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                   <button
                     type="button"
                     onClick={handleSafeClose}
-                    className="px-2.5 py-1 rounded-md bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] font-semibold shrink-0 hover:border-[var(--color-accent)]"
+                    className="px-2.5 py-1 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-ink)] font-semibold shrink-0 hover:border-[var(--color-accent)]"
                   >
                     {isRTL ? 'إغلاق والمتابعة' : 'Close & Continue'}
                   </button>
@@ -1438,7 +1438,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                               : cloudSyncStatus === 'syncing' || isAutoBackupPending
                               ? 'bg-[var(--color-warning)]/15 text-[var(--color-warning-text)]'
                               : !isOnline && hasUnsyncedLocalChanges
-                              ? 'bg-[var(--color-gold)]/15 text-[var(--color-gold)]'
+                              ? 'bg-[var(--color-gold)]/15 text-[var(--color-gold-text)] dark:text-[var(--color-gold)]'
                               : cloudSyncStatus === 'synced'
                               ? 'bg-[var(--color-income)]/15 text-[var(--color-income)]'
                               : 'bg-[var(--color-surface)] border border-[var(--color-line)] text-[var(--color-muted)]'
@@ -1663,7 +1663,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                                       setRestoringHistoryId(null);
                                     }
                                   }}
-                                  className="px-2.5 py-1 rounded-md bg-[var(--color-accent)]/10 hover:bg-[var(--color-accent)]/20 text-[var(--color-accent)] text-[11px] font-bold shrink-0 min-h-[28px] disabled:opacity-50"
+                                  className="px-2.5 py-1 rounded-lg bg-[var(--color-accent)]/10 hover:bg-[var(--color-accent)]/20 text-[var(--color-accent)] text-[11px] font-bold shrink-0 min-h-[28px] disabled:opacity-50"
                                 >
                                   {restoringHistoryId === entry.id
                                     ? isRTL
@@ -2275,7 +2275,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                       <span className="text-[11px] font-bold text-[var(--color-ink)]">
                         {isRTL ? 'معاينة أول الصفوف' : 'Preview First Rows'}
                       </span>
-                      <div className="flex items-center gap-1 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-md p-0.5 text-[10px]">
+                      <div className="flex items-center gap-1 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg p-0.5 text-[10px]">
                         <button
                           type="button"
                           onClick={() => setPreviewMode('mapped')}

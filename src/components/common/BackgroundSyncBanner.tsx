@@ -77,7 +77,7 @@ export const BackgroundSyncBanner: React.FC = () => {
               type="button"
               data-testid="background-sync-retry-btn"
               onClick={retryBackgroundImportCloudSync}
-              className="px-2.5 py-1.5 rounded-md bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold whitespace-nowrap flex items-center gap-1 min-h-[36px] raseedi-press"
+              className="px-2.5 py-1.5 rounded-lg bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold whitespace-nowrap flex items-center gap-1 min-h-[36px] raseedi-press"
             >
               <RefreshCw className="w-3 h-3" aria-hidden="true" />
               <span>{isRTL ? 'إعادة المحاولة' : 'Retry'}</span>
@@ -88,7 +88,7 @@ export const BackgroundSyncBanner: React.FC = () => {
               type="button"
               onClick={dismissBackgroundImportCloudSync}
               aria-label={isRTL ? 'إغلاق' : 'Dismiss'}
-              className="p-1.5 rounded-md hover:bg-black/5 text-current opacity-75 hover:opacity-100 min-h-[36px] min-w-[36px] flex items-center justify-center raseedi-press"
+              className="p-1.5 rounded-lg hover:bg-black/5 text-current opacity-75 hover:opacity-100 min-h-[36px] min-w-[36px] flex items-center justify-center raseedi-press"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>

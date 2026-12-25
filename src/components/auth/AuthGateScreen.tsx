@@ -824,7 +824,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                       <div className="text-xs text-white/80 truncate">{isRTL ? 'إدارة الميزانية والمحافظ والسيولة' : 'Budget, Wallets & Liquidity'}</div>
                     </div>
                   </div>
-                  <span className="text-xs px-2.5 py-1 rounded-md raseedi-gold-badge text-[#F5D680] font-bold shrink-0" dir="ltr">
+                  <span className="text-xs px-2.5 py-1 rounded-lg raseedi-gold-badge text-[#F5D680] font-bold shrink-0" dir="ltr">
                     PRO
                   </span>
                 </div>
@@ -849,7 +849,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                 <div className="relative p-4 rounded-xl bg-gradient-to-br from-[#0F2625] to-[#0E5E58] border border-white/15 text-white space-y-3 shadow-[inset_0_1px_0_rgba(255,253,248,0.14),0_6px_16px_-8px_rgba(2,12,11,0.45)] overflow-hidden">
                   <div aria-hidden="true" className="pointer-events-none absolute inset-0 pattern-wallet-lines opacity-40" />
                   <div className="relative flex items-center justify-between">
-                    <div className="w-9 h-7 rounded-md bg-[var(--color-gold)]/35 border border-[var(--color-gold)]/60 flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,248,220,0.3)]">
+                    <div className="w-9 h-7 rounded-lg bg-[var(--color-gold)]/35 border border-[var(--color-gold)]/60 flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,248,220,0.3)]">
                       <div className="w-5 h-3.5 border border-[var(--color-gold)]/85 rounded-xs grid grid-cols-2 gap-0.5 p-0.5">
                         <div className="bg-[var(--color-gold)]/45 rounded-2xs" />
                         <div className="bg-[var(--color-gold)]/45 rounded-2xs" />
@@ -1029,7 +1029,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                     className="p-4 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] space-y-2 flex flex-col justify-between"
                   >
                     <div className="space-y-2">
-                      <div className="inline-block px-2 py-0.5 rounded-md bg-[var(--color-accent)]/10 text-[var(--color-accent)] text-xs font-semibold">
+                      <div className="inline-block px-2 py-0.5 rounded-lg bg-[var(--color-accent)]/10 text-[var(--color-accent)] text-xs font-semibold">
                         {isRTL ? tip.tagAr : tip.tagEn}
                       </div>
                       <h3 className="text-xs sm:text-sm font-bold text-[var(--color-ink)] leading-snug">
