@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Raseedi / رَصِيدِي</string>
-    <string name="title_activity_main">Raseedi / رَصِيدِي</string>
+    <string name="app_name">Raseedi</string>
+    <string name="title_activity_main">Raseedi</string>
     <string name="package_name">com.raseedi.app</string>
     <string name="custom_url_scheme">raseedi</string>
 </resources>
