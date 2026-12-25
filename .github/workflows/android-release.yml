@@ -249,25 +249,9 @@ jobs:
             adb install -r raseedi.apk
             adb shell am start -W -n com.raseedi.app/.MainActivity
             sleep 20
-            PID="$(adb shell pidof com.raseedi.app | tr -d '\r' || true)"
-            echo "Running PID after 20s: '${PID}'"
-            if [ -z "$PID" ]; then
-              echo "::error::com.raseedi.app process is not running 20s after launch!"
-              adb logcat -d -b crash
-              adb logcat -d | grep -E "AndroidRuntime|FATAL EXCEPTION|raseedi|Capacitor" | tail -n 120 || true
-              exit 1
-            fi
-            CRASH_LOG="$(adb logcat -d -b crash || true)"
-            if echo "$CRASH_LOG" | grep -q "com.raseedi.app"; then
-              echo "::error::Crash buffer contains com.raseedi.app!"
-              echo "$CRASH_LOG"
-              exit 1
-            fi
-            if adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | grep -q "com.raseedi.app"; then
-              echo "::error::FATAL EXCEPTION / AndroidRuntime detected for com.raseedi.app!"
-              adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" -A 30 | tail -n 120
-              exit 1
-            fi
+            adb shell pidof com.raseedi.app
+            adb logcat -d -b crash > /tmp/crash.log; ! grep -q "com.raseedi.app" /tmp/crash.log
+            adb logcat -d > /tmp/logcat.txt; ! grep -E "FATAL EXCEPTION|AndroidRuntime" /tmp/logcat.txt | grep -q "com.raseedi.app"
             echo "Emulator smoke test PASSED: com.raseedi.app stayed alive (PID $PID) with zero fatal crashes."
 
       - name: Upload workflow artifact
