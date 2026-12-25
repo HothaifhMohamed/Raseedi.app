@@ -4,7 +4,7 @@ const LIVE_SITE_URL = 'https://raseedi-app-steel.vercel.app/';
 
 const config: CapacitorConfig = {
   appId: 'com.raseedi.app',
-  appName: 'Raseedi / رَصِيدِي',
+  appName: 'Raseedi',
   webDir: 'dist',
   server: {
     url: LIVE_SITE_URL,
