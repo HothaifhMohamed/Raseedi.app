@@ -159,7 +159,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onHomeReset }) => {
           className={navButtonClass(activeNav === 'home')}
         >
           <Home className="w-5 h-5 stroke-2" />
-          <span className="text-[11px] mt-0.5 whitespace-nowrap">{t('navHome')}</span>
+          <span className="text-[11px] leading-[1.4] mt-0.5 whitespace-nowrap">{t('navHome')}</span>
         </button>
 
         {/* 2. Budget */}
@@ -174,7 +174,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onHomeReset }) => {
           className={navButtonClass(activeNav === 'budget')}
         >
           <PieChart className="w-5 h-5 stroke-2" />
-          <span className="text-[11px] mt-0.5 whitespace-nowrap">{t('navBudget')}</span>
+          <span className="text-[11px] leading-[1.4] mt-0.5 whitespace-nowrap">{t('navBudget')}</span>
         </button>
 
         {/* 3. Integrated Rounded-Square "+" Action Button */}
@@ -191,7 +191,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onHomeReset }) => {
               : t('navAdd')
           }
           aria-label={t('navAdd')}
-          className={`relative z-10 w-12 h-11 rounded-xl flex items-center justify-center shrink-0 transition-opacity duration-200 min-h-[44px] min-w-[48px] ${
+          className={`relative z-10 w-12 h-11 rounded-xl flex items-center justify-center shrink-0 transition-opacity duration-200 min-h-[44px] min-w-[48px] raseedi-press ${
             canAddTransaction
               ? 'raseedi-gold-cta bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:opacity-95 active:scale-[0.98]'
               : 'bg-[var(--color-line)] text-[var(--color-muted)] cursor-not-allowed opacity-70'
@@ -212,7 +212,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onHomeReset }) => {
           className={navButtonClass(activeNav === 'wallets')}
         >
           <Wallet className="w-5 h-5 stroke-2" />
-          <span className="text-[11px] mt-0.5 whitespace-nowrap">{t('navWallets')}</span>
+          <span className="text-[11px] leading-[1.4] mt-0.5 whitespace-nowrap">{t('navWallets')}</span>
         </button>
 
         {/* 5. More */}
@@ -227,7 +227,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onHomeReset }) => {
           className={navButtonClass(activeNav === 'more')}
         >
           <MoreHorizontal className="w-5 h-5 stroke-2" />
-          <span className="text-[11px] mt-0.5 whitespace-nowrap">{t('navMore')}</span>
+          <span className="text-[11px] leading-[1.4] mt-0.5 whitespace-nowrap">{t('navMore')}</span>
         </button>
       </nav>
     </div>

@@ -1,7 +1,19 @@
-import React from 'react';
-import { Download, ShieldCheck, ArrowRight, ArrowLeft } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Download,
+  ShieldCheck,
+  ArrowRight,
+  ArrowLeft,
+  Check,
+  Copy,
+  Info,
+} from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
-import { ANDROID_DOWNLOAD_URL } from '../../services/androidPlatform';
+import {
+  ANDROID_APP_VERSION,
+  ANDROID_RELEASE_TAG_DOWNLOAD_URL,
+  ANDROID_SIGNING_SHA256,
+} from '../../services/androidPlatform';
 import { useFeatureFlags } from '../../services/featureFlagsClient';
 
 interface DownloadsCardProps {
@@ -10,9 +22,11 @@ interface DownloadsCardProps {
 }
 
 /**
- * Elegant public /downloads card using Raseedi's warm ivory / petrol / gold identity.
- * Uses the FIXED stable GitHub Releases latest download URL for raseedi.apk.
- * Zero emoji, zero fabricated version/size metadata, reduced-motion safe.
+ * Public /downloads card using Raseedi's warm ivory / petrol / gold identity.
+ * - Fixed GitHub release tag URL: releases/download/android-latest/raseedi.apk
+ * - Shows real release version (1.0.1) and signing SHA-256 fingerprint for verification
+ * - Honest Google Play Protect / unknown-app guidance (never instructs disabling Play Protect)
+ * - Respects downloadsPageEnabled kill switch, 375px layout, diacritic-safe Arabic, and reduced motion
  */
 export const DownloadsCard: React.FC<DownloadsCardProps> = ({
   onBackHome,
@@ -21,27 +35,82 @@ export const DownloadsCard: React.FC<DownloadsCardProps> = ({
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
   const featureFlags = useFeatureFlags();
   const downloadsEnabled = featureFlags.downloadsPageEnabled;
+  const [downloadStarted, setDownloadStarted] = useState(false);
+  const [fingerprintCopied, setFingerprintCopied] = useState(false);
+  const downloadResetRef = useRef<number | null>(null);
+  const copyResetRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (downloadResetRef.current !== null) window.clearTimeout(downloadResetRef.current);
+      if (copyResetRef.current !== null) window.clearTimeout(copyResetRef.current);
+    };
+  }, []);
+
+  const handleDownloadClick = () => {
+    setDownloadStarted(true);
+    if (downloadResetRef.current !== null) window.clearTimeout(downloadResetRef.current);
+    downloadResetRef.current = window.setTimeout(() => {
+      setDownloadStarted(false);
+    }, 3500);
+  };
+
+  const handleCopyFingerprint = async () => {
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(ANDROID_SIGNING_SHA256);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+
+    if (!ok) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = ANDROID_SIGNING_SHA256;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(textarea);
+      } catch {
+        ok = false;
+      }
+    }
+
+    if (ok) {
+      setFingerprintCopied(true);
+      if (copyResetRef.current !== null) window.clearTimeout(copyResetRef.current);
+      copyResetRef.current = window.setTimeout(() => {
+        setFingerprintCopied(false);
+      }, 2400);
+    }
+  };
 
   return (
     <section
       data-testid="downloads-page"
       dir={isRTL ? 'rtl' : 'ltr'}
       aria-labelledby="downloads-heading"
-      className="w-full max-w-xl mx-auto py-4 sm:py-8"
+      className="w-full max-w-xl mx-auto px-1 sm:px-0 py-4 sm:py-8"
     >
-      <article className="w-full rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] raseedi-surface-raised p-6 sm:p-8 text-center space-y-6">
+      <article className="w-full rounded-2xl bg-[var(--color-surface)] border border-[var(--color-line)] raseedi-surface-raised raseedi-enter p-5 sm:p-8 text-center space-y-6">
         <div className="flex flex-col items-center gap-4">
           <div className="w-20 h-20 rounded-2xl overflow-hidden border border-[var(--color-gold)]/35 shadow-sm bg-[var(--color-bg)]">
             <BrandLogo className="w-full h-full" title={isRTL ? 'رَصِيدِي' : 'Raseedi'} />
           </div>
 
-          <div className="space-y-2 max-w-md">
+          <div className="space-y-2 max-w-md min-w-0">
             <div className="text-xs font-semibold text-[var(--color-gold-text)]">
               {isRTL ? 'تطبيق أندرويد الرسمي' : 'Official Android App'}
             </div>
             <h1
               id="downloads-heading"
-              className="font-title text-2xl sm:text-3xl font-bold text-[var(--color-ink)] leading-snug"
+              className="font-title text-2xl sm:text-3xl font-bold text-[var(--color-ink)] raseedi-diacritic-safe leading-[1.55]"
             >
               {isRTL ? 'رَصِيدِي للأندرويد' : 'Raseedi for Android'}
             </h1>
@@ -53,8 +122,15 @@ export const DownloadsCard: React.FC<DownloadsCardProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-2 text-xs text-[var(--color-muted)]">
-          <span>Android 8.0+</span>
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-[var(--color-muted)]">
+          <span className="font-semibold text-[var(--color-ink)] num-tabular">
+            {isRTL ? 'الإصدار ' : 'Version '}
+            <bdi dir="ltr">{ANDROID_APP_VERSION}</bdi>
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <bdi dir="ltr">Android 8.0+</bdi>
+          </span>
           <span aria-hidden="true">·</span>
           <span>
             <bdi dir="ltr">APK</bdi>
@@ -63,17 +139,34 @@ export const DownloadsCard: React.FC<DownloadsCardProps> = ({
 
         <div className="space-y-3">
           {downloadsEnabled ? (
-            <a
-              href={ANDROID_DOWNLOAD_URL}
-              download="raseedi.apk"
-              rel="noopener noreferrer"
-              data-testid="downloads-primary-apk-btn"
-              aria-label={isRTL ? 'تحميل تطبيق رصيدي بصيغة APK للأندرويد' : 'Download Raseedi Android APK'}
-              className="w-full min-h-[48px] px-6 py-3 rounded-xl raseedi-gold-cta bg-[var(--color-accent)] hover:bg-[var(--color-accent-dark)] text-[var(--color-on-accent)] text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface)]"
-            >
-              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{isRTL ? 'تحميل للأندرويد (APK)' : 'Download for Android (APK)'}</span>
-            </a>
+            <>
+              <a
+                href={ANDROID_RELEASE_TAG_DOWNLOAD_URL}
+                download="raseedi.apk"
+                rel="noopener noreferrer"
+                onClick={handleDownloadClick}
+                data-testid="downloads-primary-apk-btn"
+                aria-label={isRTL ? 'تحميل تطبيق رصيدي بصيغة APK للأندرويد' : 'Download Raseedi Android APK'}
+                className="w-full min-h-[48px] px-5 py-3 rounded-xl raseedi-gold-cta raseedi-press bg-[var(--color-accent)] hover:bg-[var(--color-accent-dark)] text-[var(--color-on-accent)] text-sm font-bold inline-flex items-center justify-center gap-2 text-center leading-snug transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface)]"
+              >
+                {downloadStarted ? (
+                  <>
+                    <Check className="w-4 h-4 shrink-0 raseedi-copy-pulse" aria-hidden="true" />
+                    <span>{isRTL ? 'بدأ تحميل ملف raseedi.apk' : 'Downloading raseedi.apk…'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{isRTL ? 'تحميل للأندرويد (APK)' : 'Download for Android (APK)'}</span>
+                  </>
+                )}
+              </a>
+              <p className="text-[11px] text-[var(--color-muted)] leading-relaxed">
+                {isRTL
+                  ? 'رابط مباشر وثابت يُحدَّث تلقائياً بأحدث نسخة رسمية موقَّعة.'
+                  : 'Fixed official link updated automatically with the latest signed release.'}
+              </p>
+            </>
           ) : (
             <div
               data-testid="downloads-paused-notice"
@@ -85,14 +178,92 @@ export const DownloadsCard: React.FC<DownloadsCardProps> = ({
             </div>
           )}
 
-          <p className="text-xs text-[var(--color-muted)] leading-relaxed flex items-start justify-center gap-2 text-start bg-[var(--color-bg)] border border-[var(--color-line)] rounded-xl p-3.5">
-            <ShieldCheck className="w-4 h-4 text-[var(--color-accent)] shrink-0 mt-0.5" aria-hidden="true" />
-            <span>
+          {/* Honest Play Protect & Direct-Install Guidance (Never instructs disabling security) */}
+          <div
+            data-testid="downloads-play-protect-guidance"
+            className="text-xs text-[var(--color-muted)] leading-relaxed text-start bg-[var(--color-bg)] border border-[var(--color-line)] rounded-xl p-4 space-y-2.5"
+          >
+            <div className="flex items-start gap-2 text-[var(--color-ink)] font-semibold">
+              <ShieldCheck className="w-4 h-4 text-[var(--color-accent)] shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                {isRTL
+                  ? 'ملاحظة حول تنبيه Google Play Protect عند التثبيت'
+                  : 'About the Google Play Protect notice during install'}
+              </span>
+            </div>
+            <p>
               {isRTL
-                ? 'بعد انتهاء التحميل، افتح ملف raseedi.apk. إذا طلب منك أندرويد السماح بالتثبيت من المتصفح، اختر الإعدادات ثم فعّل السماح لهذا المصدر لإكمال التثبيت.'
-                : 'After downloading, open raseedi.apk. If Android asks to allow installation from your browser, enable it for this source to finish installing.'}
-            </span>
-          </p>
+                ? 'ملف APK الرسمي لتطبيق رَصِيدِي موقَّع بشهادة المطوِّر الخاصة بالتطبيق. لأن التثبيت يتم مباشرةً من خارج متجر Google Play، يعرض نظام أندرويد رسالة تحقق تلقائية قبل التثبيت.'
+                : 'The official Raseedi APK is digitally signed with our developer certificate. Because it is installed directly outside Google Play, Android shows a standard notice before installing.'}
+            </p>
+            <ol className="list-decimal list-inside space-y-1 text-[var(--color-ink)]/90">
+              <li>
+                {isRTL
+                  ? 'بعد انتهاء التحميل افتح ملف raseedi.apk.'
+                  : 'After downloading, open raseedi.apk.'}
+              </li>
+              <li>
+                {isRTL
+                  ? 'إذا طلب أندرويد إذن التثبيت من المتصفح، اسمح لهذا المصدر فقط لإكمال التثبيت.'
+                  : 'If Android asks to allow installing from your browser, allow it for this source.'}
+              </li>
+              <li>
+                {isRTL
+                  ? 'إذا ظهر تنبيه Play Protect، اضغط «مزيد من التفاصيل» ثم «التثبيت على أي حال» (مع إبقاء الحماية مفعَّلة).'
+                  : 'If Play Protect shows a notice, tap "More details" then "Install anyway" (keep Play Protect enabled).'}
+              </li>
+            </ol>
+          </div>
+
+          {/* Signing Certificate SHA-256 Fingerprint Verification */}
+          <div
+            data-testid="downloads-fingerprint-box"
+            className="text-xs text-start bg-[var(--color-bg)] border border-[var(--color-line)] rounded-xl p-4 space-y-2.5"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2 min-w-0">
+                <Info className="w-4 h-4 text-[var(--color-gold-text)] shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="min-w-0">
+                  <div className="font-semibold text-[var(--color-ink)]">
+                    {isRTL ? 'بصمة شهادة التوقيع (SHA-256)' : 'Signing Certificate Fingerprint (SHA-256)'}
+                  </div>
+                  <div className="text-[11px] text-[var(--color-muted)] leading-snug">
+                    {isRTL
+                      ? 'للتحقق من أن ملف APK صادر من رَصِيدِي الرسمي ولم يتم تعديله.'
+                      : 'Verify that this APK is signed by official Raseedi and unmodified.'}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleCopyFingerprint()}
+                data-testid="downloads-copy-fingerprint-btn"
+                aria-label={isRTL ? 'نسخ بصمة شهادة التوقيع' : 'Copy signing certificate fingerprint'}
+                className="shrink-0 min-h-[44px] min-w-[44px] px-2.5 py-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] hover:border-[var(--color-accent)] text-[var(--color-ink)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 raseedi-press focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)]"
+              >
+                {fingerprintCopied ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-[var(--color-income)] raseedi-copy-pulse" aria-hidden="true" />
+                    <span className="hidden sm:inline text-[var(--color-income)]">
+                      {isRTL ? 'تم النسخ' : 'Copied'}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 text-[var(--color-muted)]" aria-hidden="true" />
+                    <span className="hidden sm:inline">{isRTL ? 'نسخ' : 'Copy'}</span>
+                  </>
+                )}
+              </button>
+            </div>
+            <div
+              dir="ltr"
+              data-testid="downloads-fingerprint-value"
+              className="font-mono text-[11px] leading-relaxed text-[var(--color-ink)] bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg px-3 py-2 break-all select-all"
+            >
+              {ANDROID_SIGNING_SHA256}
+            </div>
+          </div>
         </div>
 
         {onBackHome && (
@@ -100,7 +271,7 @@ export const DownloadsCard: React.FC<DownloadsCardProps> = ({
             <button
               type="button"
               onClick={onBackHome}
-              className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-[var(--color-ink)] hover:text-[var(--color-accent)] inline-flex items-center gap-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)]"
+              className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-[var(--color-ink)] hover:text-[var(--color-accent)] inline-flex items-center gap-1.5 transition-colors raseedi-press focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)]"
             >
               <BackIcon className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{isRTL ? 'العودة إلى الرئيسية' : 'Back to Home'}</span>

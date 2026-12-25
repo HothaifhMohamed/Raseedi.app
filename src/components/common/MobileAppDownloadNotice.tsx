@@ -106,10 +106,10 @@ export const MobileAppDownloadNotice: React.FC<MobileAppDownloadNoticeProps> = (
             <Smartphone className="w-4 h-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-bold text-[var(--color-ink)] truncate">
+            <div className="text-xs font-bold text-[var(--color-ink)] raseedi-diacritic-safe leading-[1.55] truncate">
               {isRTL ? 'تطبيق رَصِيدِي للأندرويد متاح الآن' : 'Raseedi Android app available'}
             </div>
-            <div className="text-[11px] text-[var(--color-muted)] truncate">
+            <div className="text-[11px] text-[var(--color-muted)] leading-snug truncate">
               {isRTL ? 'تجربة أسرع مع البصمة والتنبيهات' : 'Faster experience with biometrics & alerts'}
             </div>
           </div>
@@ -120,7 +120,7 @@ export const MobileAppDownloadNotice: React.FC<MobileAppDownloadNoticeProps> = (
             href={DOWNLOADS_PAGE_PATH}
             onClick={dismiss}
             data-testid="mobile-download-notice-cta"
-            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[var(--color-accent)] hover:bg-[var(--color-accent-dark)] text-[var(--color-on-accent)] text-xs font-bold inline-flex items-center justify-center whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)]"
+            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--color-accent)] hover:bg-[var(--color-accent-dark)] text-[var(--color-on-accent)] text-xs font-bold inline-flex items-center justify-center whitespace-nowrap transition-colors raseedi-press focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)]"
           >
             {isRTL ? 'تحميل' : 'Download'}
           </a>
@@ -129,7 +129,7 @@ export const MobileAppDownloadNotice: React.FC<MobileAppDownloadNoticeProps> = (
             onClick={dismiss}
             data-testid="mobile-download-notice-dismiss"
             aria-label={isRTL ? 'إغلاق إشعار تحميل التطبيق' : 'Dismiss app download notice'}
-            className="min-h-[38px] min-w-[38px] rounded-lg text-[var(--color-muted)] hover:text-[var(--color-ink)] flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)]"
+            className="min-h-[44px] min-w-[44px] rounded-lg text-[var(--color-muted)] hover:text-[var(--color-ink)] flex items-center justify-center transition-colors raseedi-press focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)]"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>

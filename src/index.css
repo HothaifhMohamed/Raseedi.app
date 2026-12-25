@@ -371,6 +371,103 @@
   animation: raseedi-save-progress 950ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+/* Dedicated Toast Slide-In (GPU transform + opacity only, 220ms) */
+@keyframes raseedi-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.raseedi-toast-enter {
+  animation: raseedi-toast-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Calm Tab Switch Panel Transition (GPU transform + opacity only, 200ms) */
+@keyframes raseedi-tab-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.raseedi-tab-panel {
+  animation: raseedi-tab-panel-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* GPU-Composited Budget / Goal Progress Bar Fill (scaleX only, RTL-aware) */
+@keyframes raseedi-progress-mount {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.raseedi-progress-fill {
+  width: 100%;
+  transform-origin: left center;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: raseedi-progress-mount 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+html[dir="rtl"] .raseedi-progress-fill,
+[dir="rtl"] .raseedi-progress-fill {
+  transform-origin: right center;
+}
+
+/* Subtle Copy / Save Check Feedback Pulse (GPU scale + opacity, 240ms) */
+@keyframes raseedi-copy-pulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.88);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.raseedi-copy-pulse {
+  animation: raseedi-copy-pulse 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Toggle Switch Thumb Slide (GPU transform only, 180ms) */
+.raseedi-toggle-thumb {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Arabic Diacritic-Safe Vertical Room (prevents clipping fatha/shadda/kasra) */
+.raseedi-diacritic-safe {
+  line-height: 1.65;
+  padding-block: 0.1em;
+}
+
+@media (max-width: 640px) {
+  input[type="text"],
+  input[type="search"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  input[type="tel"],
+  input[type="url"],
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -389,9 +486,22 @@
   .raseedi-stagger-1,
   .raseedi-stagger-2,
   .raseedi-stagger-3,
-  .raseedi-modal-enter {
+  .raseedi-modal-enter,
+  .raseedi-toast-enter,
+  .raseedi-tab-panel,
+  .raseedi-copy-pulse {
     animation: none !important;
     transform: none !important;
+  }
+
+  .raseedi-progress-fill {
+    animation: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+
+  .raseedi-toggle-thumb {
+    transition: none !important;
   }
 
   .raseedi-gold-sheen::after,

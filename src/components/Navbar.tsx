@@ -337,7 +337,7 @@ export const Navbar: React.FC = () => {
           <BrandLogo className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover shadow-sm shrink-0" title={t('appName')} />
           <span
             data-testid="navbar-app-title"
-            className="hidden sm:inline font-title text-base sm:text-lg font-bold text-[var(--color-ink)] leading-normal whitespace-nowrap"
+            className="hidden sm:inline font-title text-base sm:text-lg font-bold text-[var(--color-ink)] raseedi-diacritic-safe leading-[1.6] whitespace-nowrap shrink-0"
           >
             {t('appName')}
           </span>
@@ -352,7 +352,7 @@ export const Navbar: React.FC = () => {
                 ? activeOrganization.name
                 : t('personalWorkspace')
             }
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors duration-200 min-h-[36px] max-w-[138px] sm:max-w-[175px] min-w-0 ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors duration-200 min-h-[40px] max-w-[132px] sm:max-w-[175px] min-w-0 raseedi-press ${
               isWorkspaceModalOpen
                 ? 'bg-[var(--color-accent)]/15 border-[var(--color-accent)] text-[var(--color-accent)] shadow-sm'
                 : 'bg-[var(--color-accent)]/10 hover:bg-[var(--color-accent)]/15 border-[var(--color-accent)]/25 text-[var(--color-ink)]'
@@ -407,7 +407,7 @@ export const Navbar: React.FC = () => {
             }}
             aria-label={t('notificationsCenter')}
             aria-expanded={isNotifOpen}
-            className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors duration-300 min-h-[38px] min-w-[38px] relative ${
+            className={`w-10 h-10 rounded-lg border flex items-center justify-center transition-colors duration-300 min-h-[40px] min-w-[40px] relative raseedi-press ${
               isNotifOpen
                 ? 'bg-[var(--color-surface)] border-[var(--color-accent)] text-[var(--color-accent)]'
                 : 'bg-[var(--color-surface)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -442,15 +442,15 @@ export const Navbar: React.FC = () => {
                 settings.mainCurrency
               );
             }}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs font-medium text-[var(--color-ink)] hover:border-[var(--color-accent)] transition-colors duration-300 min-h-[38px] cursor-pointer"
+            className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-lg text-xs font-medium text-[var(--color-ink)] hover:border-[var(--color-accent)] transition-colors duration-300 min-h-[40px] cursor-pointer shrink-0 raseedi-press"
             title={t('mainCurrency')}
             aria-label={t('mainCurrency')}
           >
-            <Coins className="w-3.5 h-3.5 text-[var(--color-muted)]" />
+            <Coins className="w-3.5 h-3.5 text-[var(--color-muted)] shrink-0" />
             <span className="font-mono text-[var(--color-accent)] font-bold">
               {currentCurrency.code}
             </span>
-            <ChevronDown className="w-3.5 h-3.5 text-[var(--color-muted)]" />
+            <ChevronDown className="w-3.5 h-3.5 text-[var(--color-muted)] shrink-0" />
           </button>
 
           {/* Single Overflow Menu Trigger */}
@@ -464,7 +464,7 @@ export const Navbar: React.FC = () => {
               setIsOverflowOpen((prev) => !prev);
             }}
             aria-expanded={isOverflowOpen}
-            className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors duration-300 min-h-[38px] min-w-[38px] relative ${
+            className={`w-10 h-10 rounded-lg border flex items-center justify-center transition-colors duration-300 min-h-[40px] min-w-[40px] relative raseedi-press ${
               isOverflowOpen || hasActiveFilters
                 ? 'bg-[var(--color-surface)] border-[var(--color-accent)] text-[var(--color-accent)]'
                 : 'bg-[var(--color-surface)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'

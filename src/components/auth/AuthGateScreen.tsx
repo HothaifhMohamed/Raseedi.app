@@ -302,24 +302,24 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
     >
       {/* Top Public Navigation Header (Always Accessible Without Login) */}
       <header className="sticky top-0 z-30 w-full border-b border-[var(--color-line)] bg-[var(--color-surface)]/95 backdrop-blur-xs shadow-[var(--shadow-rest)]">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <a
             href="/"
             onClick={(e) => {
               e.preventDefault();
               navigatePublicSection('overview');
             }}
-            className="flex items-center gap-3 min-w-0 rounded-xl"
+            className="flex items-center gap-2.5 sm:gap-3 min-w-0 max-w-full rounded-xl min-h-[44px]"
           >
             <BrandLogo
               className="w-10 h-10 rounded-xl object-cover shadow-[var(--shadow-rest)] shrink-0"
               title={isRTL ? 'رَصِيدِي' : 'Raseedi'}
             />
             <div className="min-w-0">
-              <div className="font-title text-base sm:text-lg font-bold text-[var(--color-ink)] truncate">
+              <div className="font-title text-base sm:text-lg font-bold text-[var(--color-ink)] raseedi-diacritic-safe leading-[1.6] truncate">
                 {isRTL ? 'رَصِيدِي' : 'Raseedi'}
               </div>
-              <div className="text-xs text-[var(--color-muted)] truncate">
+              <div className="text-xs text-[var(--color-muted)] leading-snug truncate">
                 {isRTL ? 'منصة الإدارة المالية للأفراد والشركات' : 'Personal & Business Finance Platform'}
               </div>
             </div>
@@ -327,7 +327,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
 
           <nav
             aria-label={isRTL ? 'روابط التنقل الرئيسية' : 'Primary public navigation'}
-            className="flex items-center gap-1.5 sm:gap-2 text-xs font-semibold"
+            className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-semibold min-w-0"
           >
             <a
               href="/about"
@@ -336,7 +336,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                 e.preventDefault();
                 navigatePublicSection('about');
               }}
-              className={`px-3 py-1.5 rounded-lg border min-h-[40px] inline-flex items-center whitespace-nowrap shrink-0 raseedi-press ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg border min-h-[44px] inline-flex items-center whitespace-nowrap shrink-0 raseedi-press ${
                 publicSection === 'about' || publicSection === 'overview'
                   ? 'bg-[var(--color-accent)]/12 border-[var(--color-accent)]/45 text-[var(--color-accent)]'
                   : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--color-accent)]/40'
@@ -351,7 +351,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                 e.preventDefault();
                 navigatePublicSection('guide');
               }}
-              className={`px-3 py-1.5 rounded-lg border min-h-[40px] inline-flex items-center whitespace-nowrap shrink-0 raseedi-press ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg border min-h-[44px] inline-flex items-center whitespace-nowrap shrink-0 raseedi-press ${
                 publicSection === 'guide'
                   ? 'bg-[var(--color-accent)]/12 border-[var(--color-accent)]/45 text-[var(--color-accent)]'
                   : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--color-accent)]/40'
@@ -366,7 +366,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                 e.preventDefault();
                 navigatePublicSection('support');
               }}
-              className={`px-3 py-1.5 rounded-lg border min-h-[40px] inline-flex items-center whitespace-nowrap shrink-0 raseedi-press ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg border min-h-[44px] inline-flex items-center whitespace-nowrap shrink-0 raseedi-press ${
                 publicSection === 'support'
                   ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-[var(--color-accent)] raseedi-gold-cta'
                   : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--color-accent)]/40'
@@ -389,7 +389,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                   ? 'التبديل للوضع الليلي'
                   : 'Switch to Dark mode'
               }
-              className="p-2 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--color-accent)]/40 min-h-[40px] min-w-[40px] flex items-center justify-center raseedi-press"
+              className="p-2 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--color-accent)]/40 min-h-[44px] min-w-[44px] flex items-center justify-center raseedi-press"
             >
               {isEffectiveDarkTheme ? (
                 <Sun className="w-4 h-4 text-[var(--color-gold)]" />
@@ -401,7 +401,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
             <button
               type="button"
               onClick={() => updateSettings({ language: isRTL ? 'en' : 'ar' })}
-              className="px-3 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--color-accent)]/40 flex items-center gap-1.5 min-h-[40px] whitespace-nowrap raseedi-press"
+              className="px-3 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--color-accent)]/40 flex items-center gap-1.5 min-h-[44px] whitespace-nowrap raseedi-press"
             >
               <Globe className="w-3.5 h-3.5 shrink-0" />
               <span>{settings.language === 'ar' ? 'English' : 'عربي'}</span>
@@ -633,7 +633,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                   <div className="text-xs font-semibold text-[var(--color-accent)]">
                     {isRTL ? 'متاح للأفراد والشركات' : 'Personal & Business Ready'}
                   </div>
-                  <h1 className="font-title text-3xl sm:text-4xl font-bold text-[var(--color-ink)] leading-[1.3]">
+                  <h1 className="font-title text-2xl sm:text-4xl font-bold text-[var(--color-ink)] leading-[1.45] py-0.5">
                     {isRTL ? 'مصاريفك وميزانيتك ومحافظك في مكان واحد' : 'Your Expenses, Budgets & Wallets in One Place'}
                   </h1>
                   <div className="h-px w-10 bg-[var(--color-gold)]/70" aria-hidden="true" />
@@ -642,7 +642,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                       ? 'رصيدي هو تطبيق لتتبع المصاريف وإدارة الميزانية، صُمم للأفراد والعائلات في مصر والعالم العربي الذين يريدون معرفة أين يذهب دخلهم كل شهر. سجّل دخلك ومصروفاتك، وزّع ميزانيتك على فئات واضحة، وتابع رصيدك ومحافظك وديونك وأهدافك في مكان واحد، مع إحصائيات وتقارير شهرية تساعدك على الالتزام بخطتك. يمكنك البدء مجانًا كضيف دون تسجيل، والترقية إلى رصيدي PRO بسعر 2.99 دولار شهريًا (99 جنيهًا مصريًا) للحصول على ميزات إضافية مثل المسح الذكي للإيصالات. سجّل دخولك بحساب جوجل لاستعادة محافظك واشتراكك من السحابة، أو ادخل كزائر لتجربة التطبيق فوراً.'
                       : 'Raseedi is an expense-tracking and budgeting app for individuals and families in Egypt and the Arab world who want to know where their income goes each month. Record your income and spending, split your budget into clear categories, and follow your balance, wallets, debts and goals in one place, with monthly statistics and reports that help you stick to your plan. You can start for free as a guest without signing up, and upgrade to Raseedi PRO for $2.99 a month (EGP 99) for extra features such as smart receipt scanning. Sign in with Google to sync your wallets and subscription from the cloud, or continue as Guest to start offline immediately.'}
                   </p>
-                  <p className="text-xs font-semibold text-[var(--color-accent)]">
+                  <p className="text-xs font-semibold text-[var(--color-accent)] leading-relaxed break-words">
                     {isRTL ? (
                       <>
                         ابدأ مجاناً كضيف — رصيدي <bdi dir="ltr">PRO</bdi> بسعر{' '}
@@ -718,7 +718,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                     data-testid="auth-gate-google-btn"
                     disabled={isSigningIn}
                     onClick={() => void handleGoogleSignIn()}
-                    className="w-full py-3 px-4 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] font-bold text-sm hover:opacity-95 flex items-center justify-center gap-2 min-h-[48px] whitespace-nowrap disabled:opacity-60 raseedi-gold-cta raseedi-press"
+                    className="w-full py-3 px-4 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-accent)] font-bold text-sm hover:opacity-95 flex items-center justify-center gap-2 min-h-[48px] text-center leading-snug disabled:opacity-60 raseedi-gold-cta raseedi-press"
                   >
                     {isSigningIn ? (
                       <Loader2 className="w-4 h-4 animate-spin shrink-0" />
@@ -758,7 +758,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                     data-testid="auth-gate-guest-btn"
                     disabled={isSigningIn}
                     onClick={enterGuestMode}
-                    className="w-full py-3 px-4 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] hover:bg-[var(--color-surface)] text-[var(--color-ink)] font-semibold text-xs flex items-center justify-center gap-2 min-h-[48px] whitespace-nowrap disabled:opacity-50 raseedi-press"
+                    className="w-full py-3 px-4 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] hover:border-[var(--color-accent)] hover:bg-[var(--color-surface)] text-[var(--color-ink)] font-semibold text-xs flex items-center justify-center gap-2 min-h-[48px] text-center leading-snug disabled:opacity-50 raseedi-press"
                   >
                     <UserRound className="w-4 h-4 text-[var(--color-muted)] shrink-0" />
                     <span>
@@ -1058,7 +1058,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                         data-testid={`auth-faq-answer-${item.id}`}
                         className={
                           isExpanded
-                            ? 'px-3.5 pb-3 pt-1 text-xs text-[var(--color-muted)] leading-relaxed border-t border-[var(--color-line)]/60'
+                            ? 'px-3.5 pb-3 pt-1 text-xs text-[var(--color-muted)] leading-relaxed border-t border-[var(--color-line)]/60 raseedi-soft-enter'
                             : 'hidden'
                         }
                       >

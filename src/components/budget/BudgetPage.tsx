@@ -381,20 +381,22 @@ export const BudgetPage: React.FC = () => {
               <div className="space-y-1.5">
                 <div className="w-full h-2 rounded-full bg-[var(--color-line)]/60 overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-[width] duration-300 ${
+                    className={`h-full rounded-full raseedi-progress-fill ${
                       item.isExceeded
                         ? 'bg-[var(--color-expense)]'
                         : item.isWarning
                         ? 'bg-[var(--color-warning)]'
                         : 'bg-[var(--color-income)]'
                     }`}
-                    style={{ width: `${Math.min(100, item.percentage)}%` }}
+                    style={{
+                      transform: `scaleX(${Math.max(0, Math.min(1, item.percentage / 100))})`,
+                    }}
                   />
                 </div>
 
                 {/* Amounts & Percentage */}
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-1 text-[var(--color-muted)]">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+                  <div className="flex items-center gap-1 text-[var(--color-muted)] min-w-0">
                     <span>{isRTL ? 'صُرف:' : 'Spent:'}</span>
                     <MoneyText
                       amount={item.spent}
@@ -411,7 +413,7 @@ export const BudgetPage: React.FC = () => {
 
                   <bdi
                     dir="ltr"
-                    className={`font-bold ${
+                    className={`font-bold num-tabular ${
                       item.isExceeded
                         ? 'text-[var(--color-expense)]'
                         : item.isWarning
@@ -438,7 +440,7 @@ export const BudgetPage: React.FC = () => {
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="w-8 h-8 rounded-lg border border-[var(--color-line)] flex items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+                className="w-10 h-10 rounded-lg border border-[var(--color-line)] flex items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-ink)] raseedi-press"
               >
                 <X className="w-4 h-4" />
               </button>

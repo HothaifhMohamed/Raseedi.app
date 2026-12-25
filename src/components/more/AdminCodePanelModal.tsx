@@ -1440,7 +1440,7 @@ export const AdminCodePanelModal: React.FC = () => {
                   type="button"
                   data-testid="admin-tab-users"
                   onClick={() => setActiveTab('users')}
-                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[40px] ${
+                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[44px] raseedi-press ${
                     activeTab === 'users'
                       ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-sm'
                       : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -1453,7 +1453,7 @@ export const AdminCodePanelModal: React.FC = () => {
                   type="button"
                   data-testid="admin-tab-orgs"
                   onClick={() => setActiveTab('orgs')}
-                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[40px] ${
+                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[44px] raseedi-press ${
                     activeTab === 'orgs'
                       ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-sm'
                       : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -1466,7 +1466,7 @@ export const AdminCodePanelModal: React.FC = () => {
                   type="button"
                   data-testid="admin-tab-audit"
                   onClick={() => setActiveTab('audit')}
-                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[40px] ${
+                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[44px] raseedi-press ${
                     activeTab === 'audit'
                       ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-sm'
                       : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -1479,7 +1479,7 @@ export const AdminCodePanelModal: React.FC = () => {
                   type="button"
                   data-testid="admin-tab-flags"
                   onClick={() => setActiveTab('flags')}
-                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[40px] ${
+                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[44px] raseedi-press ${
                     activeTab === 'flags'
                       ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-sm'
                       : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -1492,7 +1492,7 @@ export const AdminCodePanelModal: React.FC = () => {
                   type="button"
                   data-testid="admin-tab-errors"
                   onClick={() => setActiveTab('errors')}
-                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[40px] ${
+                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[44px] raseedi-press ${
                     activeTab === 'errors'
                       ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-sm'
                       : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -1508,7 +1508,7 @@ export const AdminCodePanelModal: React.FC = () => {
                     setActiveTab('security');
                     setPinChangeFeedback(null);
                   }}
-                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[40px] ${
+                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[44px] raseedi-press ${
                     activeTab === 'security'
                       ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-sm'
                       : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
