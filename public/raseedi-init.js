@@ -64,6 +64,15 @@
 
 window.addEventListener('vite:preloadError', function (event) {
   event.preventDefault();
+  try {
+    if (
+      window.Capacitor &&
+      typeof window.Capacitor.isNativePlatform === 'function' &&
+      window.Capacitor.isNativePlatform()
+    ) {
+      return;
+    }
+  } catch (e) {}
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   try {
     var key = 'raseedi_chunk_reload_ts';
@@ -74,6 +83,6 @@ window.addEventListener('vite:preloadError', function (event) {
       window.location.reload();
     }
   } catch (e) {
-    window.location.reload();
+    // Avoid unconditional reload loop if sessionStorage is unavailable
   }
 });

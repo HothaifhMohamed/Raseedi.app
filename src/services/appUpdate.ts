@@ -175,11 +175,22 @@ function isUserActivelyEditing(): boolean {
   return Boolean(document.querySelector('.fixed.z-50'));
 }
 
+function isNativeCapacitorRuntime(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+    return Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+  } catch {
+    return false;
+  }
+}
+
 async function performGuardedReload(
   targetKey: string,
   isManualUserTrigger = false
 ): Promise<void> {
   if (reloadInProgress) return;
+  if (!isManualUserTrigger && isNativeCapacitorRuntime()) return;
   const nowMs = Date.now();
 
   if (!isManualUserTrigger) {
@@ -234,6 +245,7 @@ const CHUNK_RELOAD_TS_STORAGE = 'raseedi_chunk_reload_ts';
 
 export function attemptChunkRecoveryReload(): boolean {
   if (typeof window === 'undefined') return false;
+  if (isNativeCapacitorRuntime()) return false;
   const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
   const nowMs = Date.now();
   let lastAttemptMs: number | null = null;
@@ -387,6 +399,12 @@ export function initAppAutoUpdate(): void {
   initialized = true;
   bootTimestampMs = Date.now();
   setupUserInteractionListeners();
+
+  // Live-site native Capacitor shell must skip PWA Service Worker registration
+  // and automatic reloads so it cannot break navigation or loop-reload WebView.
+  if (isNativeCapacitorRuntime()) {
+    return;
+  }
 
   if ('serviceWorker' in navigator) {
     const hadControllerAtBoot = Boolean(navigator.serviceWorker.controller);

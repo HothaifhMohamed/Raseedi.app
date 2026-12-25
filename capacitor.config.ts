@@ -10,13 +10,21 @@ const config: CapacitorConfig = {
     url: LIVE_SITE_URL,
     androidScheme: 'https',
     cleartext: false,
-    allowNavigation: ['raseedi-app-steel.vercel.app'],
+    allowNavigation: [
+      'raseedi-app-steel.vercel.app',
+      'gen-lang-client-0083178756.firebaseapp.com',
+      'accounts.google.com',
+    ],
     errorPath: 'offline.html',
+  },
+  android: {
+    allowMixedContent: false,
   },
   plugins: {
     SplashScreen: {
-      launchAutoHide: false,
-      launchShowDuration: 10000,
+      launchAutoHide: true,
+      launchShowDuration: 3000,
+      launchFadeOutDuration: 200,
       backgroundColor: '#F5EFE3',
       androidScaleType: 'CENTER_INSIDE',
       showSpinner: false,

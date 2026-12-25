@@ -1,15 +1,10 @@
 /**
  * Runtime Capacitor v9 shell integration for Raseedi Android.
- * Safe no-ops on web. Never logs tokens, PINs, or secrets.
+ * All native plugins are dynamically imported and guarded so missing plugins,
+ * unready bridges, or runtime errors can never crash or exit the app at startup.
+ * Never logs tokens, PINs, or secrets.
  */
 import { Capacitor } from '@capacitor/core';
-import { App as CapApp } from '@capacitor/app';
-import { Browser } from '@capacitor/browser';
-import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
-import { Network } from '@capacitor/network';
-import { Share } from '@capacitor/share';
-import { SplashScreen } from '@capacitor/splash-screen';
-import { NativeBiometric } from '@capgo/capacitor-native-biometric';
 import {
   classifyExternalUrl,
   parseDeepLinkUrl,
@@ -22,18 +17,97 @@ let splashFallbackTimer: number | null = null;
 
 export function isNativeAndroidOrCapacitor(): boolean {
   try {
-    return Capacitor.isNativePlatform();
+    return Boolean(Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform());
   } catch {
     return false;
   }
 }
 
+function isNativeBridgeReady(): boolean {
+  if (!isNativeAndroidOrCapacitor()) return false;
+  try {
+    return typeof Capacitor.getPlatform === 'function' && Capacitor.getPlatform() !== 'web';
+  } catch {
+    return false;
+  }
+}
+
+async function loadAppPlugin() {
+  if (!isNativeBridgeReady()) return null;
+  try {
+    const mod = await import('@capacitor/app');
+    return mod.App || null;
+  } catch {
+    return null;
+  }
+}
+
+async function loadSplashScreenPlugin() {
+  if (!isNativeBridgeReady()) return null;
+  try {
+    const mod = await import('@capacitor/splash-screen');
+    return mod.SplashScreen || null;
+  } catch {
+    return null;
+  }
+}
+
+async function loadNetworkPlugin() {
+  if (!isNativeBridgeReady()) return null;
+  try {
+    const mod = await import('@capacitor/network');
+    return mod.Network || null;
+  } catch {
+    return null;
+  }
+}
+
+async function loadBrowserPlugin() {
+  if (!isNativeBridgeReady()) return null;
+  try {
+    const mod = await import('@capacitor/browser');
+    return mod.Browser || null;
+  } catch {
+    return null;
+  }
+}
+
+async function loadSharePlugin() {
+  if (!isNativeBridgeReady()) return null;
+  try {
+    const mod = await import('@capacitor/share');
+    return mod.Share || null;
+  } catch {
+    return null;
+  }
+}
+
+async function loadFilesystemPlugin() {
+  if (!isNativeBridgeReady()) return null;
+  try {
+    const mod = await import('@capacitor/filesystem');
+    return mod;
+  } catch {
+    return null;
+  }
+}
+
+async function loadBiometricPlugin() {
+  if (!isNativeBridgeReady()) return null;
+  try {
+    const mod = await import('@capgo/capacitor-native-biometric');
+    return mod.NativeBiometric || null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Hides the native splash screen once the first React frame is ready.
- * Schedules a hard safety timeout so the splash screen can never hang indefinitely.
+ * Failure to hide is strictly non-fatal and never exits the app.
  */
 export function hideNativeSplashSafely(maxWaitMs = 4000): void {
-  if (!isNativeAndroidOrCapacitor() || splashHidden) return;
+  if (!isNativeBridgeReady() || splashHidden) return;
 
   const doHide = () => {
     if (splashHidden) return;
@@ -42,19 +116,26 @@ export function hideNativeSplashSafely(maxWaitMs = 4000): void {
       window.clearTimeout(splashFallbackTimer);
       splashFallbackTimer = null;
     }
-    SplashScreen.hide().catch(() => {
-      // Ignore if already hidden
-    });
+    void loadSplashScreenPlugin()
+      .then((SplashScreen) => {
+        if (!SplashScreen) return;
+        return SplashScreen.hide().catch(() => {
+          // Non-fatal: splash may already be hidden by launchAutoHide timeout
+        });
+      })
+      .catch(() => {
+        // Non-fatal
+      });
   };
 
-  if (typeof window !== 'undefined' && splashFallbackTimer === null) {
+  if (typeof window !== 'undefined' && splashFallbackTimer === null && maxWaitMs > 0) {
     splashFallbackTimer = window.setTimeout(doHide, maxWaitMs);
   }
   doHide();
 }
 
-export function armNativeSplashSafetyTimeout(timeoutMs = 6000): () => void {
-  if (!isNativeAndroidOrCapacitor() || splashHidden || typeof window === 'undefined') {
+export function armNativeSplashSafetyTimeout(timeoutMs = 3500): () => void {
+  if (!isNativeBridgeReady() || splashHidden || typeof window === 'undefined') {
     return () => {};
   }
   const id = window.setTimeout(() => {
@@ -82,28 +163,30 @@ export async function openExternalUrlSafe(rawUrl: string): Promise<boolean> {
     return false;
   }
 
-  if (isNativeAndroidOrCapacitor()) {
+  if (isNativeBridgeReady()) {
     try {
-      await Browser.open({ url: rawUrl });
-      return true;
+      const Browser = await loadBrowserPlugin();
+      if (Browser) {
+        await Browser.open({ url: rawUrl });
+        return true;
+      }
     } catch {
       // Fallback to system anchor navigation for non-http schemes like whatsapp:// or mailto:
-      if (typeof window !== 'undefined') {
-        try {
-          window.location.href = rawUrl;
-          return true;
-        } catch {
-          return false;
-        }
-      }
-      return false;
     }
+    if (typeof window !== 'undefined') {
+      try {
+        window.location.href = rawUrl;
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return false;
   }
 
   if (typeof window !== 'undefined') {
     const win = window.open(rawUrl, '_blank', 'noopener,noreferrer');
-    if (win) return true;
-    return false;
+    return Boolean(win);
   }
   return false;
 }
@@ -113,7 +196,7 @@ export async function openExternalUrlSafe(rawUrl: string): Promise<boolean> {
  * (including wa.me, api.whatsapp.com, social, and ad links) leave the WebView.
  */
 export function installNativeExternalLinkInterceptor(): () => void {
-  if (!isNativeAndroidOrCapacitor() || typeof document === 'undefined') {
+  if (!isNativeBridgeReady() || typeof document === 'undefined') {
     return () => {};
   }
 
@@ -151,20 +234,26 @@ export async function shareContentSafe(params: {
   fileContent?: string;
   mimeType?: string;
 }): Promise<'shared' | 'cancelled' | 'copied' | 'unavailable'> {
-  if (isNativeAndroidOrCapacitor()) {
+  if (isNativeBridgeReady()) {
     try {
       let fileUri: string | undefined;
       if (params.fileName && typeof params.fileContent === 'string') {
-        const safeName = params.fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const written = await Filesystem.writeFile({
-          path: `exports/${safeName}`,
-          data: params.fileContent,
-          directory: Directory.Cache,
-          encoding: Encoding.UTF8,
-          recursive: true,
-        });
-        fileUri = written.uri;
+        const fsMod = await loadFilesystemPlugin();
+        if (fsMod?.Filesystem) {
+          const safeName = params.fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const written = await fsMod.Filesystem.writeFile({
+            path: `exports/${safeName}`,
+            data: params.fileContent,
+            directory: fsMod.Directory.Cache,
+            encoding: fsMod.Encoding.UTF8,
+            recursive: true,
+          });
+          fileUri = written.uri;
+        }
       }
+
+      const Share = await loadSharePlugin();
+      if (!Share) return 'unavailable';
 
       await Share.share({
         title: params.title,
@@ -230,7 +319,7 @@ export async function exportTextFilePlatformAware(params: {
   mimeType: string;
   title?: string;
 }): Promise<boolean> {
-  if (isNativeAndroidOrCapacitor()) {
+  if (isNativeBridgeReady()) {
     const res = await shareContentSafe({
       title: params.title || params.fileName,
       fileName: params.fileName,
@@ -260,70 +349,77 @@ export async function exportTextFilePlatformAware(params: {
 /**
  * Subscribes to network status using @capacitor/network on native
  * and navigator.onLine + online/offline events on web.
+ * Always cleans up async handles even if unmounted before addListener resolves.
  */
 export function subscribePlatformNetworkStatus(
   onChange: (isOnline: boolean) => void
 ): () => void {
   let active = true;
+  let listenerHandle: { remove: () => Promise<void> } | null = null;
 
-  if (isNativeAndroidOrCapacitor()) {
-    let listenerHandle: { remove: () => Promise<void> } | null = null;
+  const handleOnline = () => {
+    if (active) onChange(true);
+  };
+  const handleOffline = () => {
+    if (active) onChange(false);
+  };
 
-    Network.getStatus()
-      .then((status) => {
-        if (active) onChange(Boolean(status.connected));
-      })
-      .catch(() => {
-        if (active && typeof navigator !== 'undefined') onChange(navigator.onLine);
-      });
-
-    Network.addListener('networkStatusChange', (status) => {
-      if (active) onChange(Boolean(status.connected));
-    })
-      .then((handle) => {
-        listenerHandle = handle;
-      })
-      .catch(() => {
-        // Fallback silently to browser events below
-      });
-
-    const handleOnline = () => onChange(true);
-    const handleOffline = () => onChange(false);
-    if (typeof window !== 'undefined') {
-      window.addEventListener('online', handleOnline);
-      window.addEventListener('offline', handleOffline);
-    }
-
-    return () => {
-      active = false;
-      if (listenerHandle) void listenerHandle.remove().catch(() => {});
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('online', handleOnline);
-        window.removeEventListener('offline', handleOffline);
-      }
-    };
-  }
-
-  const handleOnline = () => onChange(true);
-  const handleOffline = () => onChange(false);
   if (typeof window !== 'undefined') {
     onChange(typeof navigator === 'undefined' ? true : navigator.onLine);
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
-    return () => {
-      active = false;
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
   }
+
+  if (isNativeBridgeReady()) {
+    void loadNetworkPlugin()
+      .then((Network) => {
+        if (!active || !Network) return;
+        Network.getStatus()
+          .then((status) => {
+            if (active) onChange(Boolean(status.connected));
+          })
+          .catch(() => {
+            if (active && typeof navigator !== 'undefined') onChange(navigator.onLine);
+          });
+
+        Network.addListener('networkStatusChange', (status) => {
+          if (active) onChange(Boolean(status.connected));
+        })
+          .then((handle) => {
+            if (!active) {
+              void handle.remove().catch(() => {});
+              return;
+            }
+            listenerHandle = handle;
+          })
+          .catch(() => {
+            // Fallback silently to browser events
+          });
+      })
+      .catch(() => {
+        // Fallback silently to browser events
+      });
+  }
+
   return () => {
     active = false;
+    if (listenerHandle) {
+      void listenerHandle.remove().catch(() => {});
+      listenerHandle = null;
+    }
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    }
   };
 }
 
+let activeBackButtonRegistrations = 0;
+
 /**
- * Registers the Android hardware back button with strict precedence:
- * modal/sheet/menu -> app history back -> root exit.
+ * Registers the Android hardware back button once with strict precedence:
+ * modal/sheet/menu -> app history back -> root exit (never during startup).
+ * Uses a cancelled flag so async listener handles are removed even on rapid unmount.
  */
 export function registerAndroidBackButton(callbacks: {
   hasOpenModal: () => boolean;
@@ -331,34 +427,63 @@ export function registerAndroidBackButton(callbacks: {
   canGoBackInHistory: () => boolean;
   goBackInHistory: () => void;
   isAtRoot: () => boolean;
+  isStartupReady?: () => boolean;
 }): () => void {
-  if (!isNativeAndroidOrCapacitor()) return () => {};
+  if (!isNativeBridgeReady()) return () => {};
+  // Prevent duplicate native listeners if called twice accidentally (e.g. StrictMode/HMR)
+  if (activeBackButtonRegistrations > 0) return () => {};
+  activeBackButtonRegistrations += 1;
 
+  let active = true;
   let handle: { remove: () => Promise<void> } | null = null;
-  CapApp.addListener('backButton', ({ canGoBack }) => {
-    const action = resolveAndroidBackAction({
-      hasOpenModal: callbacks.hasOpenModal(),
-      canGoBackInHistory: callbacks.canGoBackInHistory() || Boolean(canGoBack),
-      isAtRoot: callbacks.isAtRoot(),
-    });
 
-    if (action === 'close_modal') {
-      callbacks.closeTopModal();
-      return;
-    }
-    if (action === 'history_back') {
-      callbacks.goBackInHistory();
-      return;
-    }
-    void CapApp.exitApp();
-  })
-    .then((h) => {
-      handle = h;
+  void loadAppPlugin()
+    .then((CapApp) => {
+      if (!active || !CapApp) return;
+      return CapApp.addListener('backButton', ({ canGoBack }) => {
+        if (!active) return;
+        // Never allow hardware back button to exit during initial startup/loading
+        if (callbacks.isStartupReady && !callbacks.isStartupReady()) {
+          return;
+        }
+        try {
+          const action = resolveAndroidBackAction({
+            hasOpenModal: callbacks.hasOpenModal(),
+            canGoBackInHistory: callbacks.canGoBackInHistory() || Boolean(canGoBack),
+            isAtRoot: callbacks.isAtRoot(),
+          });
+
+          if (action === 'close_modal') {
+            callbacks.closeTopModal();
+            return;
+          }
+          if (action === 'history_back') {
+            callbacks.goBackInHistory();
+            return;
+          }
+          void CapApp.exitApp().catch(() => {});
+        } catch {
+          // Non-fatal: never crash from back-button callback
+        }
+      })
+        .then((h) => {
+          if (!active) {
+            void h.remove().catch(() => {});
+            return;
+          }
+          handle = h;
+        })
+        .catch(() => {});
     })
     .catch(() => {});
 
   return () => {
-    if (handle) void handle.remove().catch(() => {});
+    active = false;
+    activeBackButtonRegistrations = Math.max(0, activeBackButtonRegistrations - 1);
+    if (handle) {
+      void handle.remove().catch(() => {});
+      handle = null;
+    }
   };
 }
 
@@ -369,46 +494,64 @@ export function registerAndroidBackButton(callbacks: {
 export function registerAndroidDeepLinkListener(
   onRoute: (result: Extract<DeepLinkParseResult, { allowed: true }>) => void
 ): () => void {
-  if (!isNativeAndroidOrCapacitor()) return () => {};
+  if (!isNativeBridgeReady()) return () => {};
 
   let active = true;
   let handle: { remove: () => Promise<void> } | null = null;
 
   const dispatchIfValid = (rawUrl?: string | null) => {
     if (!active || !rawUrl) return;
-    const parsed = parseDeepLinkUrl(rawUrl);
-    if (parsed.allowed) {
-      onRoute(parsed);
+    try {
+      const parsed = parseDeepLinkUrl(rawUrl);
+      if (parsed.allowed) {
+        onRoute(parsed);
+      }
+    } catch {
+      // Non-fatal
     }
   };
 
-  CapApp.getLaunchUrl()
-    .then((launch) => {
-      dispatchIfValid(launch?.url);
-    })
-    .catch(() => {});
+  void loadAppPlugin()
+    .then((CapApp) => {
+      if (!active || !CapApp) return;
+      CapApp.getLaunchUrl()
+        .then((launch) => {
+          dispatchIfValid(launch?.url);
+        })
+        .catch(() => {});
 
-  CapApp.addListener('appUrlOpen', (event) => {
-    dispatchIfValid(event?.url);
-  })
-    .then((h) => {
-      handle = h;
+      CapApp.addListener('appUrlOpen', (event) => {
+        dispatchIfValid(event?.url);
+      })
+        .then((h) => {
+          if (!active) {
+            void h.remove().catch(() => {});
+            return;
+          }
+          handle = h;
+        })
+        .catch(() => {});
     })
     .catch(() => {});
 
   return () => {
     active = false;
-    if (handle) void handle.remove().catch(() => {});
+    if (handle) {
+      void handle.remove().catch(() => {});
+      handle = null;
+    }
   };
 }
 
 /**
  * Checks whether native biometric hardware + enrollment is available.
- * Always returns false on web. Never stores any biometric data.
+ * Never called at startup — only invoked lazily from PIN Lock / Settings UI.
  */
 export async function checkNativeBiometricAvailable(): Promise<boolean> {
-  if (!isNativeAndroidOrCapacitor()) return false;
+  if (!isNativeBridgeReady()) return false;
   try {
+    const NativeBiometric = await loadBiometricPlugin();
+    if (!NativeBiometric) return false;
     const result = await NativeBiometric.isAvailable();
     return Boolean(result?.isAvailable);
   } catch {
@@ -426,10 +569,14 @@ export async function verifyNativeBiometric(options: {
   title: string;
   negativeButtonText: string;
 }): Promise<{ verified: boolean; cancelled?: boolean }> {
-  if (!isNativeAndroidOrCapacitor()) {
+  if (!isNativeBridgeReady()) {
     return { verified: false };
   }
   try {
+    const NativeBiometric = await loadBiometricPlugin();
+    if (!NativeBiometric) {
+      return { verified: false };
+    }
     const availability = await NativeBiometric.isAvailable();
     if (!availability?.isAvailable) {
       return { verified: false };

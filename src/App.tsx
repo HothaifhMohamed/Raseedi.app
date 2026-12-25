@@ -323,89 +323,87 @@ const MainLayout: React.FC = () => {
     });
   }, [setActiveNav]);
 
-  // Native Android hardware back button: modal/sheet first -> history back -> root exit
+  // Native Android hardware back button: register ONCE via refs (no duplicate listeners on state updates).
+  // Precedence: ignore during startup -> modal/sheet first -> history back -> root exit.
+  const backButtonCallbacksRef = React.useRef<{
+    hasOpenModal: () => boolean;
+    closeTopModal: () => boolean;
+    canGoBackInHistory: () => boolean;
+    goBackInHistory: () => void;
+    isAtRoot: () => boolean;
+    isStartupReady: () => boolean;
+  }>({
+    hasOpenModal: () => false,
+    closeTopModal: () => false,
+    canGoBackInHistory: () => false,
+    goBackInHistory: () => {},
+    isAtRoot: () => true,
+    isStartupReady: () => false,
+  });
+
+  backButtonCallbacksRef.current = {
+    isStartupReady: () => !isLoading,
+    hasOpenModal: () => Boolean(
+      isAddModalOpen ||
+        isFilterOpen ||
+        isSettingsOpen ||
+        isBackupOpen ||
+        isUpgradeModalOpen ||
+        isLogoutModalOpen ||
+        isAdminCodeModalOpen ||
+        isOrgHubOpen ||
+        isCreditsModalOpen ||
+        isRewardedAdModalOpen ||
+        isWorkspaceModalOpen ||
+        (currencyPickerOpen && Boolean(onCurrencySelectCallback)) ||
+        getActiveAdSuppressingOverlaysCount() > 0
+    ),
+    closeTopModal: () => {
+      if (typeof window !== 'undefined' && window.history.length > 1) {
+        window.history.back();
+        return true;
+      }
+      if (isAddModalOpen) { setIsAddModalOpen(false); return true; }
+      if (isFilterOpen) { setIsFilterOpen(false); return true; }
+      if (isSettingsOpen) { setIsSettingsOpen(false); return true; }
+      if (isBackupOpen) { setIsBackupOpen(false); return true; }
+      if (isUpgradeModalOpen) { setIsUpgradeModalOpen(false); return true; }
+      if (isLogoutModalOpen) { setIsLogoutModalOpen(false); return true; }
+      if (isAdminCodeModalOpen) { setIsAdminCodeModalOpen(false); return true; }
+      if (isOrgHubOpen) { setIsOrgHubOpen(false); return true; }
+      if (currencyPickerOpen && onCurrencySelectCallback) { closeCurrencyPicker(); return true; }
+      return false;
+    },
+    canGoBackInHistory: () =>
+      typeof window !== 'undefined' && window.history.length > 1,
+    goBackInHistory: () => {
+      if (showFullLedger) {
+        setShowFullLedger(false);
+        return;
+      }
+      if (homeTab !== 'transactions') {
+        setHomeTab('transactions');
+        return;
+      }
+      if (activeNav !== 'home') {
+        setActiveNav('home');
+        return;
+      }
+      if (typeof window !== 'undefined') window.history.back();
+    },
+    isAtRoot: () => activeNav === 'home' && homeTab === 'transactions' && !showFullLedger,
+  };
+
   React.useEffect(() => {
     return registerAndroidBackButton({
-      hasOpenModal: () => Boolean(
-        isAddModalOpen ||
-          isFilterOpen ||
-          isSettingsOpen ||
-          isBackupOpen ||
-          isUpgradeModalOpen ||
-          isLogoutModalOpen ||
-          isAdminCodeModalOpen ||
-          isOrgHubOpen ||
-          isCreditsModalOpen ||
-          isRewardedAdModalOpen ||
-          isWorkspaceModalOpen ||
-          (currencyPickerOpen && Boolean(onCurrencySelectCallback)) ||
-          getActiveAdSuppressingOverlaysCount() > 0
-      ),
-      closeTopModal: () => {
-        if (typeof window !== 'undefined' && window.history.length > 1) {
-          window.history.back();
-          return true;
-        }
-        if (isAddModalOpen) { setIsAddModalOpen(false); return true; }
-        if (isFilterOpen) { setIsFilterOpen(false); return true; }
-        if (isSettingsOpen) { setIsSettingsOpen(false); return true; }
-        if (isBackupOpen) { setIsBackupOpen(false); return true; }
-        if (isUpgradeModalOpen) { setIsUpgradeModalOpen(false); return true; }
-        if (isLogoutModalOpen) { setIsLogoutModalOpen(false); return true; }
-        if (isAdminCodeModalOpen) { setIsAdminCodeModalOpen(false); return true; }
-        if (isOrgHubOpen) { setIsOrgHubOpen(false); return true; }
-        if (currencyPickerOpen && onCurrencySelectCallback) { closeCurrencyPicker(); return true; }
-        return false;
-      },
-      canGoBackInHistory: () =>
-        typeof window !== 'undefined' && window.history.length > 1,
-      goBackInHistory: () => {
-        if (showFullLedger) {
-          setShowFullLedger(false);
-          return;
-        }
-        if (homeTab !== 'transactions') {
-          setHomeTab('transactions');
-          return;
-        }
-        if (activeNav !== 'home') {
-          setActiveNav('home');
-          return;
-        }
-        if (typeof window !== 'undefined') window.history.back();
-      },
-      isAtRoot: () => activeNav === 'home' && homeTab === 'transactions' && !showFullLedger,
+      isStartupReady: () => backButtonCallbacksRef.current.isStartupReady(),
+      hasOpenModal: () => backButtonCallbacksRef.current.hasOpenModal(),
+      closeTopModal: () => backButtonCallbacksRef.current.closeTopModal(),
+      canGoBackInHistory: () => backButtonCallbacksRef.current.canGoBackInHistory(),
+      goBackInHistory: () => backButtonCallbacksRef.current.goBackInHistory(),
+      isAtRoot: () => backButtonCallbacksRef.current.isAtRoot(),
     });
-  }, [
-    isAddModalOpen,
-    isFilterOpen,
-    isSettingsOpen,
-    isBackupOpen,
-    isUpgradeModalOpen,
-    isLogoutModalOpen,
-    isAdminCodeModalOpen,
-    isOrgHubOpen,
-    isCreditsModalOpen,
-    isRewardedAdModalOpen,
-    isWorkspaceModalOpen,
-    currencyPickerOpen,
-    onCurrencySelectCallback,
-    setIsAddModalOpen,
-    setIsFilterOpen,
-    setIsSettingsOpen,
-    setIsBackupOpen,
-    setIsUpgradeModalOpen,
-    setIsLogoutModalOpen,
-    setIsAdminCodeModalOpen,
-    setIsOrgHubOpen,
-    closeCurrencyPicker,
-    showFullLedger,
-    setShowFullLedger,
-    homeTab,
-    setHomeTab,
-    activeNav,
-    setActiveNav,
-  ]);
+  }, []);
 
   const activeWalletIsLocked = Boolean(
     activeWalletId &&

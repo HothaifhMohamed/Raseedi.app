@@ -1,12 +1,11 @@
-import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
-import { PushNotifications } from '@capacitor/push-notifications';
 import { Capacitor } from '@capacitor/core';
 
 export async function takePhotoWithCapacitor(): Promise<string | null> {
-  if (!Capacitor.isNativePlatform()) {
+  if (!isCapacitorNativePlatform()) {
     return null;
   }
   try {
+    const { Camera, CameraResultType, CameraSource } = await import('@capacitor/camera');
     const image = await Camera.getPhoto({
       quality: 90,
       allowEditing: false,
@@ -14,8 +13,7 @@ export async function takePhotoWithCapacitor(): Promise<string | null> {
       source: CameraSource.Prompt,
     });
     return image.webPath || image.path || null;
-  } catch (err) {
-    console.warn('Capacitor Camera cancelled or failed:', err);
+  } catch {
     return null;
   }
 }
@@ -31,27 +29,6 @@ function normalizeCapacitorPermission(receive?: string): NativePushPermissionSta
   return 'default';
 }
 
-function attachPushListenersOnce(): void {
-  if (pushListenersAttached || !Capacitor.isNativePlatform()) return;
-  pushListenersAttached = true;
-
-  PushNotifications.addListener('registration', () => {
-    // Registration succeeded; token is intentionally never logged to console.
-  });
-
-  PushNotifications.addListener('registrationError', () => {
-    // Intentionally silent without printing raw diagnostic payloads.
-  });
-
-  PushNotifications.addListener('pushNotificationReceived', () => {
-    // Handled silently without logging notification content.
-  });
-
-  PushNotifications.addListener('pushNotificationActionPerformed', () => {
-    // Handled silently without logging action metadata.
-  });
-}
-
 export function isCapacitorNativePlatform(): boolean {
   try {
     return Capacitor.isNativePlatform();
@@ -60,11 +37,49 @@ export function isCapacitorNativePlatform(): boolean {
   }
 }
 
+async function loadPushPlugin() {
+  if (!isCapacitorNativePlatform()) return null;
+  try {
+    const mod = await import('@capacitor/push-notifications');
+    return mod.PushNotifications || null;
+  } catch {
+    return null;
+  }
+}
+
+async function attachPushListenersOnce(): Promise<boolean> {
+  if (pushListenersAttached || !isCapacitorNativePlatform()) return pushListenersAttached;
+  const PushNotifications = await loadPushPlugin();
+  if (!PushNotifications) return false;
+  pushListenersAttached = true;
+
+  try {
+    await PushNotifications.addListener('registration', () => {
+      // Registration succeeded; token is intentionally never logged to console.
+    });
+    await PushNotifications.addListener('registrationError', () => {
+      // Intentionally silent without printing raw diagnostic payloads.
+    });
+    await PushNotifications.addListener('pushNotificationReceived', () => {
+      // Handled silently without logging notification content.
+    });
+    await PushNotifications.addListener('pushNotificationActionPerformed', () => {
+      // Handled silently without logging action metadata.
+    });
+  } catch {
+    pushListenersAttached = false;
+    return false;
+  }
+  return true;
+}
+
 export async function checkCapacitorPushPermission(): Promise<NativePushPermissionStatus> {
   if (!isCapacitorNativePlatform()) {
     return 'unsupported';
   }
   try {
+    const PushNotifications = await loadPushPlugin();
+    if (!PushNotifications) return 'unsupported';
     const result = await PushNotifications.checkPermissions();
     return normalizeCapacitorPermission(result?.receive);
   } catch {
@@ -77,13 +92,16 @@ export async function requestCapacitorPushPermission(): Promise<NativePushPermis
     return 'unsupported';
   }
   try {
+    const PushNotifications = await loadPushPlugin();
+    if (!PushNotifications) return 'unsupported';
     const result = await PushNotifications.requestPermissions();
     const status = normalizeCapacitorPermission(result?.receive);
     if (status === 'granted') {
-      attachPushListenersOnce();
-      PushNotifications.register().catch((err) => {
-        console.warn('Push registration error:', err);
-      });
+      const attached = await attachPushListenersOnce();
+      if (attached) {
+        // Safe even if google-services.json/FCM is absent: rejection is swallowed without crashing or logging tokens.
+        void PushNotifications.register().catch(() => {});
+      }
     }
     return status;
   } catch {
@@ -91,11 +109,10 @@ export async function requestCapacitorPushPermission(): Promise<NativePushPermis
   }
 }
 
+/**
+ * Deferred no-op guard: push notifications are never auto-registered at startup
+ * to avoid crashes/prompts before user intent or when google-services.json is absent.
+ */
 export function initCapacitorPushNotifications(): void {
-  if (!isCapacitorNativePlatform()) {
-    return;
-  }
-  attachPushListenersOnce();
-  void requestCapacitorPushPermission();
+  // Intentionally deferred until explicit user permission action (requestCapacitorPushPermission).
 }
-

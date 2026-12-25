@@ -289,10 +289,72 @@ describe('androidPlatform: repository & security configuration invariants', () =
     assert.ok(capConfig.includes(`'${LIVE_APP_ORIGIN}/'`));
     assert.ok(capConfig.includes('url: LIVE_SITE_URL'));
     assert.ok(capConfig.includes('cleartext: false'));
+    assert.ok(capConfig.includes('allowMixedContent: false'));
     assert.ok(capConfig.includes(`'${LIVE_APP_HOST}'`));
     assert.ok(capConfig.includes("errorPath: 'offline.html'"));
-    assert.ok(capConfig.includes('launchAutoHide: false'));
+    assert.ok(capConfig.includes('launchAutoHide: true'));
+    assert.ok(capConfig.includes('launchShowDuration: 3000'));
     assert.ok(capConfig.includes("backgroundColor: '#F5EFE3'"));
+  });
+
+  it('guards native startup in MainActivity, styles.xml, proguard-rules.pro, and build.gradle', () => {
+    const mainActivity = readRepoFile('android/app/src/main/java/com/raseedi/app/MainActivity.java');
+    assert.ok(mainActivity.includes('if (this.bridge != null)'));
+    assert.ok(mainActivity.includes('webView.post('));
+    assert.ok(mainActivity.includes('catch (Throwable'));
+
+    const styles = readRepoFile('android/app/src/main/res/values/styles.xml');
+    assert.ok(styles.includes('postSplashScreenTheme'));
+    assert.ok(styles.includes('windowSplashScreenBackground'));
+    assert.ok(styles.includes('windowSplashScreenAnimatedIcon'));
+
+    const proguard = readRepoFile('android/app/proguard-rules.pro');
+    assert.ok(proguard.includes('com.getcapacitor.**'));
+    assert.ok(proguard.includes('com.raseedi.app.MainActivity'));
+    assert.ok(proguard.includes('com.google.android.gms.ads.MobileAds'));
+
+    const buildGradle = readRepoFile('android/app/build.gradle');
+    assert.ok(buildGradle.includes('targetSdkVersion rootProject.ext.targetSdkVersion'));
+    assert.ok(/versionCode\s+2\b/.test(buildGradle));
+    assert.ok(/versionName\s+"1\.0\.1"/.test(buildGradle));
+  });
+
+  it('keeps native JS plugins dynamically imported, push/biometric deferred, and SW/reload skipped on native', () => {
+    const nativeShell = readRepoFile('src/services/nativeShell.ts');
+    assert.equal(/^import .* from '@capacitor\/(app|browser|filesystem|network|share|splash-screen)'/m.test(nativeShell), false);
+    assert.equal(/^import .* from '@capgo\/capacitor-native-biometric'/m.test(nativeShell), false);
+    assert.ok(nativeShell.includes("import('@capacitor/splash-screen')"));
+    assert.ok(nativeShell.includes("import('@capacitor/app')"));
+    assert.ok(nativeShell.includes('isStartupReady'));
+    assert.ok(nativeShell.includes('activeBackButtonRegistrations'));
+
+    const capIntegration = readRepoFile('src/services/capacitorIntegration.ts');
+    assert.equal(/^import .* from '@capacitor\/(camera|push-notifications)'/m.test(capIntegration), false);
+    assert.ok(capIntegration.includes("import('@capacitor/push-notifications')"));
+    assert.equal(capIntegration.includes('void requestCapacitorPushPermission();'), false);
+
+    const appUpdate = readRepoFile('src/services/appUpdate.ts');
+    assert.ok(appUpdate.includes('isNativeCapacitorRuntime()'));
+
+    const initScript = readRepoFile('public/raseedi-init.js');
+    assert.ok(initScript.includes('isNativePlatform'));
+
+    const offlineHtml = readRepoFile('public/offline.html');
+    assert.ok(offlineHtml.includes('COOLDOWN_KEY'));
+    assert.ok(offlineHtml.includes('navigator.onLine === false'));
+
+    const appSrc = readRepoFile('src/App.tsx');
+    assert.ok(appSrc.includes('backButtonCallbacksRef'));
+    assert.ok(appSrc.includes('isStartupReady: () => !isLoading'));
+  });
+
+  it('verifies CI workflow runs cap sync and checks synced assets & plugin uniqueness', () => {
+    const wf = readRepoFile('.github/workflows/android-release.yml');
+    assert.ok(wf.includes("NODE_VERSION: '24'"));
+    assert.ok(wf.includes('npm run build'));
+    assert.ok(wf.includes('npx cap sync android'));
+    assert.ok(wf.includes('Verify synced Capacitor assets and plugin list'));
+    assert.ok(wf.includes('Duplicate plugin classpath'));
   });
 
   it('exposes /downloads in sitemap.xml and excludes static/SEO routes in vercel.json', () => {

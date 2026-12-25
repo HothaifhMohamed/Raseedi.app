@@ -122,15 +122,41 @@
     <script>
       (function () {
         var LIVE_URL = 'https://raseedi-app-steel.vercel.app/';
+        var COOLDOWN_KEY = 'raseedi_offline_retry_ts';
         var btn = document.getElementById('retry-btn');
         var note = document.getElementById('status-note');
-        function retry() {
+        var navigating = false;
+        function retry(isAuto) {
+          if (navigating) return;
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            if (note) note.textContent = 'لا يوجد اتصال بعد. تحقّق من الشبكة ثم حاول مجدداً.';
+            if (btn) btn.disabled = false;
+            return;
+          }
+          if (isAuto) {
+            try {
+              var last = Number(window.sessionStorage.getItem(COOLDOWN_KEY) || '0');
+              if (last && Date.now() - last < 10000) {
+                if (note) note.textContent = 'اضغط إعادة المحاولة عند استقرار الاتصال.';
+                if (btn) btn.disabled = false;
+                return;
+              }
+              window.sessionStorage.setItem(COOLDOWN_KEY, String(Date.now()));
+            } catch (e) {}
+          }
+          navigating = true;
           if (note) note.textContent = 'جارٍ إعادة الاتصال...';
           if (btn) btn.disabled = true;
-          window.location.replace(LIVE_URL);
+          try {
+            window.location.replace(LIVE_URL);
+          } catch (e) {
+            navigating = false;
+            if (btn) btn.disabled = false;
+            if (note) note.textContent = 'تعذّر فتح الصفحة. اضغط إعادة المحاولة.';
+          }
         }
-        if (btn) btn.addEventListener('click', retry);
-        window.addEventListener('online', retry);
+        if (btn) btn.addEventListener('click', function () { retry(false); });
+        window.addEventListener('online', function () { retry(true); });
       })();
     </script>
   </body>
