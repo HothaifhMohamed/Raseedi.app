@@ -354,7 +354,20 @@ describe('androidPlatform: repository & security configuration invariants', () =
     assert.ok(wf.includes('npm run build'));
     assert.ok(wf.includes('npx cap sync android'));
     assert.ok(wf.includes('Verify synced Capacitor assets and plugin list'));
+    assert.ok(wf.includes('android/app/src/main/assets/public/offline.html'));
+    assert.ok(wf.includes('android/app/src/main/assets/capacitor.config.json'));
     assert.ok(wf.includes('Duplicate plugin classpath'));
+    assert.ok(wf.includes('ANDROID_SIGNING_PASSPHRASE'));
+    assert.ok(wf.includes('.github/signing/raseedi-release.tar.gz.enc'));
+    assert.ok(wf.includes('apksigner'));
+    assert.ok(wf.includes('verify --verbose --print-certs raseedi.apk'));
+    assert.ok(wf.includes("RELEASE_TAG: 'android-latest'"));
+    assert.ok(wf.includes('releases/download/${RELEASE_TAG}/raseedi.apk'));
+
+    const syncIdx = wf.indexOf('npx cap sync android');
+    const verifyIdx = wf.indexOf('Verify synced Capacitor assets and plugin list');
+    const gradleIdx = wf.indexOf('./gradlew assembleRelease');
+    assert.ok(syncIdx > 0 && verifyIdx > syncIdx && gradleIdx > verifyIdx);
   });
 
   it('exposes /downloads in sitemap.xml and excludes static/SEO routes in vercel.json', () => {
@@ -369,16 +382,21 @@ describe('androidPlatform: repository & security configuration invariants', () =
     assert.ok(source.includes('ads\\.txt'));
   });
 
-  it('keeps assetlinks.json placeholder explicit without fabricated SHA-256 fingerprint', () => {
+  it('keeps assetlinks.json valid with a real SHA-256 certificate fingerprint', () => {
     const raw = readRepoFile('public/.well-known/assetlinks.json');
     const parsed = JSON.parse(raw);
     assert.ok(Array.isArray(parsed) && parsed.length === 1);
+    assert.ok(parsed[0].relation.includes('delegate_permission/common.handle_all_urls'));
+    assert.equal(parsed[0].target.namespace, 'android_app');
     assert.equal(parsed[0].target.package_name, 'com.raseedi.app');
-    assert.ok(
-      parsed[0].target.sha256_cert_fingerprints.includes(
-        'REPLACE_WITH_PRODUCTION_RELEASE_SIGNING_KEY_SHA256_FINGERPRINT'
-      )
-    );
+    const fps: unknown = parsed[0].target.sha256_cert_fingerprints;
+    assert.ok(Array.isArray(fps) && fps.length >= 1);
+    const sha256ColonRegex = /^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/;
+    for (const fp of fps) {
+      assert.equal(typeof fp, 'string');
+      assert.match(fp as string, sha256ColonRegex);
+      assert.notEqual(fp, '00:'.repeat(31) + '00');
+    }
   });
 
   it('removes push registration token logging from capacitorIntegration.ts', () => {

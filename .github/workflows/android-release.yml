@@ -123,6 +123,32 @@ jobs:
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
+      - name: Verify synced Capacitor assets and plugin list
+        run: |
+          set -euo pipefail
+          test -f android/app/src/main/assets/public/offline.html || { echo "::error::Missing android/app/src/main/assets/public/offline.html after cap sync"; exit 1; }
+          test -f android/app/src/main/assets/capacitor.config.json || { echo "::error::Missing android/app/src/main/assets/capacitor.config.json after cap sync"; exit 1; }
+          test -f android/app/src/main/assets/capacitor.plugins.json || { echo "::error::Missing android/app/src/main/assets/capacitor.plugins.json after cap sync"; exit 1; }
+          node -e '
+            const fs = require("node:fs");
+            const plugins = JSON.parse(fs.readFileSync("android/app/src/main/assets/capacitor.plugins.json", "utf8"));
+            if (!Array.isArray(plugins)) {
+              console.error("capacitor.plugins.json is not an array");
+              process.exit(1);
+            }
+            const seen = new Set();
+            for (const p of plugins) {
+              const cls = typeof p?.classpath === "string" ? p.classpath.trim() : "";
+              if (!cls) continue;
+              if (seen.has(cls)) {
+                console.error("Duplicate plugin classpath in capacitor.plugins.json:", cls);
+                process.exit(1);
+              }
+              seen.add(cls);
+            }
+            console.log("Verified", seen.size, "unique Capacitor Android plugin classpaths.");
+          '
+
       - name: Set up Android SDK
         run: echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME/build-tools"
 

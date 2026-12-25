@@ -17,12 +17,20 @@ import {
   Calendar,
   Clock,
   Plus,
+  ScrollText,
+  SlidersHorizontal,
+  Bug,
+  Eye,
+  ShieldBan,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PRIMARY_SYSTEM_ADMIN_EMAIL } from '../../services/licenseCodes';
 import {
   adminCancelOrganizationSubscription,
   adminCancelUserSubscription,
+  adminSetUserDisabledStatus,
   adminUpdateOrganizationSubscription,
   adminUpdateUserSubscription,
   auth,
@@ -30,14 +38,32 @@ import {
   CloudAdminOrganizationSummary,
   CloudUserProfile,
   fetchAdminStatusFromServer,
+  fetchAdminUsersPaged,
+  fetchAdminUserSummary,
   fetchAllOrganizationsForAdmin,
-  fetchAllUsersForAdmin,
   resetAdminPinAfterGoogleReauth,
   resolveFirebaseUserEmail,
   ServerApiError,
   setupAdminPinOnServer,
   verifyAdminPasscodeOnServer,
 } from '../../services/firebase';
+import {
+  computeAccountAgeDays,
+  formatLastLogin,
+  formatSignupDate,
+  resolveSignupTimestampMs,
+  type AdminActiveCounts,
+  type AdminUserSortKey,
+  type AdminUserStatusFilter,
+  type SafeUserSummary,
+} from '../../services/adminGaps';
+import {
+  AdminAuditLogTab,
+  AdminBanInlineForm,
+  AdminErrorLogTab,
+  AdminFeatureFlagsTab,
+  AdminUserSummaryCard,
+} from './AdminGapsTabs';
 import {
   canUserAccessAdminPanelUi,
   clearVerifiedAdminSession,
@@ -52,7 +78,7 @@ import type { PlanTier } from '../../types';
 import { SensitiveStatusBanner } from '../common/SensitiveFeedback';
 import { PIN_STATUS_TEXT } from '../../services/sensitiveUiHelpers';
 
-type AdminTab = 'users' | 'orgs' | 'security';
+type AdminTab = 'users' | 'orgs' | 'audit' | 'flags' | 'errors' | 'security';
 type AdminEditCycle = 'monthly' | 'yearly' | 'lifetime' | 'free';
 type DurationInputMode = 'days' | 'date';
 
@@ -118,6 +144,26 @@ export const AdminCodePanelModal: React.FC = () => {
     text: string;
   } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [userPage, setUserPage] = useState(1);
+  const [userPageSize, setUserPageSize] = useState(20);
+  const [userTotalPages, setUserTotalPages] = useState(1);
+  const [userTotalCount, setUserTotalCount] = useState(0);
+  const [userSort, setUserSort] = useState<AdminUserSortKey>('signup_desc');
+  const [userStatusFilter, setUserStatusFilter] = useState<AdminUserStatusFilter>('all');
+  const [userScanCapped, setUserScanCapped] = useState(false);
+  const [userScanCap, setUserScanCap] = useState(500);
+  const [userActiveStats, setUserActiveStats] = useState<AdminActiveCounts>({
+    totalScanned: 0,
+    active7d: 0,
+    active30d: 0,
+    disabledCount: 0,
+    proCount: 0,
+  });
+  const [banTargetUid, setBanTargetUid] = useState<string | null>(null);
+  const [summaryTargetUid, setSummaryTargetUid] = useState<string | null>(null);
+  const [summaryData, setSummaryData] = useState<SafeUserSummary | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
 
   // Inline User Editor State
   const [editingUid, setEditingUid] = useState<string | null>(null);
@@ -290,14 +336,37 @@ export const AdminCodePanelModal: React.FC = () => {
     return false;
   };
 
-  const loadAdminUsers = async (tokenOverride?: string) => {
+  const loadAdminUsers = async (
+    tokenOverride?: string,
+    opts?: {
+      page?: number;
+      pageSize?: number;
+      search?: string;
+      sort?: AdminUserSortKey;
+      status?: AdminUserStatusFilter;
+    }
+  ) => {
     const token = tokenOverride || adminSessionToken;
     if (!token) return;
     setIsLoadingUsers(true);
     setUsersError(null);
     try {
-      const rows = await fetchAllUsersForAdmin(token);
-      setUsersList(rows);
+      const res = await fetchAdminUsersPaged({
+        adminSessionToken: token,
+        page: opts?.page ?? userPage,
+        pageSize: opts?.pageSize ?? userPageSize,
+        search: opts?.search ?? searchQuery,
+        sort: opts?.sort ?? userSort,
+        status: opts?.status ?? userStatusFilter,
+      });
+      setUsersList(res.users);
+      setUserPage(res.page);
+      setUserPageSize(res.pageSize);
+      setUserTotalPages(res.totalPages);
+      setUserTotalCount(res.total);
+      setUserScanCapped(res.scanCapped);
+      setUserScanCap(res.scanCap);
+      setUserActiveStats(res.stats);
     } catch (err) {
       if (handleSessionExpiry(err)) return;
       setUsersError(
@@ -308,6 +377,68 @@ export const AdminCodePanelModal: React.FC = () => {
       );
     } finally {
       setIsLoadingUsers(false);
+    }
+  };
+
+  const handleOpenUserSummary = async (uid: string) => {
+    if (!adminSessionToken) return;
+    if (summaryTargetUid === uid) {
+      setSummaryTargetUid(null);
+      setSummaryData(null);
+      setSummaryError(null);
+      return;
+    }
+    setSummaryTargetUid(uid);
+    setSummaryData(null);
+    setSummaryError(null);
+    setSummaryLoading(true);
+    try {
+      const s = await fetchAdminUserSummary(uid, adminSessionToken);
+      setSummaryData(s);
+    } catch (err) {
+      if (handleSessionExpiry(err)) return;
+      setSummaryError(
+        isRTL ? 'تعذر تحميل ملخص الحساب.' : 'Failed to load user summary.'
+      );
+    } finally {
+      setSummaryLoading(false);
+    }
+  };
+
+  const handleBanToggleUser = async (targetUid: string, disabled: boolean, reason: string) => {
+    if (!adminSessionToken) return;
+    setIsSavingUserUid(targetUid);
+    setUsersActionMsg(null);
+    try {
+      await adminSetUserDisabledStatus({
+        targetUid,
+        disabled,
+        reason,
+        adminSessionToken,
+      });
+      setBanTargetUid(null);
+      setUsersActionMsg({
+        type: 'ok',
+        text: disabled
+          ? isRTL
+            ? 'تم تعطيل الحساب وتسجيل الإجراء في السجل.'
+            : 'Account disabled and recorded in audit log.'
+          : isRTL
+          ? 'تم إعادة تفعيل الحساب وتسجيل الإجراء في السجل.'
+          : 'Account re-enabled and recorded in audit log.',
+      });
+      await loadAdminUsers(adminSessionToken, { page: userPage });
+    } catch (err) {
+      if (handleSessionExpiry(err)) return;
+      setUsersActionMsg({
+        type: 'err',
+        text: parseReadableError(
+          err,
+          isRTL ? 'تعذر تحديث حالة الحساب.' : 'Failed to update account status.'
+        ),
+      });
+    } finally {
+      setIsSavingUserUid(null);
     }
   };
 
@@ -350,16 +481,7 @@ export const AdminCodePanelModal: React.FC = () => {
     return map;
   }, [usersList]);
 
-  const filteredUsers = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return usersList;
-    return usersList.filter(
-      (u) =>
-        (u.email || '').toLowerCase().includes(q) ||
-        (u.displayName || '').toLowerCase().includes(q) ||
-        (u.uid || '').toLowerCase().includes(q)
-    );
-  }, [usersList, searchQuery]);
+  const filteredUsers = usersList;
 
   const filteredOrgs = useMemo(() => {
     const q = orgSearchQuery.trim().toLowerCase();
@@ -376,11 +498,19 @@ export const AdminCodePanelModal: React.FC = () => {
   }, [orgsList, orgSearchQuery, userEmailByUid]);
 
   const stats = useMemo(() => {
-    const total = usersList.length;
-    const paid = usersList.filter((u) => u.isPro).length;
+    const total = userActiveStats.totalScanned || userTotalCount || usersList.length;
+    const paid = userActiveStats.proCount || usersList.filter((u) => u.isPro).length;
     const business = usersList.filter((u) => u.isPro && u.planTier === 'business_pro').length;
-    return { total, paid, business, free: total - paid };
-  }, [usersList]);
+    return {
+      total,
+      paid,
+      business,
+      free: Math.max(0, total - paid),
+      active7d: userActiveStats.active7d,
+      active30d: userActiveStats.active30d,
+      disabledCount: userActiveStats.disabledCount,
+    };
+  }, [usersList, userActiveStats, userTotalCount]);
 
   const orgStats = useMemo(() => {
     const total = orgsList.length;
@@ -1304,13 +1434,13 @@ export const AdminCodePanelModal: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-4">
-              {/* Admin Navigation Tabs (Accounts | Organizations | Security) */}
-              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
+              {/* Admin Navigation Tabs */}
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 p-1 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
                 <button
                   type="button"
                   data-testid="admin-tab-users"
                   onClick={() => setActiveTab('users')}
-                  className={`py-2 px-2 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-colors min-h-[40px] ${
+                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[40px] ${
                     activeTab === 'users'
                       ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-sm'
                       : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
@@ -1323,14 +1453,53 @@ export const AdminCodePanelModal: React.FC = () => {
                   type="button"
                   data-testid="admin-tab-orgs"
                   onClick={() => setActiveTab('orgs')}
-                  className={`py-2 px-2 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-colors min-h-[40px] ${
+                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[40px] ${
                     activeTab === 'orgs'
                       ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-sm'
                       : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
                   }`}
                 >
                   <Building2 className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">{isRTL ? 'المؤسسات' : 'Organizations'}</span>
+                  <span className="truncate">{isRTL ? 'المؤسسات' : 'Orgs'}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="admin-tab-audit"
+                  onClick={() => setActiveTab('audit')}
+                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[40px] ${
+                    activeTab === 'audit'
+                      ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-sm'
+                      : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                  }`}
+                >
+                  <ScrollText className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{isRTL ? 'السجل' : 'Audit'}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="admin-tab-flags"
+                  onClick={() => setActiveTab('flags')}
+                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[40px] ${
+                    activeTab === 'flags'
+                      ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-sm'
+                      : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{isRTL ? 'المفاتيح' : 'Flags'}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="admin-tab-errors"
+                  onClick={() => setActiveTab('errors')}
+                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[40px] ${
+                    activeTab === 'errors'
+                      ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-sm'
+                      : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                  }`}
+                >
+                  <Bug className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{isRTL ? 'الأخطاء' : 'Errors'}</span>
                 </button>
                 <button
                   type="button"
@@ -1339,14 +1508,14 @@ export const AdminCodePanelModal: React.FC = () => {
                     setActiveTab('security');
                     setPinChangeFeedback(null);
                   }}
-                  className={`py-2 px-2 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-colors min-h-[40px] ${
+                  className={`py-2 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors min-h-[40px] ${
                     activeTab === 'security'
                       ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-sm'
                       : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
                   }`}
                 >
                   <Settings className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">{isRTL ? 'الأمان والرمز' : 'Security'}</span>
+                  <span className="truncate">{isRTL ? 'الأمان' : 'Security'}</span>
                 </button>
               </div>
 
@@ -1354,60 +1523,139 @@ export const AdminCodePanelModal: React.FC = () => {
               {activeTab === 'users' && (
                 <div className="space-y-3" data-testid="admin-users-panel">
                   {/* Stats Summary */}
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="p-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
-                      <div className="text-[11px] text-[var(--color-muted)]">
-                        {isRTL ? 'إجمالي الحسابات' : 'Total Accounts'}
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+                    <div className="p-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
+                      <div className="text-[10px] text-[var(--color-muted)]">
+                        {isRTL ? 'الإجمالي' : 'Total'}
                       </div>
                       <div className="text-sm font-bold text-[var(--color-ink)] num-tabular">
                         {stats.total}
                       </div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
-                      <div className="text-[11px] text-[var(--color-muted)]">
-                        {isRTL ? 'مشتركون نشطون' : 'Active Paid'}
+                    <div className="p-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
+                      <div className="text-[10px] text-[var(--color-muted)]">
+                        {isRTL ? 'مشتركون' : 'Paid'}
                       </div>
                       <div className="text-sm font-bold text-[var(--color-income)] num-tabular">
                         {stats.paid}
                       </div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
-                      <div className="text-[11px] text-[var(--color-muted)]">
-                        {isRTL ? 'أعمال Business' : 'Business PRO'}
+                    <div className="p-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
+                      <div className="text-[10px] text-[var(--color-muted)]">
+                        {isRTL ? 'نشط 7 أيام' : 'Active 7d'}
                       </div>
-                      <div className="text-sm font-bold text-amber-600 dark:text-amber-400 num-tabular">
-                        {stats.business}
+                      <div className="text-sm font-bold text-[var(--color-accent)] num-tabular">
+                        {stats.active7d}
+                      </div>
+                    </div>
+                    <div className="p-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
+                      <div className="text-[10px] text-[var(--color-muted)]">
+                        {isRTL ? 'نشط 30 يوم' : 'Active 30d'}
+                      </div>
+                      <div className="text-sm font-bold text-[var(--color-ink)] num-tabular">
+                        {stats.active30d}
+                      </div>
+                    </div>
+                    <div className="p-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] col-span-2 sm:col-span-1">
+                      <div className="text-[10px] text-[var(--color-muted)]">
+                        {isRTL ? 'معطّلة' : 'Disabled'}
+                      </div>
+                      <div className="text-sm font-bold text-[var(--color-expense)] num-tabular">
+                        {stats.disabledCount}
                       </div>
                     </div>
                   </div>
 
-                  {/* Search & Refresh */}
-                  <div className="flex items-center gap-2">
-                    <div className="relative flex-1">
-                      <Search className="w-3.5 h-3.5 text-[var(--color-muted)] absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
-                      <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        data-testid="admin-users-search-input"
-                        placeholder={
-                          isRTL
-                            ? 'ابحث بالبريد الإلكتروني أو الاسم أو المعرّف...'
-                            : 'Search by email, name, or UID...'
-                        }
-                        className="w-full ps-8 pe-3 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-accent)] min-h-[40px]"
-                      />
+                  {/* Search, Filters & Sort (server-side) */}
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <div className="relative flex-1">
+                        <Search className="w-3.5 h-3.5 text-[var(--color-muted)] absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={searchQuery}
+                          maxLength={80}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              void loadAdminUsers(undefined, { page: 1, search: searchQuery });
+                            }
+                          }}
+                          data-testid="admin-users-search-input"
+                          placeholder={
+                            isRTL
+                              ? 'ابحث بالبريد الإلكتروني أو الاسم أو المعرّف...'
+                              : 'Search by email, name, or UID...'
+                          }
+                          className="w-full ps-8 pe-3 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-accent)] min-h-[40px]"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isLoadingUsers}
+                        onClick={() => void loadAdminUsers(undefined, { page: 1, search: searchQuery })}
+                        data-testid="admin-refresh-users-btn"
+                        className="px-3 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-accent)] hover:border-[var(--color-accent)] flex items-center gap-1.5 min-h-[40px] shrink-0"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${isLoadingUsers ? 'animate-spin' : ''}`} />
+                        <span>{isRTL ? 'بحث / تحديث' : 'Apply'}</span>
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      disabled={isLoadingUsers}
-                      onClick={() => void loadAdminUsers()}
-                      data-testid="admin-refresh-users-btn"
-                      className="px-3 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-accent)] hover:border-[var(--color-accent)] flex items-center gap-1.5 min-h-[40px] shrink-0"
-                    >
-                      <RefreshCw className={`w-3.5 h-3.5 ${isLoadingUsers ? 'animate-spin' : ''}`} />
-                      <span>{isRTL ? 'تحديث' : 'Refresh'}</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      <select
+                        value={userStatusFilter}
+                        onChange={(e) => {
+                          const next = e.target.value as AdminUserStatusFilter;
+                          setUserStatusFilter(next);
+                          void loadAdminUsers(undefined, { page: 1, status: next });
+                        }}
+                        data-testid="admin-users-status-filter"
+                        className="px-2.5 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] min-h-[36px]"
+                      >
+                        <option value="all">{isRTL ? 'كل الحالات' : 'All Status'}</option>
+                        <option value="active">{isRTL ? 'نشط' : 'Active'}</option>
+                        <option value="disabled">{isRTL ? 'معطّل' : 'Disabled'}</option>
+                        <option value="pro">{isRTL ? 'مشترك PRO' : 'PRO'}</option>
+                        <option value="free">{isRTL ? 'مجاني' : 'Free'}</option>
+                      </select>
+                      <select
+                        value={userSort}
+                        onChange={(e) => {
+                          const next = e.target.value as AdminUserSortKey;
+                          setUserSort(next);
+                          void loadAdminUsers(undefined, { page: 1, sort: next });
+                        }}
+                        data-testid="admin-users-sort-select"
+                        className="px-2.5 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] min-h-[36px]"
+                      >
+                        <option value="signup_desc">{isRTL ? 'الأحدث تسجيلاً' : 'Newest signup'}</option>
+                        <option value="signup_asc">{isRTL ? 'الأقدم تسجيلاً' : 'Oldest signup'}</option>
+                        <option value="last_login_desc">{isRTL ? 'آخر دخول' : 'Last login'}</option>
+                        <option value="plan_desc">{isRTL ? 'الباقة الأعلى' : 'Highest plan'}</option>
+                        <option value="email_asc">{isRTL ? 'البريد (أ–ي)' : 'Email (A–Z)'}</option>
+                      </select>
+                      <select
+                        value={userPageSize}
+                        onChange={(e) => {
+                          const next = Number(e.target.value) || 20;
+                          setUserPageSize(next);
+                          void loadAdminUsers(undefined, { page: 1, pageSize: next });
+                        }}
+                        data-testid="admin-users-pagesize-select"
+                        className="px-2.5 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink)] min-h-[36px]"
+                      >
+                        <option value={10}>{isRTL ? '10 / صفحة' : '10 / page'}</option>
+                        <option value={20}>{isRTL ? '20 / صفحة' : '20 / page'}</option>
+                        <option value={50}>{isRTL ? '50 / صفحة' : '50 / page'}</option>
+                      </select>
+                    </div>
+                    {userScanCapped && (
+                      <div className="text-[11px] text-amber-700 dark:text-amber-400">
+                        {isRTL
+                          ? `ملاحظة: يبحث الخادم حالياً ضمن أول ${userScanCap} حساب كحد أقصى للأداء.`
+                          : `Note: Server search currently scans up to ${userScanCap} accounts.`}
+                      </div>
+                    )}
                   </div>
 
                   {usersActionMsg && (
@@ -1478,16 +1726,48 @@ export const AdminCodePanelModal: React.FC = () => {
                                       {formatCycleLabel(account.billingCycle)}
                                     </span>
                                   )}
+                                  {account.disabled && (
+                                    <span
+                                      data-testid={`admin-user-disabled-badge-${account.uid}`}
+                                      className="px-1.5 py-0.5 rounded bg-[var(--color-expense)]/15 text-[var(--color-expense)] text-[10px] font-bold"
+                                    >
+                                      {isRTL ? 'معطّل' : 'Disabled'}
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="text-[11px] text-[var(--color-muted)] truncate mt-0.5" dir="ltr">
                                   {account.email || account.uid}
                                 </div>
-                                <div className="text-[11px] text-[var(--color-muted)] mt-1 leading-relaxed break-words">
-                                  {isRTL ? 'الانتهاء: ' : 'Expires: '}
-                                  <span className="font-semibold text-[var(--color-ink)]">
-                                    {formatExpiry(account)}
+                                <div className="text-[11px] text-[var(--color-muted)] mt-1 leading-relaxed break-words flex flex-wrap gap-x-3 gap-y-0.5">
+                                  <span>
+                                    {isRTL ? 'الانتهاء: ' : 'Expires: '}
+                                    <span className="font-semibold text-[var(--color-ink)]">
+                                      {formatExpiry(account)}
+                                    </span>
+                                  </span>
+                                  <span>
+                                    {isRTL ? 'التسجيل: ' : 'Signup: '}
+                                    <span className="font-semibold text-[var(--color-ink)]">
+                                      {formatSignupDate(resolveSignupTimestampMs(account), isRTL ? 'ar' : 'en')}
+                                    </span>
+                                    {(() => {
+                                      const age = computeAccountAgeDays(resolveSignupTimestampMs(account));
+                                      return age !== null ? ` (${age}${isRTL ? ' ي' : 'd'})` : '';
+                                    })()}
+                                  </span>
+                                  <span>
+                                    {isRTL ? 'آخر دخول: ' : 'Last login: '}
+                                    <span className="font-semibold text-[var(--color-ink)]">
+                                      {formatLastLogin(account.lastLoginAt, isRTL ? 'ar' : 'en')}
+                                    </span>
                                   </span>
                                 </div>
+                                {account.disabled && account.disabledReason && (
+                                  <div className="text-[10px] text-[var(--color-expense)] mt-0.5 break-words">
+                                    {isRTL ? 'السبب: ' : 'Reason: '}
+                                    {account.disabledReason}
+                                  </div>
+                                )}
                               </div>
 
                               <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto shrink-0 [&>button]:flex-1 sm:[&>button]:flex-none [&>button]:justify-center [&>button]:whitespace-nowrap">
@@ -1519,6 +1799,15 @@ export const AdminCodePanelModal: React.FC = () => {
                                 )}
                                 <button
                                   type="button"
+                                  data-testid={`admin-summary-user-${account.uid}`}
+                                  onClick={() => void handleOpenUserSummary(account.uid)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-gold)] text-[11px] font-semibold text-[var(--color-ink)] flex items-center gap-1 min-h-[34px]"
+                                >
+                                  <Eye className="w-3 h-3 text-[var(--color-gold-text)]" />
+                                  <span>{isRTL ? 'الملخص' : 'Summary'}</span>
+                                </button>
+                                <button
+                                  type="button"
                                   disabled={isBusy}
                                   data-testid={`admin-edit-user-${account.uid}`}
                                   onClick={() =>
@@ -1541,6 +1830,32 @@ export const AdminCodePanelModal: React.FC = () => {
                                       : 'Activate'}
                                   </span>
                                 </button>
+                                {!isSelfAdmin && (
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    data-testid={`admin-ban-user-${account.uid}`}
+                                    onClick={() =>
+                                      setBanTargetUid(banTargetUid === account.uid ? null : account.uid)
+                                    }
+                                    className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold flex items-center gap-1 min-h-[34px] disabled:opacity-50 ${
+                                      account.disabled
+                                        ? 'bg-[var(--color-income)]/12 border-[var(--color-income)]/30 text-[var(--color-income)]'
+                                        : 'bg-[var(--color-expense)]/12 border-[var(--color-expense)]/30 text-[var(--color-expense)]'
+                                    }`}
+                                  >
+                                    <ShieldBan className="w-3 h-3" />
+                                    <span>
+                                      {account.disabled
+                                        ? isRTL
+                                          ? 'إعادة تفعيل'
+                                          : 'Enable'
+                                        : isRTL
+                                        ? 'تعطيل'
+                                        : 'Disable'}
+                                    </span>
+                                  </button>
+                                )}
                                 {account.isPro && !isSelfAdmin && (
                                   <button
                                     type="button"
@@ -1559,6 +1874,32 @@ export const AdminCodePanelModal: React.FC = () => {
                                 )}
                               </div>
                             </div>
+
+                            {summaryTargetUid === account.uid && (
+                              <AdminUserSummaryCard
+                                summary={summaryData}
+                                loading={summaryLoading}
+                                error={summaryError}
+                                isRTL={isRTL}
+                                onClose={() => {
+                                  setSummaryTargetUid(null);
+                                  setSummaryData(null);
+                                  setSummaryError(null);
+                                }}
+                              />
+                            )}
+
+                            {banTargetUid === account.uid && (
+                              <AdminBanInlineForm
+                                account={account}
+                                isRTL={isRTL}
+                                busy={isBusy}
+                                onSubmit={(disabled, reason) =>
+                                  handleBanToggleUser(account.uid, disabled, reason)
+                                }
+                                onCancel={() => setBanTargetUid(null)}
+                              />
+                            )}
 
                             {isEditing && (
                               <div
@@ -1705,7 +2046,63 @@ export const AdminCodePanelModal: React.FC = () => {
                       })}
                     </div>
                   )}
+
+                  {/* Pagination footer & honest Google sign-in note */}
+                  <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+                    <button
+                      type="button"
+                      disabled={userPage <= 1 || isLoadingUsers}
+                      onClick={() => void loadAdminUsers(undefined, { page: userPage - 1 })}
+                      data-testid="admin-users-prev-page"
+                      className="px-3 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] disabled:opacity-40 flex items-center gap-1 min-h-[36px]"
+                    >
+                      {isRTL ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+                      <span>{isRTL ? 'السابق' : 'Prev'}</span>
+                    </button>
+                    <span className="text-[var(--color-muted)] num-tabular">
+                      {userPage} / {userTotalPages} ({userTotalCount})
+                    </span>
+                    <button
+                      type="button"
+                      disabled={userPage >= userTotalPages || isLoadingUsers}
+                      onClick={() => void loadAdminUsers(undefined, { page: userPage + 1 })}
+                      data-testid="admin-users-next-page"
+                      className="px-3 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-line)] disabled:opacity-40 flex items-center gap-1 min-h-[36px]"
+                    >
+                      <span>{isRTL ? 'التالي' : 'Next'}</span>
+                      {isRTL ? <ChevronLeft className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-[var(--color-muted)] leading-relaxed">
+                    {isRTL
+                      ? 'تسجيل الدخول يتم عبر Google فقط؛ لا توجد ميزة إعادة تعيين كلمة مرور من لوحة الإدارة. لإستعادة حساب Google يُستخدم استرداد Google الرسمي.'
+                      : 'Accounts sign in via Google only; admin password reset is intentionally not offered.'}
+                  </p>
                 </div>
+              )}
+
+              {activeTab === 'audit' && adminSessionToken && (
+                <AdminAuditLogTab
+                  adminSessionToken={adminSessionToken}
+                  isRTL={isRTL}
+                  onSessionExpired={handleSessionExpiry}
+                />
+              )}
+
+              {activeTab === 'flags' && adminSessionToken && (
+                <AdminFeatureFlagsTab
+                  adminSessionToken={adminSessionToken}
+                  isRTL={isRTL}
+                  onSessionExpired={handleSessionExpiry}
+                />
+              )}
+
+              {activeTab === 'errors' && adminSessionToken && (
+                <AdminErrorLogTab
+                  adminSessionToken={adminSessionToken}
+                  isRTL={isRTL}
+                  onSessionExpired={handleSessionExpiry}
+                />
               )}
 
               {/* TAB 2: ORGANIZATIONS & DIRECT BUSINESS SUBSCRIPTION MANAGEMENT */}

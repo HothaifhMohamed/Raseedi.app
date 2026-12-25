@@ -1,6 +1,21 @@
 import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import {
+  normalizeTimestampMs,
+  filterSortPaginateAdminUsers,
+  buildSafeUserSummary,
+  type AdminActiveCounts,
+  type AdminAuditEntry,
+  type AdminErrorLogEntry,
+  type AdminUserSortKey,
+  type AdminUserStatusFilter,
+  type FeatureFlags,
+  type SafeUserSummary,
+  DEFAULT_FEATURE_FLAGS,
+  normalizeFeatureFlags,
+} from './adminGaps';
+import { setCachedFeatureFlags } from './featureFlagsClient';
+import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
@@ -378,6 +393,13 @@ export interface CloudUserProfile {
   launchOfferSlot?: number | null;
   launchOfferGrantedAt?: number | null;
   launchOfferExpiresAt?: number | null;
+  createdAt?: number | null;
+  registeredAt?: number | null;
+  lastLoginAt?: number | null;
+  disabled?: boolean;
+  disabledAt?: number | null;
+  disabledReason?: string | null;
+  disabledByUid?: string | null;
   lastSyncedAt?: number;
   currencyRates?: {
     base?: string;
@@ -892,9 +914,24 @@ function mapCloudUserProfile(docId: string, data: Record<string, unknown>): Clou
     proPlan: raw.proPlan || (active ? 'code' : 'free'),
     planTier: resolvePlanTierFromProfile({ ...raw, isPro: active }),
     billingCycle: raw.billingCycle || (active ? 'lifetime' : 'free'),
-    startedAt: typeof raw.startedAt === 'number' ? raw.startedAt : null,
+    startedAt: normalizeTimestampMs(raw.startedAt),
     expiresAt: resolvedExpiry,
     proExpiresAt: resolvedExpiry,
+    createdAt: normalizeTimestampMs((data as Record<string, unknown>).createdAt),
+    registeredAt:
+      normalizeTimestampMs((data as Record<string, unknown>).registeredAt) ??
+      normalizeTimestampMs((data as Record<string, unknown>).createdAt),
+    lastLoginAt: normalizeTimestampMs((data as Record<string, unknown>).lastLoginAt),
+    disabled: Boolean((data as Record<string, unknown>).disabled === true),
+    disabledAt: normalizeTimestampMs((data as Record<string, unknown>).disabledAt),
+    disabledReason:
+      typeof (data as Record<string, unknown>).disabledReason === 'string'
+        ? String((data as Record<string, unknown>).disabledReason)
+        : null,
+    disabledByUid:
+      typeof (data as Record<string, unknown>).disabledByUid === 'string'
+        ? String((data as Record<string, unknown>).disabledByUid)
+        : null,
   };
 }
 
@@ -922,10 +959,13 @@ export function subscribeUserProfile(
         onProfile(null, fromCache);
         return;
       }
-      onProfile(
-        mapCloudUserProfile(snap.id, snap.data() as Record<string, unknown>),
-        fromCache
-      );
+      const mapped = mapCloudUserProfile(snap.id, snap.data() as Record<string, unknown>);
+      if (mapped.disabled && !isPrimarySystemAdminEmail(mapped.email)) {
+        notifyAccountDisabled(mapped.disabledReason || null);
+      } else if (!fromCache && mapped.disabled === false) {
+        notifyAccountDisabled(null, false);
+      }
+      onProfile(mapped, fromCache);
     },
     (error) => {
       console.warn('User profile snapshot warning:', error);
@@ -1905,6 +1945,405 @@ export async function adminCancelUserSubscription(
     billingCycle: 'free',
     adminSessionToken,
   });
+}
+
+// =============================================================================
+// Admin Gaps: Account-Disabled Signal + Paged Users + Audit + Flags + Error Log
+// =============================================================================
+export interface AccountDisabledState {
+  disabled: boolean;
+  reason: string | null;
+}
+
+let currentAccountDisabledState: AccountDisabledState = { disabled: false, reason: null };
+const accountDisabledListeners = new Set<(state: AccountDisabledState) => void>();
+
+export function notifyAccountDisabled(reason: string | null, disabled = true): void {
+  currentAccountDisabledState = disabled ? { disabled: true, reason } : { disabled: false, reason: null };
+  for (const fn of accountDisabledListeners) {
+    try {
+      fn(currentAccountDisabledState);
+    } catch {
+      // ignore listener errors
+    }
+  }
+}
+
+export function subscribeAccountDisabled(
+  listener: (state: AccountDisabledState) => void
+): () => void {
+  accountDisabledListeners.add(listener);
+  listener(currentAccountDisabledState);
+  return () => {
+    accountDisabledListeners.delete(listener);
+  };
+}
+
+export interface AdminUsersPagedResponse {
+  users: CloudUserProfile[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  stats: AdminActiveCounts;
+  scanCap: number;
+  scanCapped: boolean;
+}
+
+export async function fetchAdminUsersPaged(params: {
+  adminSessionToken: string;
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  sort?: AdminUserSortKey;
+  status?: AdminUserStatusFilter;
+  signupFrom?: number | null;
+  signupTo?: number | null;
+}): Promise<AdminUsersPagedResponse> {
+  if (!params.adminSessionToken) {
+    throw new ServerApiError('ADMIN_SESSION_REQUIRED', 'ADMIN_SESSION_REQUIRED', 403);
+  }
+  const runDirect = async (): Promise<AdminUsersPagedResponse> => {
+    const { user } = assertDirectPrimaryAdminUser();
+    assertValidDirectAdminSession(params.adminSessionToken, user.uid);
+    const q = query(collection(db, 'users'), limit(200));
+    const snap = await getDocsFromServer(q).catch(() => getDocs(q));
+    const rows = snap.docs.map((d) =>
+      mapCloudUserProfile(d.id, d.data() as Record<string, unknown>)
+    );
+    const res = filterSortPaginateAdminUsers(rows, {
+      page: params.page,
+      pageSize: params.pageSize,
+      search: params.search,
+      sort: params.sort,
+      status: params.status,
+      signupFromMs: params.signupFrom,
+      signupToMs: params.signupTo,
+    });
+    return {
+      ...res,
+      scanCap: 200,
+      scanCapped: rows.length >= 200,
+    };
+  };
+
+  if (isDirectAdminSessionToken(params.adminSessionToken)) {
+    return runDirect();
+  }
+
+  const idToken = await getRequiredIdToken();
+  const sp = new URLSearchParams();
+  if (params.page) sp.set('page', String(params.page));
+  if (params.pageSize) sp.set('pageSize', String(params.pageSize));
+  if (params.search) sp.set('search', params.search);
+  if (params.sort) sp.set('sort', params.sort);
+  if (params.status) sp.set('status', params.status);
+  if (params.signupFrom) sp.set('signupFrom', String(params.signupFrom));
+  if (params.signupTo) sp.set('signupTo', String(params.signupTo));
+
+  try {
+    const { response, payload } = await fetchAdminApiJson<
+      Partial<AdminUsersPagedResponse> & { error?: string; message?: string }
+    >(`/api/admin/users?${sp.toString()}`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        'X-Admin-Session': params.adminSessionToken,
+      },
+    });
+    if (!response.ok || !Array.isArray(payload.users)) {
+      throw new ServerApiError(
+        payload.error || 'ADMIN_USERS_LIST_FAILED',
+        payload.message || payload.error || 'ADMIN_USERS_LIST_FAILED',
+        response.status
+      );
+    }
+    return {
+      users: payload.users.map((row) => ({
+        ...row,
+        proActive: Boolean(row.proActive ?? row.isPro),
+        proExpiresAt: row.proExpiresAt ?? row.expiresAt ?? null,
+      })),
+      total: Number(payload.total ?? payload.users.length),
+      page: Number(payload.page ?? 1),
+      pageSize: Number(payload.pageSize ?? 20),
+      totalPages: Number(payload.totalPages ?? 1),
+      stats: payload.stats || {
+        totalScanned: payload.users.length,
+        active7d: 0,
+        active30d: 0,
+        disabledCount: 0,
+        proCount: 0,
+      },
+      scanCap: Number(payload.scanCap ?? 500),
+      scanCapped: Boolean(payload.scanCapped),
+    };
+  } catch (err) {
+    if (!shouldFallbackAdminApiErrorToDirect(err, params.adminSessionToken, auth.currentUser?.uid)) {
+      throw err;
+    }
+    return runDirect();
+  }
+}
+
+export async function fetchAdminUserSummary(
+  targetUid: string,
+  adminSessionToken: string
+): Promise<SafeUserSummary> {
+  if (!adminSessionToken) {
+    throw new ServerApiError('ADMIN_SESSION_REQUIRED', 'ADMIN_SESSION_REQUIRED', 403);
+  }
+  const runDirect = async (): Promise<SafeUserSummary> => {
+    const { user } = assertDirectPrimaryAdminUser();
+    assertValidDirectAdminSession(adminSessionToken, user.uid);
+    const snap = await getDocFromServer(doc(db, 'users', targetUid)).catch(() =>
+      getDoc(doc(db, 'users', targetUid))
+    );
+    if (!snap.exists()) throw new ServerApiError('USER_NOT_FOUND', 'USER_NOT_FOUND', 404);
+    const mapped = mapCloudUserProfile(snap.id, snap.data() as Record<string, unknown>);
+    return buildSafeUserSummary({ user: mapped });
+  };
+
+  if (isDirectAdminSessionToken(adminSessionToken)) return runDirect();
+  const idToken = await getRequiredIdToken();
+  try {
+    const { response, payload } = await fetchAdminApiJson<{
+      summary?: SafeUserSummary;
+      error?: string;
+      message?: string;
+    }>(`/api/admin/users/${encodeURIComponent(targetUid)}/summary`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        'X-Admin-Session': adminSessionToken,
+      },
+    });
+    if (!response.ok || !payload.summary) {
+      throw new ServerApiError(
+        payload.error || 'ADMIN_USER_SUMMARY_FAILED',
+        payload.message || payload.error || 'ADMIN_USER_SUMMARY_FAILED',
+        response.status
+      );
+    }
+    return payload.summary;
+  } catch (err) {
+    if (!shouldFallbackAdminApiErrorToDirect(err, adminSessionToken, auth.currentUser?.uid)) {
+      throw err;
+    }
+    return runDirect();
+  }
+}
+
+export async function adminSetUserDisabledStatus(params: {
+  targetUid: string;
+  disabled: boolean;
+  reason: string;
+  adminSessionToken: string;
+}): Promise<{ ok: true; disabled: boolean; authSdkUpdated?: boolean }> {
+  if (!params.adminSessionToken) {
+    throw new ServerApiError('ADMIN_SESSION_REQUIRED', 'ADMIN_SESSION_REQUIRED', 403);
+  }
+  const idToken = await getRequiredIdToken();
+  const { response, payload } = await fetchAdminApiJson<{
+    ok?: boolean;
+    disabled?: boolean;
+    authSdkUpdated?: boolean;
+    error?: string;
+    message?: string;
+  }>(`/api/admin/users/${encodeURIComponent(params.targetUid)}/status`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+      'X-Admin-Session': params.adminSessionToken,
+    },
+    body: JSON.stringify({ disabled: params.disabled, reason: params.reason }),
+  });
+  if (!response.ok || payload.ok !== true) {
+    throw new ServerApiError(
+      payload.error || 'ADMIN_USER_STATUS_UPDATE_FAILED',
+      payload.message || payload.error || 'ADMIN_USER_STATUS_UPDATE_FAILED',
+      response.status
+    );
+  }
+  return {
+    ok: true,
+    disabled: Boolean(payload.disabled),
+    authSdkUpdated: Boolean(payload.authSdkUpdated),
+  };
+}
+
+export async function fetchAdminAuditLogs(params: {
+  adminSessionToken: string;
+  page?: number;
+  pageSize?: number;
+  action?: string;
+  targetUid?: string;
+}): Promise<{
+  logs: AdminAuditEntry[];
+  total: number;
+  page: number;
+  totalPages: number;
+  persistence: string;
+}> {
+  if (!params.adminSessionToken) {
+    throw new ServerApiError('ADMIN_SESSION_REQUIRED', 'ADMIN_SESSION_REQUIRED', 403);
+  }
+  const idToken = await getRequiredIdToken();
+  const sp = new URLSearchParams();
+  if (params.page) sp.set('page', String(params.page));
+  if (params.pageSize) sp.set('pageSize', String(params.pageSize));
+  if (params.action) sp.set('action', params.action);
+  if (params.targetUid) sp.set('targetUid', params.targetUid);
+  const { response, payload } = await fetchAdminApiJson<{
+    logs?: AdminAuditEntry[];
+    total?: number;
+    page?: number;
+    totalPages?: number;
+    persistence?: string;
+    error?: string;
+    message?: string;
+  }>(`/api/admin/audit-logs?${sp.toString()}`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+      'X-Admin-Session': params.adminSessionToken,
+    },
+  });
+  if (!response.ok || !Array.isArray(payload.logs)) {
+    throw new ServerApiError(
+      payload.error || 'ADMIN_AUDIT_LOGS_FAILED',
+      payload.message || payload.error || 'ADMIN_AUDIT_LOGS_FAILED',
+      response.status
+    );
+  }
+  return {
+    logs: payload.logs,
+    total: Number(payload.total ?? payload.logs.length),
+    page: Number(payload.page ?? 1),
+    totalPages: Number(payload.totalPages ?? 1),
+    persistence: payload.persistence || 'firestore',
+  };
+}
+
+export async function fetchAdminFeatureFlags(
+  adminSessionToken: string
+): Promise<{ flags: FeatureFlags; persistence: string }> {
+  if (!adminSessionToken) {
+    throw new ServerApiError('ADMIN_SESSION_REQUIRED', 'ADMIN_SESSION_REQUIRED', 403);
+  }
+  const idToken = await getRequiredIdToken();
+  const { response, payload } = await fetchAdminApiJson<{
+    flags?: unknown;
+    persistence?: string;
+    error?: string;
+    message?: string;
+  }>('/api/admin/feature-flags', {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+      'X-Admin-Session': adminSessionToken,
+    },
+  });
+  if (!response.ok) {
+    throw new ServerApiError(
+      payload.error || 'FEATURE_FLAGS_FETCH_FAILED',
+      payload.message || payload.error || 'FEATURE_FLAGS_FETCH_FAILED',
+      response.status
+    );
+  }
+  const flags = payload.flags ? normalizeFeatureFlags(payload.flags) : { ...DEFAULT_FEATURE_FLAGS };
+  setCachedFeatureFlags(flags);
+  return { flags, persistence: payload.persistence || 'firestore' };
+}
+
+export async function adminUpdateFeatureFlags(params: {
+  adminSessionToken: string;
+  flags: Partial<FeatureFlags>;
+  reason: string;
+}): Promise<{ flags: FeatureFlags; persistence: string }> {
+  if (!params.adminSessionToken) {
+    throw new ServerApiError('ADMIN_SESSION_REQUIRED', 'ADMIN_SESSION_REQUIRED', 403);
+  }
+  const idToken = await getRequiredIdToken();
+  const { response, payload } = await fetchAdminApiJson<{
+    ok?: boolean;
+    flags?: unknown;
+    persistence?: string;
+    error?: string;
+    message?: string;
+  }>('/api/admin/feature-flags', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+      'X-Admin-Session': params.adminSessionToken,
+    },
+    body: JSON.stringify({ flags: params.flags, reason: params.reason }),
+  });
+  if (!response.ok || payload.ok !== true) {
+    throw new ServerApiError(
+      payload.error || 'FEATURE_FLAGS_UPDATE_FAILED',
+      payload.message || payload.error || 'FEATURE_FLAGS_UPDATE_FAILED',
+      response.status
+    );
+  }
+  const flags = normalizeFeatureFlags(payload.flags);
+  setCachedFeatureFlags(flags);
+  return { flags, persistence: payload.persistence || 'firestore' };
+}
+
+export async function fetchAdminErrorLogs(params: {
+  adminSessionToken: string;
+  page?: number;
+  pageSize?: number;
+  source?: string;
+  code?: string;
+}): Promise<{
+  errors: AdminErrorLogEntry[];
+  total: number;
+  page: number;
+  totalPages: number;
+  persistence: string;
+}> {
+  if (!params.adminSessionToken) {
+    throw new ServerApiError('ADMIN_SESSION_REQUIRED', 'ADMIN_SESSION_REQUIRED', 403);
+  }
+  const idToken = await getRequiredIdToken();
+  const sp = new URLSearchParams();
+  if (params.page) sp.set('page', String(params.page));
+  if (params.pageSize) sp.set('pageSize', String(params.pageSize));
+  if (params.source) sp.set('source', params.source);
+  if (params.code) sp.set('code', params.code);
+  const { response, payload } = await fetchAdminApiJson<{
+    errors?: AdminErrorLogEntry[];
+    total?: number;
+    page?: number;
+    totalPages?: number;
+    persistence?: string;
+    error?: string;
+    message?: string;
+  }>(`/api/admin/error-logs?${sp.toString()}`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+      'X-Admin-Session': params.adminSessionToken,
+    },
+  });
+  if (!response.ok || !Array.isArray(payload.errors)) {
+    throw new ServerApiError(
+      payload.error || 'ADMIN_ERROR_LOGS_FAILED',
+      payload.message || payload.error || 'ADMIN_ERROR_LOGS_FAILED',
+      response.status
+    );
+  }
+  return {
+    errors: payload.errors,
+    total: Number(payload.total ?? payload.errors.length),
+    page: Number(payload.page ?? 1),
+    totalPages: Number(payload.totalPages ?? 1),
+    persistence: payload.persistence || 'firestore',
+  };
 }
 
 export interface CloudAdminOrganizationSummary {
@@ -3518,6 +3957,16 @@ export async function evaluateEntitlementsForCurrentUser(): Promise<EntitlementE
         },
       });
       const contentType = response.headers.get('content-type') || '';
+      if (response.status === 403 && contentType.toLowerCase().includes('application/json')) {
+        const errPayload = (await response.json().catch(() => null)) as {
+          error?: string;
+          message?: string;
+        } | null;
+        if (errPayload?.error === 'ACCOUNT_DISABLED') {
+          notifyAccountDisabled(errPayload.message || null, true);
+        }
+        return null;
+      }
       if (!response.ok || !contentType.toLowerCase().includes('application/json')) {
         return null;
       }

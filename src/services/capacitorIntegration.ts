@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { getCachedFeatureFlags } from './featureFlagsClient';
 
 export async function takePhotoWithCapacitor(): Promise<string | null> {
   if (!isCapacitorNativePlatform()) {
@@ -90,6 +91,9 @@ export async function checkCapacitorPushPermission(): Promise<NativePushPermissi
 export async function requestCapacitorPushPermission(): Promise<NativePushPermissionStatus> {
   if (!isCapacitorNativePlatform()) {
     return 'unsupported';
+  }
+  if (getCachedFeatureFlags().pushNotificationsEnabled === false) {
+    return 'denied';
   }
   try {
     const PushNotifications = await loadPushPlugin();

@@ -63,6 +63,8 @@ import {
   subscribeAdConsentChanges,
 } from './components/common/AdConsentBanner';
 import { AuthGateScreen } from './components/auth/AuthGateScreen';
+import { AccountDisabledScreen } from './components/common/AccountDisabledScreen';
+import { subscribeAccountDisabled, type AccountDisabledState } from './services/firebase';
 import { LogoutConfirmationModal } from './components/more/LogoutConfirmationModal';
 import { TimedPeriodicAd } from './components/common/TimedPeriodicAd';
 
@@ -216,10 +218,18 @@ const MainLayout: React.FC = () => {
     isPro,
     subscriptionSummary,
     hasActiveAdFreePass,
+    isAdminUser,
+    signOutGoogleAccount,
     t,
     isRTL,
   } = useApp();
   const { activeOrgSubscriptionState } = useOrg();
+
+  const [accountDisabledState, setAccountDisabledState] = React.useState<AccountDisabledState>({
+    disabled: false,
+    reason: null,
+  });
+  React.useEffect(() => subscribeAccountDisabled(setAccountDisabledState), []);
 
   const allowAdsForUser = shouldShowAds(subscriptionSummary, {
     isProFlag: isPro,
@@ -622,6 +632,19 @@ const MainLayout: React.FC = () => {
         title={isRTL ? 'تطبيق رَصِيدِي مقفل' : 'Raseedi is Locked'}
         onCancel={undefined}
         allowBiometric={true}
+      />
+    );
+  }
+
+  // Server-enforced disabled account screen (never locks out primary system admin)
+  if (user?.isLoggedIn && !isAdminUser && accountDisabledState.disabled) {
+    return (
+      <AccountDisabledScreen
+        reason={accountDisabledState.reason}
+        onSignOut={() => {
+          void signOutGoogleAccount();
+        }}
+        isRTL={isRTL}
       />
     );
   }

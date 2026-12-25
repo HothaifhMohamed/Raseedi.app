@@ -3,6 +3,7 @@ import { AlertTriangle, Download, RotateCcw, WifiOff } from 'lucide-react';
 import { formatLocalDate } from '../../services/calculations';
 import { isChunkLoadError } from '../../services/appUpdateLogic';
 import { attemptChunkRecoveryReload } from '../../services/appUpdate';
+import { reportClientError } from '../../services/errorReporter';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -37,6 +38,10 @@ export class ErrorBoundary extends React.Component<
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
     console.error('Raseedi ErrorBoundary caught error:', error, info);
+    void reportClientError({
+      code: isChunkLoadError(error) ? 'CHUNK_LOAD_ERROR' : 'REACT_ERROR_BOUNDARY',
+      message: error?.message || 'Unexpected application error',
+    });
     if (isChunkLoadError(error)) {
       attemptChunkRecoveryReload();
     }

@@ -2,6 +2,7 @@ import React from 'react';
 import { Download, ShieldCheck, ArrowRight, ArrowLeft } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
 import { ANDROID_DOWNLOAD_URL } from '../../services/androidPlatform';
+import { useFeatureFlags } from '../../services/featureFlagsClient';
 
 interface DownloadsCardProps {
   onBackHome?: () => void;
@@ -18,6 +19,8 @@ export const DownloadsCard: React.FC<DownloadsCardProps> = ({
   isRTL = true,
 }) => {
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
+  const featureFlags = useFeatureFlags();
+  const downloadsEnabled = featureFlags.downloadsPageEnabled;
 
   return (
     <section
@@ -59,17 +62,28 @@ export const DownloadsCard: React.FC<DownloadsCardProps> = ({
         </div>
 
         <div className="space-y-3">
-          <a
-            href={ANDROID_DOWNLOAD_URL}
-            download="raseedi.apk"
-            rel="noopener noreferrer"
-            data-testid="downloads-primary-apk-btn"
-            aria-label={isRTL ? 'تحميل تطبيق رصيدي بصيغة APK للأندرويد' : 'Download Raseedi Android APK'}
-            className="w-full min-h-[48px] px-6 py-3 rounded-xl raseedi-gold-cta bg-[var(--color-accent)] hover:bg-[var(--color-accent-dark)] text-[var(--color-on-accent)] text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface)]"
-          >
-            <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{isRTL ? 'تحميل للأندرويد (APK)' : 'Download for Android (APK)'}</span>
-          </a>
+          {downloadsEnabled ? (
+            <a
+              href={ANDROID_DOWNLOAD_URL}
+              download="raseedi.apk"
+              rel="noopener noreferrer"
+              data-testid="downloads-primary-apk-btn"
+              aria-label={isRTL ? 'تحميل تطبيق رصيدي بصيغة APK للأندرويد' : 'Download Raseedi Android APK'}
+              className="w-full min-h-[48px] px-6 py-3 rounded-xl raseedi-gold-cta bg-[var(--color-accent)] hover:bg-[var(--color-accent-dark)] text-[var(--color-on-accent)] text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface)]"
+            >
+              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{isRTL ? 'تحميل للأندرويد (APK)' : 'Download for Android (APK)'}</span>
+            </a>
+          ) : (
+            <div
+              data-testid="downloads-paused-notice"
+              className="w-full px-4 py-3.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs text-[var(--color-muted)] leading-relaxed"
+            >
+              {isRTL
+                ? 'تم إيقاف تحميل ملف APK مؤقتاً للصيانة. يمكنك استخدام رصيدي مباشرة من المتصفح الآن.'
+                : 'APK downloads are temporarily paused for maintenance. You can continue using Raseedi in your browser.'}
+            </div>
+          )}
 
           <p className="text-xs text-[var(--color-muted)] leading-relaxed flex items-start justify-center gap-2 text-start bg-[var(--color-bg)] border border-[var(--color-line)] rounded-xl p-3.5">
             <ShieldCheck className="w-4 h-4 text-[var(--color-accent)] shrink-0 mt-0.5" aria-hidden="true" />

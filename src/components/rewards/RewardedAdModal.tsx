@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useOrg } from '../../context/OrgContext';
+import { useFeatureFlags } from '../../services/featureFlagsClient';
 import {
   REWARDED_AD_LINK_URL,
   CREDITS_AD_COUNTDOWN_MS,
@@ -50,6 +51,18 @@ export const RewardedAdModal: React.FC = () => {
     isRTL,
   } = useApp();
   const { activeOrgSubscriptionState } = useOrg();
+  const featureFlags = useFeatureFlags();
+  const getRewardedAdFlagNotice = () =>
+    !featureFlags.rewardedAdsEnabled ? (
+      <div
+        data-testid="rewarded-ad-paused-notice"
+        className="p-3 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs text-[var(--color-muted)] text-center leading-relaxed"
+      >
+        {isRTL
+          ? 'إعلانات المكافآت متوقفة مؤقتاً للصيانة. يمكنك استخدام رصيدي بشكل طبيعي.'
+          : 'Rewarded ads are temporarily paused for maintenance.'}
+      </div>
+    ) : null;
 
   const canShowCredits = shouldShowRaseediCreditsUi(subscriptionSummary, {
     activeOrgSubscriptionState,
@@ -598,7 +611,7 @@ export const RewardedAdModal: React.FC = () => {
                 </ul>
               </div>
 
-              {availability.canWatch ? (
+              {getRewardedAdFlagNotice() || (availability.canWatch ? (
                 <a
                   href={REWARDED_AD_LINK_URL}
                   target="_blank"
@@ -644,7 +657,7 @@ export const RewardedAdModal: React.FC = () => {
                       : `Cooldown active — next rewarded ad available in ${availability.cooldownRemainingSeconds}s.`}
                   </span>
                 </div>
-              )}
+              ))}
             </div>
           )}
 

@@ -96,6 +96,34 @@ import {
   toNeutralEntitlementEvaluationResponse,
   TransactionalLaunchOfferStore,
 } from './src/services/launchOffer';
+import {
+  ADMIN_AUDIT_DEFAULT_PAGE_SIZE,
+  ADMIN_AUDIT_LOG_MAX_MEMORY,
+  ADMIN_AUDIT_MAX_PAGE_SIZE,
+  ADMIN_ERROR_LOG_MAX_MEMORY,
+  ADMIN_USERS_MAX_SCAN,
+  buildAdminAuditEntry,
+  buildErrorLogEntry,
+  buildPseudonymousActorTag,
+  buildSafeUserSummary,
+  clampPage,
+  clampPageSize,
+  DEFAULT_FEATURE_FLAGS,
+  diffFeatureFlags,
+  FEATURE_FLAG_KEYS,
+  filterSortPaginateAdminUsers,
+  normalizeFeatureFlags,
+  normalizeTimestampMs,
+  sanitizeErrorCode,
+  sanitizeErrorMessage,
+  shouldUpdateLastLogin,
+  validateBanAction,
+  type AdminAuditAction,
+  type AdminAuditEntry,
+  type AdminErrorLogEntry,
+  type ErrorLogSource,
+  type FeatureFlags,
+} from './src/services/adminGaps';
 
 dotenv.config();
 
@@ -1087,6 +1115,22 @@ export async function createExpressApp(options?: { apiOnly?: boolean }) {
       let targetOrgId = '';
 
       try {
+        const disabledState = await checkUserDisabledServer(uid);
+        if (disabledState.disabled) {
+          res.status(403).json({
+            error: 'ACCOUNT_DISABLED',
+            message: disabledState.reason || 'تم تعطيل هذا الحساب من قِبل الإدارة.',
+          });
+          return;
+        }
+        const activeFlags = await loadFeatureFlagsServer();
+        if (!activeFlags.receiptScanEnabled) {
+          res.status(503).json({
+            error: 'FEATURE_DISABLED',
+            message: 'خدمة مسح الفواتير متوقفة مؤقتاً للصيانة.',
+          });
+          return;
+        }
         const apiKey = process.env.GEMINI_API_KEY;
         if (!apiKey) {
           res.status(503).json({
@@ -1571,6 +1615,14 @@ Return JSON matching the schema with:
     academyWebhookLimiter,
     express.raw({ type: 'application/json', limit: '64kb' }),
     async (req: Request, res: Response) => {
+      const activeFlags = await loadFeatureFlagsServer();
+      if (!activeFlags.academyTemplateEnabled) {
+        res.status(503).json({
+          error: 'FEATURE_DISABLED',
+          message: 'قالب الأكاديمية متوقف مؤقتاً للصيانة.',
+        });
+        return;
+      }
       const rawBody = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '';
       const tsHeader = String(
         req.headers['x-academy-timestamp'] || req.headers['x-raseedi-timestamp'] || ''
@@ -2126,6 +2178,16 @@ Return JSON matching the schema with:
         }
 
         const refreshedSession = issueAdminSessionToken(authUser.uid, pinHash);
+        await writeAdminAuditLog({
+          actorUid: authUser.uid,
+          actorEmail: String(authUser.email || PRIMARY_SYSTEM_ADMIN_EMAIL),
+          action: 'admin_pin_change',
+          targetType: 'admin_security',
+          targetUid: 'panelPin',
+          beforeSummary: 'pin: previous',
+          afterSummary: 'pin: rotated',
+          reason: 'Admin rotated panel PIN',
+        });
         res.json({
           ok: true,
           adminSessionToken: refreshedSession.token,
@@ -2140,66 +2202,428 @@ Return JSON matching the schema with:
     }
   );
 
+  // ===========================================================================
+  // Admin Gaps Runtime Helpers (audit log, ban check, last login, flags, errors)
+  // ===========================================================================
+  const ADMIN_AUDIT_COLLECTION = 'adminAuditLogs';
+  const ADMIN_ERROR_COLLECTION = 'adminErrorLogs';
+  const FEATURE_FLAGS_DOC_ID = 'featureFlags';
+
+  const errorReportLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'RATE_LIMITED' },
+  });
+
+  const featureFlagsReadLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'RATE_LIMITED' },
+  });
+
+  const memoryAuditLogs: AdminAuditEntry[] = [];
+  const memoryErrorLogs: AdminErrorLogEntry[] = [];
+  const errorDedupeMap = new Map<string, { id: string; lastSeenMs: number }>();
+  const disabledUserCache = new Map<string, { disabled: boolean; reason: string | null; expiresAt: number }>();
+  let cachedFeatureFlags: { flags: FeatureFlags; expiresAt: number; persistence: 'firestore' | 'memory_fallback' } = {
+    flags: { ...DEFAULT_FEATURE_FLAGS },
+    expiresAt: 0,
+    persistence: 'memory_fallback',
+  };
+
+  const hashActorUidPseudonymous = (uid: string | null | undefined): string => {
+    const clean = String(uid || '').trim();
+    if (!clean) return 'anon';
+    const salt = process.env.ERROR_LOG_SALT || resolveAdminSessionSecret();
+    const digest = crypto.createHash('sha256').update(`${salt}:${clean}`).digest('hex');
+    return buildPseudonymousActorTag(digest);
+  };
+
+  const writeAdminAuditLog = async (input: {
+    actorUid: string;
+    actorEmail: string;
+    action: AdminAuditAction;
+    targetType: AdminAuditEntry['targetType'];
+    targetUid: string;
+    beforeSummary?: string;
+    afterSummary?: string;
+    reason?: string;
+  }): Promise<AdminAuditEntry> => {
+    const id = `aud_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`;
+    const entry = buildAdminAuditEntry({ ...input, id, timestampMs: Date.now() });
+    memoryAuditLogs.unshift(entry);
+    if (memoryAuditLogs.length > ADMIN_AUDIT_LOG_MAX_MEMORY) {
+      memoryAuditLogs.length = ADMIN_AUDIT_LOG_MAX_MEMORY;
+    }
+    if (adminDbReady) {
+      try {
+        await adminDb.collection(ADMIN_AUDIT_COLLECTION).doc(id).set({
+          ...entry,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+      } catch (err) {
+        if (isFirestorePermissionDeniedError(err)) {
+          adminDbReady = false;
+        } else {
+          console.error('Admin audit write error:', err instanceof Error ? err.message : 'unknown');
+        }
+      }
+    }
+    return entry;
+  };
+
+  const recordErrorLogServer = async (input: {
+    source: ErrorLogSource;
+    code: unknown;
+    message: unknown;
+    route: unknown;
+    appVersion?: unknown;
+    uid?: string | null;
+  }): Promise<AdminErrorLogEntry> => {
+    const nowMs = Date.now();
+    const actorHash = hashActorUidPseudonymous(input.uid);
+    const code = sanitizeErrorCode(input.code);
+    const route = typeof input.route === 'string' ? input.route.split('?')[0].slice(0, 96) : '/';
+    const dedupeKey = `${input.source}|${code}|${route}|${actorHash}`;
+
+    const recent = errorDedupeMap.get(dedupeKey);
+    if (recent && nowMs - recent.lastSeenMs < 60_000) {
+      recent.lastSeenMs = nowMs;
+      const existingMem = memoryErrorLogs.find((item) => item.id === recent.id);
+      if (existingMem) {
+        existingMem.count += 1;
+        existingMem.timestampMs = nowMs;
+        if (adminDbReady) {
+          void adminDb
+            .collection(ADMIN_ERROR_COLLECTION)
+            .doc(recent.id)
+            .set({ count: existingMem.count, timestampMs: nowMs }, { merge: true })
+            .catch(() => {});
+        }
+        return existingMem;
+      }
+    }
+
+    const id = `err_${nowMs}_${crypto.randomBytes(6).toString('hex')}`;
+    const entry = buildErrorLogEntry({
+      id,
+      source: input.source,
+      code,
+      message: input.message,
+      route,
+      appVersion: input.appVersion || '1.0.1',
+      actorHash,
+      timestampMs: nowMs,
+      count: 1,
+    });
+    errorDedupeMap.set(dedupeKey, { id, lastSeenMs: nowMs });
+    if (errorDedupeMap.size > 500) {
+      const oldestKey = errorDedupeMap.keys().next().value;
+      if (oldestKey) errorDedupeMap.delete(oldestKey);
+    }
+
+    memoryErrorLogs.unshift(entry);
+    if (memoryErrorLogs.length > ADMIN_ERROR_LOG_MAX_MEMORY) {
+      memoryErrorLogs.length = ADMIN_ERROR_LOG_MAX_MEMORY;
+    }
+
+    if (adminDbReady) {
+      try {
+        await adminDb.collection(ADMIN_ERROR_COLLECTION).doc(id).set({
+          ...entry,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+      } catch (err) {
+        if (isFirestorePermissionDeniedError(err)) {
+          adminDbReady = false;
+        }
+      }
+    }
+    return entry;
+  };
+
+  const loadFeatureFlagsServer = async (forceRefresh = false): Promise<FeatureFlags> => {
+    const nowMs = Date.now();
+    if (!forceRefresh && cachedFeatureFlags.expiresAt > nowMs) {
+      return cachedFeatureFlags.flags;
+    }
+    if (adminDbReady) {
+      try {
+        const snap = await adminDb.collection('appConfig').doc(FEATURE_FLAGS_DOC_ID).get();
+        const flags = snap.exists ? normalizeFeatureFlags(snap.data()) : { ...DEFAULT_FEATURE_FLAGS };
+        cachedFeatureFlags = { flags, expiresAt: nowMs + 30_000, persistence: 'firestore' };
+        return flags;
+      } catch (err) {
+        if (isFirestorePermissionDeniedError(err)) {
+          adminDbReady = false;
+        }
+      }
+    }
+    cachedFeatureFlags = {
+      flags: cachedFeatureFlags.flags || { ...DEFAULT_FEATURE_FLAGS },
+      expiresAt: nowMs + 15_000,
+      persistence: 'memory_fallback',
+    };
+    return cachedFeatureFlags.flags;
+  };
+
+  const saveFeatureFlagsServer = async (
+    nextFlags: FeatureFlags,
+    actorUid: string
+  ): Promise<{ flags: FeatureFlags; persistence: 'firestore' | 'memory_fallback' }> => {
+    const nowMs = Date.now();
+    const stamped: FeatureFlags = {
+      ...normalizeFeatureFlags(nextFlags),
+      updatedAtMs: nowMs,
+      updatedByUid: actorUid,
+    };
+    let persistence: 'firestore' | 'memory_fallback' = 'memory_fallback';
+    if (adminDbReady) {
+      try {
+        await adminDb.collection('appConfig').doc(FEATURE_FLAGS_DOC_ID).set(
+          {
+            ...stamped,
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+        persistence = 'firestore';
+      } catch (err) {
+        if (isFirestorePermissionDeniedError(err)) {
+          adminDbReady = false;
+        } else {
+          throw err;
+        }
+      }
+    }
+    cachedFeatureFlags = { flags: stamped, expiresAt: nowMs + 30_000, persistence };
+    return { flags: stamped, persistence };
+  };
+
+  const checkUserDisabledServer = async (
+    uid: string
+  ): Promise<{ disabled: boolean; reason: string | null }> => {
+    const cleanUid = String(uid || '').trim();
+    if (!cleanUid) return { disabled: false, reason: null };
+    const nowMs = Date.now();
+    const cached = disabledUserCache.get(cleanUid);
+    if (cached && cached.expiresAt > nowMs) {
+      return { disabled: cached.disabled, reason: cached.reason };
+    }
+    if (!adminDbReady) {
+      return { disabled: false, reason: null };
+    }
+    try {
+      const snap = await adminDb.collection('users').doc(cleanUid).get();
+      if (!snap.exists) {
+        disabledUserCache.set(cleanUid, { disabled: false, reason: null, expiresAt: nowMs + 30_000 });
+        return { disabled: false, reason: null };
+      }
+      const data = snap.data() || {};
+      const rowEmail = String(data.email || '');
+      // Safety invariant: primary system admin can never be locked out by disabled flag.
+      if (isPrimarySystemAdminEmail(rowEmail)) {
+        return { disabled: false, reason: null };
+      }
+      const disabled = Boolean(data.disabled === true);
+      const reason =
+        disabled && typeof data.disabledReason === 'string'
+          ? sanitizeErrorMessage(data.disabledReason, 240)
+          : null;
+      disabledUserCache.set(cleanUid, { disabled, reason, expiresAt: nowMs + 30_000 });
+      return { disabled, reason };
+    } catch (err) {
+      if (isFirestorePermissionDeniedError(err)) {
+        adminDbReady = false;
+      }
+      return { disabled: false, reason: null };
+    }
+  };
+
+  const touchUserLastLoginThrottled = async (uid: string): Promise<void> => {
+    const cleanUid = String(uid || '').trim();
+    if (!cleanUid || !adminDbReady) return;
+    try {
+      const userRef = adminDb.collection('users').doc(cleanUid);
+      const snap = await userRef.get();
+      if (!snap.exists) return;
+      const existingLast = snap.data()?.lastLoginAt;
+      const nowMs = Date.now();
+      if (!shouldUpdateLastLogin(existingLast, nowMs)) return;
+      await userRef.set({ lastLoginAt: nowMs }, { merge: true });
+    } catch (err) {
+      if (isFirestorePermissionDeniedError(err)) {
+        adminDbReady = false;
+      }
+    }
+  };
+
+  const requireAdminAccess = async (
+    req: AuthenticatedRequest,
+    res: Response
+  ): Promise<DecodedIdToken | null> => {
+    const authUser = req.authUser!;
+    if (!isAdminRequestUser(authUser)) {
+      res.status(403).json({ error: 'FORBIDDEN', message: 'صلاحيات مالك النظام مطلوبة.' });
+      return null;
+    }
+    if (!(await verifyServerAdminSession(req, authUser.uid))) {
+      res.status(403).json({
+        error: 'ADMIN_SESSION_REQUIRED',
+        message: 'يتطلب التحقق من رمز مرور الإدارة أولاً.',
+      });
+      return null;
+    }
+    return authUser;
+  };
+
   const mapAdminUserRow = (docId: string, data: Record<string, unknown>) => {
     const ent = resolveUserEntitlement(data);
     const rowUid = String(data.uid || docId);
     const rowEmail = String(data.email || '');
+    const createdAtMs = normalizeTimestampMs(data.createdAt);
+    const registeredAtMs = normalizeTimestampMs(data.registeredAt) ?? createdAtMs;
+    const lastLoginAtMs = normalizeTimestampMs(data.lastLoginAt);
+    const disabled = Boolean(data.disabled === true) && !isPrimarySystemAdminEmail(rowEmail);
     return {
       uid: rowUid,
       email: rowEmail,
       displayName: typeof data.displayName === 'string' ? data.displayName : undefined,
+      hasCompletedOnboarding: Boolean(data.hasCompletedOnboarding),
+      hasUsedBusinessTrial: Boolean(data.hasUsedBusinessTrial),
       isAdmin: isPrimarySystemAdminEmail(rowEmail),
       isPro: ent.isPro,
       proActive: ent.isPro,
       planTier: ent.planTier,
       billingCycle: ent.billingCycle,
-      startedAt: typeof data.startedAt === 'number' ? data.startedAt : null,
+      startedAt: normalizeTimestampMs(data.startedAt),
       expiresAt: ent.expiresAt,
       proExpiresAt: ent.expiresAt,
-      lastSyncedAt: typeof data.lastSyncedAt === 'number' ? data.lastSyncedAt : undefined,
+      createdAt: createdAtMs,
+      registeredAt: registeredAtMs,
+      lastLoginAt: lastLoginAtMs,
+      lastSyncedAt: normalizeTimestampMs(data.lastSyncedAt) ?? undefined,
+      disabled,
+      disabledAt: normalizeTimestampMs(data.disabledAt),
+      disabledReason:
+        typeof data.disabledReason === 'string' ? sanitizeErrorMessage(data.disabledReason, 240) : null,
+      disabledByUid: typeof data.disabledByUid === 'string' ? data.disabledByUid : null,
     };
   };
+
+  // Public read-only feature flags (fail-safe to defaults, never exposes secrets)
+  app.get('/api/feature-flags', featureFlagsReadLimiter, async (_req: Request, res: Response) => {
+    try {
+      const flags = await loadFeatureFlagsServer();
+      res.set('Cache-Control', 'public, max-age=30');
+      res.json({ ok: true, flags });
+    } catch {
+      res.json({ ok: true, flags: { ...DEFAULT_FEATURE_FLAGS } });
+    }
+  });
+
+  // Privacy-safe error log ingestion (rate-limited, deduped, strictly sanitized, pseudonymous actor only)
+  app.post(
+    '/api/errors/report',
+    errorReportLimiter,
+    express.json({ limit: '64kb' }),
+    async (req: Request, res: Response) => {
+      try {
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+        const code = sanitizeErrorCode(body.code);
+        const message = sanitizeErrorMessage(body.message);
+        const route = typeof body.route === 'string' ? body.route : '/';
+        const appVersion = typeof body.appVersion === 'string' ? body.appVersion : '1.0.1';
+
+        // Optional Bearer token strictly used to derive a pseudonymous truncated hash (never stored raw).
+        let uid: string | null = null;
+        const token = extractBearerToken(req);
+        if (token) {
+          try {
+            const decoded = await adminAuth.verifyIdToken(token, false);
+            uid = decoded?.uid || null;
+          } catch {
+            uid = null;
+          }
+        }
+
+        await recordErrorLogServer({
+          source: 'client',
+          code,
+          message,
+          route,
+          appVersion,
+          uid,
+        });
+        res.status(202).json({ ok: true });
+      } catch {
+        res.status(202).json({ ok: true });
+      }
+    }
+  );
 
   app.get(
     '/api/admin/users',
     redeemIpLimiter,
     requireFirebaseAuth,
     async (req: AuthenticatedRequest, res: Response) => {
-      const authUser = req.authUser!;
-      if (!isAdminRequestUser(authUser)) {
-        res.status(403).json({ error: 'FORBIDDEN', message: 'صلاحيات مالك النظام مطلوبة.' });
-        return;
-      }
-      if (!(await verifyServerAdminSession(req, authUser.uid))) {
-        res.status(403).json({
-          error: 'ADMIN_SESSION_REQUIRED',
-          message: 'يتطلب التحقق من رمز مرور الإدارة أولاً.',
-        });
-        return;
-      }
+      const authUser = await requireAdminAccess(req, res);
+      if (!authUser) return;
 
-      const sortUsers = (users: ReturnType<typeof mapAdminUserRow>[]) =>
-        users.sort((a, b) => {
-          if (a.isPro !== b.isPro) return a.isPro ? -1 : 1;
-          const aTime = a.lastSyncedAt || a.startedAt || 0;
-          const bTime = b.lastSyncedAt || b.startedAt || 0;
-          if (aTime !== bTime) return bTime - aTime;
-          return (a.email || '').localeCompare(b.email || '');
+      const page = clampPage(req.query.page);
+      const pageSize = clampPageSize(req.query.pageSize);
+      const search = typeof req.query.search === 'string' ? req.query.search : '';
+      const sort = typeof req.query.sort === 'string' ? req.query.sort : 'signup_desc';
+      const status = typeof req.query.status === 'string' ? req.query.status : 'all';
+      const signupFromMs = normalizeTimestampMs(req.query.signupFrom);
+      const signupToMs = normalizeTimestampMs(req.query.signupTo);
+
+      const respondWithRows = (rawRows: ReturnType<typeof mapAdminUserRow>[]) => {
+        const result = filterSortPaginateAdminUsers(rawRows, {
+          page,
+          pageSize,
+          search,
+          sort,
+          status,
+          signupFromMs,
+          signupToMs,
         });
+        res.json({
+          ok: true,
+          users: result.users,
+          total: result.total,
+          page: result.page,
+          pageSize: result.pageSize,
+          totalPages: result.totalPages,
+          stats: result.stats,
+          scanCap: ADMIN_USERS_MAX_SCAN,
+          scanCapped: rawRows.length >= ADMIN_USERS_MAX_SCAN,
+        });
+      };
 
       if (adminDbReady) {
         try {
-          const snap = await adminDb.collection('users').limit(200).get();
-          const users = sortUsers(
+          const snap = await adminDb.collection('users').limit(ADMIN_USERS_MAX_SCAN).get();
+          respondWithRows(
             snap.docs.map((d) => mapAdminUserRow(d.id, d.data() as Record<string, unknown>))
           );
-          res.json({ ok: true, users });
           return;
         } catch (err) {
           if (isFirestorePermissionDeniedError(err)) {
             adminDbReady = false;
           } else {
             console.error('Admin list users error:', err);
+            void recordErrorLogServer({
+              source: 'server',
+              code: 'ADMIN_USERS_LIST_FAILED',
+              message: err instanceof Error ? err.message : 'Admin list users error',
+              route: '/api/admin/users',
+              uid: authUser.uid,
+            });
             res.status(500).json({ error: 'ADMIN_USERS_LIST_FAILED' });
             return;
           }
@@ -2212,7 +2636,7 @@ Return JSON matching the schema with:
         databaseId: firebaseConfig.firestoreDatabaseId,
         collectionPath: 'users',
         idToken,
-        pageSize: 200,
+        pageSize: ADMIN_USERS_MAX_SCAN,
       });
       if (!restUsers.ok) {
         if (restUsers.forbidden) {
@@ -2222,8 +2646,392 @@ Return JSON matching the schema with:
         respondCloudAdminUnavailable(res);
         return;
       }
-      const users = sortUsers(restUsers.docs.map((d) => mapAdminUserRow(d.id, d.data)));
-      res.json({ ok: true, users });
+      respondWithRows(restUsers.docs.map((d) => mapAdminUserRow(d.id, d.data)));
+    }
+  );
+
+  // Safe read-only user summary (Item 8 alternative to unsafe impersonation)
+  app.get(
+    '/api/admin/users/:uid/summary',
+    redeemIpLimiter,
+    requireFirebaseAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      const authUser = await requireAdminAccess(req, res);
+      if (!authUser) return;
+
+      const targetUid = typeof req.params?.uid === 'string' ? req.params.uid.trim() : '';
+      if (!targetUid || !VALID_ORG_ID_REGEX.test(targetUid)) {
+        res.status(400).json({ error: 'INVALID_UID' });
+        return;
+      }
+
+      let userData: Record<string, unknown> | null = null;
+      let backupMeta: Record<string, unknown> | null = null;
+      let orgCount: number | null = null;
+
+      if (adminDbReady) {
+        try {
+          const [userSnap, backupSnap, orgMembersSnap] = await Promise.all([
+            adminDb.collection('users').doc(targetUid).get(),
+            adminDb.collection('users').doc(targetUid).collection('backupMeta').doc('current').get().catch(() => null),
+            adminDb.collection('users').doc(targetUid).collection('orgMemberships').limit(100).get().catch(() => null),
+          ]);
+          if (!userSnap.exists) {
+            res.status(404).json({ error: 'USER_NOT_FOUND' });
+            return;
+          }
+          userData = userSnap.data() as Record<string, unknown>;
+          backupMeta = backupSnap && backupSnap.exists ? (backupSnap.data() as Record<string, unknown>) : null;
+          orgCount = orgMembersSnap ? orgMembersSnap.size : null;
+        } catch (err) {
+          if (isFirestorePermissionDeniedError(err)) {
+            adminDbReady = false;
+          } else {
+            res.status(500).json({ error: 'ADMIN_USER_SUMMARY_FAILED' });
+            return;
+          }
+        }
+      }
+
+      if (!userData) {
+        const idToken = extractBearerToken(req);
+        const restUser = await fetchFirestoreDocumentWithToken({
+          projectId: firebaseConfig.projectId,
+          databaseId: firebaseConfig.firestoreDatabaseId,
+          documentPath: `users/${targetUid}`,
+          idToken,
+        });
+        if (restUser.forbidden) {
+          res.status(403).json({ error: 'FORBIDDEN' });
+          return;
+        }
+        if (!restUser.exists || !restUser.data) {
+          res.status(404).json({ error: 'USER_NOT_FOUND' });
+          return;
+        }
+        userData = restUser.data;
+      }
+
+      const row = mapAdminUserRow(targetUid, userData);
+      const summary = buildSafeUserSummary({ user: row, backupMeta, orgCount });
+      res.json({ ok: true, summary });
+    }
+  );
+
+  // Ban / disable or re-enable user account (audited, blocks self & primary admin)
+  app.post(
+    '/api/admin/users/:uid/status',
+    redeemIpLimiter,
+    requireFirebaseAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      const authUser = await requireAdminAccess(req, res);
+      if (!authUser) return;
+
+      const targetUid = typeof req.params?.uid === 'string' ? req.params.uid.trim() : '';
+      if (!targetUid || !VALID_ORG_ID_REGEX.test(targetUid)) {
+        res.status(400).json({ error: 'INVALID_UID' });
+        return;
+      }
+      const nextDisabled = Boolean(req.body?.disabled === true);
+      const idToken = extractBearerToken(req);
+
+      let targetData: Record<string, unknown> | null = null;
+      if (adminDbReady) {
+        try {
+          const snap = await adminDb.collection('users').doc(targetUid).get();
+          if (snap.exists) targetData = snap.data() as Record<string, unknown>;
+        } catch (err) {
+          if (isFirestorePermissionDeniedError(err)) {
+            adminDbReady = false;
+          }
+        }
+      }
+      if (!targetData) {
+        const restDoc = await fetchFirestoreDocumentWithToken({
+          projectId: firebaseConfig.projectId,
+          databaseId: firebaseConfig.firestoreDatabaseId,
+          documentPath: `users/${targetUid}`,
+          idToken,
+        });
+        if (restDoc.exists && restDoc.data) {
+          targetData = restDoc.data;
+        }
+      }
+
+      if (!targetData) {
+        res.status(404).json({ error: 'USER_NOT_FOUND', message: 'الحساب غير موجود.' });
+        return;
+      }
+
+      const targetEmail = String(targetData.email || '');
+      const validation = validateBanAction({
+        actorUid: authUser.uid,
+        targetUid,
+        targetEmail,
+        primaryAdminEmail: PRIMARY_SYSTEM_ADMIN_EMAIL,
+        disabled: nextDisabled,
+        reason: req.body?.reason,
+      });
+      if (validation.ok === false) {
+        res.status(validation.status).json({ error: validation.code, message: validation.message });
+        return;
+      }
+
+      const wasDisabled = Boolean(targetData.disabled === true);
+      const nowMs = Date.now();
+      const patch = {
+        disabled: validation.disabled,
+        disabledAt: validation.disabled ? nowMs : null,
+        disabledReason: validation.disabled ? validation.reason : null,
+        disabledByUid: validation.disabled ? authUser.uid : null,
+      };
+
+      // Best-effort Firebase Auth Admin SDK disable; server/app Firestore check always enforces access.
+      let authSdkUpdated = false;
+      try {
+        await adminAuth.updateUser(targetUid, { disabled: validation.disabled });
+        authSdkUpdated = true;
+      } catch {
+        authSdkUpdated = false;
+      }
+
+      let saved = false;
+      if (adminDbReady) {
+        try {
+          await adminDb.collection('users').doc(targetUid).update({
+            ...patch,
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+          saved = true;
+        } catch (err) {
+          if (isFirestorePermissionDeniedError(err)) {
+            adminDbReady = false;
+          } else {
+            res.status(500).json({ error: 'ADMIN_USER_STATUS_UPDATE_FAILED' });
+            return;
+          }
+        }
+      }
+      if (!saved) {
+        const restUpdate = await commitFirestoreWriteWithToken({
+          projectId: firebaseConfig.projectId,
+          databaseId: firebaseConfig.firestoreDatabaseId,
+          documentPath: `users/${targetUid}`,
+          idToken,
+          data: patch,
+          updateMaskFields: [...Object.keys(patch), 'updatedAt'],
+          serverTimestampFields: ['updatedAt'],
+          currentDocumentExists: true,
+        });
+        if (!restUpdate.ok) {
+          res.status(restUpdate.forbidden ? 403 : 503).json({
+            error: restUpdate.forbidden ? 'FORBIDDEN' : 'CLOUD_ADMIN_UNAVAILABLE',
+          });
+          return;
+        }
+      }
+
+      disabledUserCache.delete(targetUid);
+      await writeAdminAuditLog({
+        actorUid: authUser.uid,
+        actorEmail: String(authUser.email || PRIMARY_SYSTEM_ADMIN_EMAIL),
+        action: validation.disabled ? 'user_disable' : 'user_enable',
+        targetType: 'user',
+        targetUid,
+        beforeSummary: wasDisabled ? 'status: disabled' : 'status: active',
+        afterSummary: `${validation.disabled ? 'status: disabled' : 'status: active'}${authSdkUpdated ? ' (auth+app)' : ' (app-enforced)'}`,
+        reason: validation.reason,
+      });
+
+      res.json({
+        ok: true,
+        uid: targetUid,
+        ...patch,
+        authSdkUpdated,
+        updatedAt: new Date(nowMs).toISOString(),
+      });
+    }
+  );
+
+  // Admin audit logs (paginated, newest first, filterable by action / targetUid)
+  app.get(
+    '/api/admin/audit-logs',
+    redeemIpLimiter,
+    requireFirebaseAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      const authUser = await requireAdminAccess(req, res);
+      if (!authUser) return;
+
+      const page = clampPage(req.query.page);
+      const pageSize = clampPageSize(req.query.pageSize, ADMIN_AUDIT_DEFAULT_PAGE_SIZE, ADMIN_AUDIT_MAX_PAGE_SIZE);
+      const actionFilter = typeof req.query.action === 'string' ? req.query.action.trim() : '';
+      const targetFilter = typeof req.query.targetUid === 'string' ? req.query.targetUid.trim().toLowerCase() : '';
+
+      let entries: AdminAuditEntry[] = [];
+      let persistence: 'firestore' | 'memory_fallback' = 'memory_fallback';
+
+      if (adminDbReady) {
+        try {
+          const snap = await adminDb
+            .collection(ADMIN_AUDIT_COLLECTION)
+            .orderBy('timestampMs', 'desc')
+            .limit(300)
+            .get();
+          entries = snap.docs.map((d) => d.data() as AdminAuditEntry);
+          persistence = 'firestore';
+        } catch (err) {
+          if (isFirestorePermissionDeniedError(err)) {
+            adminDbReady = false;
+          } else {
+            entries = [...memoryAuditLogs];
+          }
+        }
+      } else {
+        entries = [...memoryAuditLogs];
+      }
+
+      const filtered = entries.filter((entry) => {
+        if (actionFilter && actionFilter !== 'all' && entry.action !== actionFilter) return false;
+        if (targetFilter) {
+          const hay = `${entry.targetUid || ''} ${entry.actorEmail || ''}`.toLowerCase();
+          if (!hay.includes(targetFilter)) return false;
+        }
+        return true;
+      });
+      const total = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      const safePage = Math.min(page, totalPages);
+      const start = (safePage - 1) * pageSize;
+
+      res.json({
+        ok: true,
+        logs: filtered.slice(start, start + pageSize),
+        total,
+        page: safePage,
+        pageSize,
+        totalPages,
+        persistence,
+      });
+    }
+  );
+
+  // Admin Feature Flags (read & audited write — never changes PRO pricing or enables launch offer config)
+  app.get(
+    '/api/admin/feature-flags',
+    redeemIpLimiter,
+    requireFirebaseAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      const authUser = await requireAdminAccess(req, res);
+      if (!authUser) return;
+      const flags = await loadFeatureFlagsServer(true);
+      res.json({ ok: true, flags, persistence: cachedFeatureFlags.persistence });
+    }
+  );
+
+  app.post(
+    '/api/admin/feature-flags',
+    redeemIpLimiter,
+    requireFirebaseAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      const authUser = await requireAdminAccess(req, res);
+      if (!authUser) return;
+
+      const before = await loadFeatureFlagsServer(true);
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const patchSource = body.flags && typeof body.flags === 'object' ? (body.flags as Record<string, unknown>) : body;
+      const next: FeatureFlags = { ...before };
+      for (const key of FEATURE_FLAG_KEYS) {
+        if (typeof patchSource[key] === 'boolean') {
+          next[key] = patchSource[key] as boolean;
+        }
+      }
+      const reason = typeof body.reason === 'string' && body.reason.trim().length >= 3
+        ? sanitizeErrorMessage(body.reason, 240)
+        : 'Feature flag toggle via admin panel';
+
+      try {
+        const saved = await saveFeatureFlagsServer(next, authUser.uid);
+        const diffSummary = diffFeatureFlags(before, saved.flags);
+        await writeAdminAuditLog({
+          actorUid: authUser.uid,
+          actorEmail: String(authUser.email || PRIMARY_SYSTEM_ADMIN_EMAIL),
+          action: 'feature_flags_update',
+          targetType: 'feature_flags',
+          targetUid: 'featureFlags',
+          beforeSummary: diffSummary === 'no-change' ? 'unchanged' : diffSummary,
+          afterSummary: Object.entries(saved.flags)
+            .filter(([k]) => (FEATURE_FLAG_KEYS as readonly string[]).includes(k))
+            .map(([k, v]) => `${k}=${v ? 'on' : 'off'}`)
+            .join(', '),
+          reason,
+        });
+        res.json({ ok: true, flags: saved.flags, persistence: saved.persistence });
+      } catch (err) {
+        console.error('Admin feature flags save error:', err);
+        res.status(500).json({ error: 'FEATURE_FLAGS_UPDATE_FAILED' });
+      }
+    }
+  );
+
+  // Admin Error Logs (paginated, newest first, sanitized, pseudonymous actor only)
+  app.get(
+    '/api/admin/error-logs',
+    redeemIpLimiter,
+    requireFirebaseAuth,
+    async (req: AuthenticatedRequest, res: Response) => {
+      const authUser = await requireAdminAccess(req, res);
+      if (!authUser) return;
+
+      const page = clampPage(req.query.page);
+      const pageSize = clampPageSize(req.query.pageSize, ADMIN_AUDIT_DEFAULT_PAGE_SIZE, ADMIN_AUDIT_MAX_PAGE_SIZE);
+      const sourceFilter = typeof req.query.source === 'string' ? req.query.source.trim() : '';
+      const codeFilter = typeof req.query.code === 'string' ? req.query.code.trim().toLowerCase() : '';
+
+      let entries: AdminErrorLogEntry[] = [];
+      let persistence: 'firestore' | 'memory_fallback' = 'memory_fallback';
+
+      if (adminDbReady) {
+        try {
+          const snap = await adminDb
+            .collection(ADMIN_ERROR_COLLECTION)
+            .orderBy('timestampMs', 'desc')
+            .limit(250)
+            .get();
+          entries = snap.docs.map((d) => d.data() as AdminErrorLogEntry);
+          persistence = 'firestore';
+        } catch (err) {
+          if (isFirestorePermissionDeniedError(err)) {
+            adminDbReady = false;
+          } else {
+            entries = [...memoryErrorLogs];
+          }
+        }
+      } else {
+        entries = [...memoryErrorLogs];
+      }
+
+      const filtered = entries.filter((entry) => {
+        if (sourceFilter && sourceFilter !== 'all' && entry.source !== sourceFilter) return false;
+        if (codeFilter) {
+          const hay = `${entry.code || ''} ${entry.route || ''} ${entry.actorHash || ''}`.toLowerCase();
+          if (!hay.includes(codeFilter)) return false;
+        }
+        return true;
+      });
+      const total = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      const safePage = Math.min(page, totalPages);
+      const start = (safePage - 1) * pageSize;
+
+      res.json({
+        ok: true,
+        errors: filtered.slice(start, start + pageSize),
+        total,
+        page: safePage,
+        pageSize,
+        totalPages,
+        persistence,
+      });
     }
   );
 
@@ -2325,6 +3133,18 @@ Return JSON matching the schema with:
               ...jsonFields,
               updatedAt: FieldValue.serverTimestamp(),
             });
+          await writeAdminAuditLog({
+            actorUid: authUser.uid,
+            actorEmail: String(authUser.email || PRIMARY_SYSTEM_ADMIN_EMAIL),
+            action: 'user_subscription_update',
+            targetType: 'user',
+            targetUid,
+            beforeSummary: existingExpiresAt ? `expiresAt=${existingExpiresAt}` : 'plan: previous',
+            afterSummary: `tier=${jsonFields.planTier}, cycle=${jsonFields.billingCycle}, isPro=${jsonFields.isPro}`,
+            reason: typeof req.body?.reason === 'string' && req.body.reason.trim()
+              ? req.body.reason
+              : 'Admin subscription update',
+          });
           res.json({
             ok: true,
             uid: targetUid,
@@ -2366,6 +3186,18 @@ Return JSON matching the schema with:
         return;
       }
 
+      await writeAdminAuditLog({
+        actorUid: authUser.uid,
+        actorEmail: String(authUser.email || PRIMARY_SYSTEM_ADMIN_EMAIL),
+        action: 'user_subscription_update',
+        targetType: 'user',
+        targetUid,
+        beforeSummary: existingExpiresAt ? `expiresAt=${existingExpiresAt}` : 'plan: previous',
+        afterSummary: `tier=${jsonFields.planTier}, cycle=${jsonFields.billingCycle}, isPro=${jsonFields.isPro}`,
+        reason: typeof req.body?.reason === 'string' && req.body.reason.trim()
+          ? req.body.reason
+          : 'Admin subscription update',
+      });
       res.json({
         ok: true,
         uid: targetUid,
@@ -2563,6 +3395,16 @@ Return JSON matching the schema with:
               ...orgPatch,
               updatedAt: FieldValue.serverTimestamp(),
             });
+          await writeAdminAuditLog({
+            actorUid: authUser.uid,
+            actorEmail: String(authUser.email || PRIMARY_SYSTEM_ADMIN_EMAIL),
+            action: 'org_subscription_update',
+            targetType: 'organization',
+            targetUid: targetOrgId,
+            beforeSummary: existingExpiresAt ? `expiresAt=${existingExpiresAt}` : 'org-plan: previous',
+            afterSummary: `tier=${orgPatch.planTier}, cycle=${orgPatch.billingCycle}`,
+            reason: 'Admin organization subscription update',
+          });
           res.json({
             ok: true,
             orgId: targetOrgId,
@@ -2604,6 +3446,16 @@ Return JSON matching the schema with:
         return;
       }
 
+      await writeAdminAuditLog({
+        actorUid: authUser.uid,
+        actorEmail: String(authUser.email || PRIMARY_SYSTEM_ADMIN_EMAIL),
+        action: 'org_subscription_update',
+        targetType: 'organization',
+        targetUid: targetOrgId,
+        beforeSummary: existingExpiresAt ? `expiresAt=${existingExpiresAt}` : 'org-plan: previous',
+        afterSummary: `tier=${orgPatch.planTier}, cycle=${orgPatch.billingCycle}`,
+        reason: 'Admin organization subscription update',
+      });
       res.json({
         ok: true,
         orgId: targetOrgId,
@@ -2629,6 +3481,14 @@ Return JSON matching the schema with:
       }
 
       try {
+        const disabledState = await checkUserDisabledServer(uid);
+        if (disabledState.disabled) {
+          res.status(403).json({
+            error: 'ACCOUNT_DISABLED',
+            message: disabledState.reason || 'تم تعطيل هذا الحساب من قِبل الإدارة.',
+          });
+          return;
+        }
         const result = await adminDb.runTransaction(async (tx) => {
           const userRef = adminDb.collection('users').doc(uid);
           const orgRef = targetOrgId ? adminDb.collection('organizations').doc(targetOrgId) : null;
@@ -2829,6 +3689,23 @@ Return JSON matching the schema with:
       const idToken = extractBearerToken(req);
 
       try {
+        const disabledState = await checkUserDisabledServer(uid);
+        if (disabledState.disabled) {
+          res.status(403).json({
+            error: 'ACCOUNT_DISABLED',
+            message: disabledState.reason || 'تم تعطيل هذا الحساب من قِبل الإدارة.',
+          });
+          return;
+        }
+        // Best-effort throttled last-login update (only writes if older than 1 hour)
+        void touchUserLastLoginThrottled(uid);
+
+        const activeFlags = await loadFeatureFlagsServer();
+        if (!activeFlags.launchOfferEvalEnabled) {
+          res.json({ ok: true, active: false, updated: false });
+          return;
+        }
+
         const authCreatedAtMs = await resolveFirebaseAuthCreatedAtMs({
           uid,
           idToken,
@@ -2938,6 +3815,16 @@ Return JSON matching the schema with:
           { merge: true }
         );
       });
+      await writeAdminAuditLog({
+        actorUid: updatedByUid,
+        actorEmail: PRIMARY_SYSTEM_ADMIN_EMAIL,
+        action: 'launch_offer_update',
+        targetType: 'launch_offer',
+        targetUid: LAUNCH_OFFER_CONFIG_DOC_ID,
+        beforeSummary: 'launchOffer: previous',
+        afterSummary: `enabled=${enabled}`,
+        reason: 'Admin launch offer config update',
+      });
     },
     onError: (err, res) => {
       if (isFirestorePermissionDeniedError(err)) {
@@ -2966,6 +3853,14 @@ Return JSON matching the schema with:
     requireFirebaseAuth,
     async (req: AuthenticatedRequest, res: Response) => {
       const uid = req.authUser!.uid;
+      const disabledState = await checkUserDisabledServer(uid);
+      if (disabledState.disabled) {
+        res.status(403).json({
+          error: 'ACCOUNT_DISABLED',
+          message: disabledState.reason || 'تم تعطيل هذا الحساب من قِبل الإدارة.',
+        });
+        return;
+      }
       const email = req.authUser!.email || `${uid}@firebase.local`;
       const displayName = (req.authUser!.name || email.split('@')[0] || 'Owner').slice(0, 120);
 

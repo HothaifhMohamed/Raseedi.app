@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useFeatureFlags } from '../../services/featureFlagsClient';
 import {
   FileText,
   Save,
@@ -177,6 +178,7 @@ export const MoreMenu: React.FC = () => {
   const [merchantRulesOpen, setMerchantRulesOpen] = useState(false);
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   const [academyModalOpen, setAcademyModalOpen] = useState(false);
+  const featureFlags = useFeatureFlags();
   const [supportLegalTab, setSupportLegalTab] = useState<'support' | 'legal' | null>(null);
   const [activeSubModal, setActiveSubModal] = useState<string | null>(null);
 
@@ -748,6 +750,7 @@ export const MoreMenu: React.FC = () => {
           </button>
 
           {/* Academy Template (isolated preview, zero mutation to main/org wallets) */}
+          {featureFlags.academyTemplateEnabled && (
           <button
             type="button"
             data-testid="more-open-academy-btn"
@@ -769,6 +772,7 @@ export const MoreMenu: React.FC = () => {
             </div>
             <ArrowIcon className="w-4 h-4 text-[var(--color-muted)]" />
           </button>
+          )}
         </div>
       </div>
 
@@ -850,7 +854,7 @@ export const MoreMenu: React.FC = () => {
 
           <DirectPWAInstallButton variant="menu" />
 
-          {!isNativeAndroidOrCapacitor() && (
+          {!isNativeAndroidOrCapacitor() && featureFlags.downloadsPageEnabled && (
             <a
               href={DOWNLOADS_PAGE_PATH}
               data-testid="more-download-android-link"
