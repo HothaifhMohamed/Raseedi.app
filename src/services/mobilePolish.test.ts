@@ -156,3 +156,109 @@ describe('mobilePolish: /downloads page, Play Protect guidance & signing fingerp
     assert.ok(!downloads.includes('تعطيل الحماية'));
   });
 });
+
+describe('mobilePolish batch 2: skeletons, toasts, a11y, inputs, scroll & offline', () => {
+  it('covers every second-batch motion utility and smooth-scroll under prefers-reduced-motion', () => {
+    const css = readRepoFile('src/index.css');
+    assert.ok(css.includes('@media (prefers-reduced-motion: no-preference)'));
+    assert.ok(css.includes('scroll-behavior: smooth;'));
+    assert.ok(css.includes('scroll-margin-top:'));
+
+    const rmIndex = css.indexOf('@media (prefers-reduced-motion: reduce)');
+    assert.ok(rmIndex >= 0);
+    const rmBlock = css.slice(rmIndex);
+    for (const token of [
+      '.raseedi-skeleton-pulse',
+      '.raseedi-backdrop-fade',
+      '.raseedi-sheet-enter',
+      '.raseedi-skip-link',
+      'scroll-behavior: auto !important;',
+    ]) {
+      assert.ok(rmBlock.includes(token), `Missing ${token} in prefers-reduced-motion block`);
+    }
+    assert.ok(css.includes('.raseedi-sheet-handle'));
+    assert.ok(css.includes('.raseedi-header-scrolled'));
+  });
+
+  it('provides opacity-only skeletons with aria-busy/role=status/aria-hidden and TableRowsSkeleton', () => {
+    const skeletons = readRepoFile('src/components/common/SkeletonLoaders.tsx');
+    assert.ok(skeletons.includes('export const TableRowsSkeleton'));
+    assert.ok(skeletons.includes('raseedi-skeleton-pulse'));
+    assert.ok(skeletons.includes('aria-busy="true"'));
+    assert.ok(skeletons.includes('aria-hidden="true"'));
+    assert.ok(skeletons.includes('role="status"'));
+    // Calm opacity-only pulse, no infinite shimmer sweep in markup/classes
+    const codeOnly = skeletons.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    assert.ok(!codeOnly.includes('shimmer'));
+    assert.ok(!codeOnly.includes('raseedi-scan-sweep'));
+  });
+
+  it('differentiates toast variants by icon + color with sane timings and ARIA live regions', () => {
+    const toast = readRepoFile('src/components/common/ToastNotification.tsx');
+    assert.ok(toast.includes('CheckCircle2'));
+    assert.ok(toast.includes('XCircle'));
+    assert.ok(toast.includes('AlertTriangle'));
+    assert.ok(toast.includes('Info'));
+    assert.ok(toast.includes('7000'));
+    assert.ok(toast.includes('4500'));
+    assert.ok(toast.includes("role={isUrgent ? 'alert' : 'status'}"));
+    assert.ok(toast.includes("aria-live={isUrgent ? 'assertive' : 'polite'}"));
+    assert.ok(toast.includes('aria-atomic="true"'));
+  });
+
+  it('adds skip-to-content links, #main-content landmarks, scroll shadow, and back-to-top button', () => {
+    const app = readRepoFile('src/App.tsx');
+    const auth = readRepoFile('src/components/auth/AuthGateScreen.tsx');
+    assert.ok(app.includes('skip-to-content-link'));
+    assert.ok(app.includes('id="main-content"'));
+    assert.ok(auth.includes('skip-to-content-link'));
+    assert.ok(auth.includes('id="main-content"'));
+    assert.ok(auth.includes('raseedi-header-scrolled'));
+    assert.ok(auth.includes('back-to-top-btn'));
+    assert.ok(auth.includes('{ passive: true }'));
+    assert.ok(auth.includes('(prefers-reduced-motion: reduce)'));
+  });
+
+  it('adds 44px search clear buttons, PIN show/hide toggle, empty-state CTAs, and tabular-nums', () => {
+    const tx = readRepoFile('src/components/home/TransactionsTab.tsx');
+    assert.ok(tx.includes('transactions-search-clear-btn'));
+    assert.ok(tx.includes('min-h-[44px] min-w-[44px]'));
+
+    const admin = readRepoFile('src/components/more/AdminCodePanelModal.tsx');
+    assert.ok(admin.includes('admin-passcode-visibility-btn'));
+    assert.ok(admin.includes('admin-users-search-clear-btn'));
+    assert.ok(admin.includes('TableRowsSkeleton'));
+    assert.ok(admin.includes('searchQuery.length >= 50'));
+    assert.ok(admin.includes('num-tabular'));
+
+    const adminTabs = readRepoFile('src/components/more/AdminGapsTabs.tsx');
+    assert.ok(adminTabs.includes('admin-audit-clear-filter-btn'));
+    assert.ok(adminTabs.includes('admin-errors-clear-filter-btn'));
+    assert.ok(adminTabs.includes('TableRowsSkeleton'));
+    assert.ok(adminTabs.includes('×{err.count}'));
+    assert.ok(adminTabs.includes('num-tabular'));
+  });
+
+  it('upgrades offline/back-online notice, background sync live region, gold contrast, and downloads accordion', () => {
+    const pwa = readRepoFile('src/components/common/PWAInstallPrompt.tsx');
+    assert.ok(pwa.includes('back-online-banner'));
+    assert.ok(pwa.includes('offline-banner-retry'));
+    assert.ok(pwa.includes('min-h-[44px]'));
+
+    const sync = readRepoFile('src/components/common/BackgroundSyncBanner.tsx');
+    assert.ok(sync.includes('aria-live='));
+    assert.ok(sync.includes('raseedi-progress-fill'));
+    assert.ok(sync.includes('scaleX('));
+
+    const backup = readRepoFile('src/components/more/BackupModal.tsx');
+    assert.ok(backup.includes('text-[var(--color-gold-text)] dark:text-[var(--color-gold)]'));
+
+    const downloads = readRepoFile('src/components/downloads/DownloadsCard.tsx');
+    assert.ok(downloads.includes('downloads-play-protect-toggle'));
+    assert.ok(downloads.includes("downloadPhase === 'loading'"));
+    assert.ok(downloads.includes("downloadPhase === 'started'"));
+    assert.ok(downloads.includes('window.innerWidth >= 640'));
+    assert.ok(downloads.includes('3200'));
+    assert.ok(downloads.includes('aria-live="polite"'));
+  });
+});

@@ -20,6 +20,8 @@ export const BackgroundSyncBanner: React.FC = () => {
 
   return (
     <div
+      role={status === 'error' ? 'alert' : 'status'}
+      aria-live={status === 'error' ? 'assertive' : 'polite'}
       data-testid="background-sync-banner"
       data-sync-status={status}
       className={`px-3.5 py-2 border-b text-xs shrink-0 transition-colors ${
@@ -75,9 +77,9 @@ export const BackgroundSyncBanner: React.FC = () => {
               type="button"
               data-testid="background-sync-retry-btn"
               onClick={retryBackgroundImportCloudSync}
-              className="px-2.5 py-1 rounded-md bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold whitespace-nowrap flex items-center gap-1 min-h-[28px]"
+              className="px-2.5 py-1.5 rounded-md bg-[var(--color-accent)] text-[var(--color-on-accent)] text-xs font-bold whitespace-nowrap flex items-center gap-1 min-h-[36px] raseedi-press"
             >
-              <RefreshCw className="w-3 h-3" />
+              <RefreshCw className="w-3 h-3" aria-hidden="true" />
               <span>{isRTL ? 'إعادة المحاولة' : 'Retry'}</span>
             </button>
           )}
@@ -86,9 +88,9 @@ export const BackgroundSyncBanner: React.FC = () => {
               type="button"
               onClick={dismissBackgroundImportCloudSync}
               aria-label={isRTL ? 'إغلاق' : 'Dismiss'}
-              className="p-1 rounded-md hover:bg-black/5 text-current opacity-75 hover:opacity-100"
+              className="p-1.5 rounded-md hover:bg-black/5 text-current opacity-75 hover:opacity-100 min-h-[36px] min-w-[36px] flex items-center justify-center raseedi-press"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -98,8 +100,8 @@ export const BackgroundSyncBanner: React.FC = () => {
         <div className="mt-1.5 space-y-1">
           <div className="w-full h-1.5 rounded-full bg-[var(--color-surface)] border border-[var(--color-line)] overflow-hidden">
             <div
-              className="h-full bg-[var(--color-accent)] transition-[width] duration-300 ease-out rounded-full"
-              style={{ width: `${Math.max(3, Math.min(100, percent))}%` }}
+              className="h-full bg-[var(--color-accent)] rounded-full raseedi-progress-fill"
+              style={{ transform: `scaleX(${Math.max(0.03, Math.min(1, percent / 100))})` }}
             />
           </div>
           <div className="text-xs text-[var(--color-muted)]">

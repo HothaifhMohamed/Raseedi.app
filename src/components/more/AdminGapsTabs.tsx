@@ -13,6 +13,7 @@ import {
   ToggleRight,
   X,
 } from 'lucide-react';
+import { TableRowsSkeleton } from '../common/SkeletonLoaders';
 import {
   ADMIN_BAN_REASON_MAX_LENGTH,
   ADMIN_BAN_REASON_MIN_LENGTH,
@@ -123,21 +124,37 @@ export const AdminAuditLogTab: React.FC<{
             </option>
           ))}
         </select>
-        <input
-          type="text"
-          value={targetFilter}
-          onChange={(e) => setTargetFilter(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') void load(1);
-          }}
-          placeholder={isRTL ? 'فلتر بالمعرّف أو بريد المدير...' : 'Filter by target UID or actor...'}
-          className="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs text-[var(--color-ink)] min-h-[40px]"
-        />
+        <div className="relative flex-1 min-w-[140px]">
+          <input
+            type="text"
+            value={targetFilter}
+            onChange={(e) => setTargetFilter(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void load(1);
+            }}
+            placeholder={isRTL ? 'فلتر بالمعرّف أو بريد المدير...' : 'Filter by target UID or actor...'}
+            className="w-full ps-3 pe-11 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs text-[var(--color-ink)] min-h-[44px]"
+          />
+          {targetFilter && (
+            <button
+              type="button"
+              aria-label={isRTL ? 'مسح الفلتر' : 'Clear filter'}
+              data-testid="admin-audit-clear-filter-btn"
+              onClick={() => {
+                setTargetFilter('');
+                void load(1);
+              }}
+              className="absolute top-1/2 -translate-y-1/2 end-0.5 min-h-[44px] min-w-[44px] rounded-lg flex items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-ink)] raseedi-press"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
         <button
           type="button"
           onClick={() => void load(1)}
           disabled={loading}
-          className="px-3 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-accent)] flex items-center gap-1.5 min-h-[40px]"
+          className="px-3 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-accent)] flex items-center gap-1.5 min-h-[44px] raseedi-press"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>{isRTL ? 'تحديث' : 'Refresh'}</span>
@@ -145,7 +162,7 @@ export const AdminAuditLogTab: React.FC<{
       </div>
 
       <div className="text-[11px] text-[var(--color-muted)] flex items-center justify-between gap-2">
-        <span>
+        <span className="num-tabular">
           {isRTL
             ? `سجل غير قابل للتعديل من التطبيق (${total} عملية)`
             : `Immutable server audit trail (${total} entries)`}
@@ -164,13 +181,33 @@ export const AdminAuditLogTab: React.FC<{
       )}
 
       {loading && logs.length === 0 ? (
-        <div className="py-8 flex justify-center">
-          <Loader2 className="w-5 h-5 animate-spin text-[var(--color-accent)]" />
-        </div>
+        <TableRowsSkeleton
+          rows={3}
+          isRTL={isRTL}
+          label={isRTL ? 'جاري تحميل سجل التدقيق...' : 'Loading audit trail...'}
+        />
       ) : logs.length === 0 ? (
-        <div className="p-6 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-center text-xs text-[var(--color-muted)]">
-          <ScrollText className="w-5 h-5 mx-auto mb-1.5 opacity-60" />
-          {isRTL ? 'لا توجد عمليات مسجّلة مطابقة حالياً.' : 'No matching audit entries yet.'}
+        <div className="p-6 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-center text-xs text-[var(--color-muted)] space-y-3">
+          <ScrollText className="w-5 h-5 mx-auto opacity-60" aria-hidden="true" />
+          <p>
+            {isRTL ? 'لا توجد عمليات مسجّلة مطابقة حالياً.' : 'No matching audit entries yet.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              if (targetFilter || actionFilter !== 'all') {
+                setTargetFilter('');
+                setActionFilter('all');
+              } else {
+                void load(1);
+              }
+            }}
+            className="inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-[var(--color-ink)] font-semibold min-h-[44px] raseedi-press"
+          >
+            {targetFilter || actionFilter !== 'all'
+              ? isRTL ? 'مسح الفلاتر' : 'Clear filters'
+              : isRTL ? 'تحديث السجل' : 'Refresh log'}
+          </button>
         </div>
       ) : (
         <div className="space-y-2 max-h-[44vh] overflow-y-auto pe-1">
@@ -495,21 +532,37 @@ export const AdminErrorLogTab: React.FC<{
           <option value="client">{isRTL ? 'التطبيق (Client)' : 'Client'}</option>
           <option value="server">{isRTL ? 'الخادم (Server)' : 'Server'}</option>
         </select>
-        <input
-          type="text"
-          value={codeFilter}
-          onChange={(e) => setCodeFilter(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') void load(1);
-          }}
-          placeholder={isRTL ? 'كود الخطأ أو المسار...' : 'Code, route, or actor tag...'}
-          className="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs text-[var(--color-ink)] min-h-[40px]"
-        />
+        <div className="relative flex-1 min-w-[140px]">
+          <input
+            type="text"
+            value={codeFilter}
+            onChange={(e) => setCodeFilter(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void load(1);
+            }}
+            placeholder={isRTL ? 'كود الخطأ أو المسار...' : 'Code, route, or actor tag...'}
+            className="w-full ps-3 pe-11 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs text-[var(--color-ink)] min-h-[44px]"
+          />
+          {codeFilter && (
+            <button
+              type="button"
+              aria-label={isRTL ? 'مسح الفلتر' : 'Clear filter'}
+              data-testid="admin-errors-clear-filter-btn"
+              onClick={() => {
+                setCodeFilter('');
+                void load(1);
+              }}
+              className="absolute top-1/2 -translate-y-1/2 end-0.5 min-h-[44px] min-w-[44px] rounded-lg flex items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-ink)] raseedi-press"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
         <button
           type="button"
           onClick={() => void load(1)}
           disabled={loading}
-          className="px-3 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-accent)] flex items-center gap-1.5 min-h-[40px]"
+          className="px-3 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-accent)] flex items-center gap-1.5 min-h-[44px] raseedi-press"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>{isRTL ? 'تحديث' : 'Refresh'}</span>
@@ -517,7 +570,7 @@ export const AdminErrorLogTab: React.FC<{
       </div>
 
       <div className="text-[11px] text-[var(--color-muted)] flex items-center justify-between gap-2">
-        <span>
+        <span className="num-tabular">
           {isRTL
             ? `منقّح بدون بريد أو أسماء أو مبالغ — معرّف مُعمّى فقط (${total})`
             : `Privacy-safe: no emails, amounts, or raw UIDs (${total})`}
@@ -536,13 +589,31 @@ export const AdminErrorLogTab: React.FC<{
       )}
 
       {loading && errors.length === 0 ? (
-        <div className="py-8 flex justify-center">
-          <Loader2 className="w-5 h-5 animate-spin text-[var(--color-accent)]" />
-        </div>
+        <TableRowsSkeleton
+          rows={3}
+          isRTL={isRTL}
+          label={isRTL ? 'جاري تحميل سجل الأخطاء...' : 'Loading error logs...'}
+        />
       ) : errors.length === 0 ? (
-        <div className="p-6 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-center text-xs text-[var(--color-muted)]">
-          <AlertTriangle className="w-5 h-5 mx-auto mb-1.5 opacity-60" />
-          {isRTL ? 'لا توجد أخطاء مسجّلة حالياً.' : 'No errors recorded.'}
+        <div className="p-6 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-center text-xs text-[var(--color-muted)] space-y-3">
+          <AlertTriangle className="w-5 h-5 mx-auto opacity-60" aria-hidden="true" />
+          <p>{isRTL ? 'لا توجد أخطاء مسجّلة حالياً.' : 'No errors recorded.'}</p>
+          <button
+            type="button"
+            onClick={() => {
+              if (codeFilter || sourceFilter !== 'all') {
+                setCodeFilter('');
+                setSourceFilter('all');
+              } else {
+                void load(1);
+              }
+            }}
+            className="inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-[var(--color-ink)] font-semibold min-h-[44px] raseedi-press"
+          >
+            {codeFilter || sourceFilter !== 'all'
+              ? isRTL ? 'مسح الفلاتر' : 'Clear filters'
+              : isRTL ? 'تحديث السجل' : 'Refresh log'}
+          </button>
         </div>
       ) : (
         <div className="space-y-2 max-h-[44vh] overflow-y-auto pe-1">
@@ -561,7 +632,7 @@ export const AdminErrorLogTab: React.FC<{
                     {err.code}
                   </span>
                   {err.count > 1 && (
-                    <span className="px-1.5 py-0.5 rounded bg-[var(--color-gold-soft)] text-[var(--color-gold-text)] font-bold text-[10px]">
+                    <span className="px-1.5 py-0.5 rounded bg-[var(--color-gold-soft)] text-[var(--color-gold-text)] font-bold text-[10px] num-tabular">
                       ×{err.count}
                     </span>
                   )}

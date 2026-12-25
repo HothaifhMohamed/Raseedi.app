@@ -367,18 +367,21 @@ export const TransactionsTab: React.FC = () => {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder={t('searchPlaceholder')}
-            className="w-full bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl py-2 ps-9 pe-8 text-xs text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none focus:border-[var(--color-accent)] min-h-[44px]"
+            className="w-full bg-[var(--color-surface)] border border-[var(--color-line)] rounded-xl py-2 ps-9 pe-11 text-xs text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none focus:border-[var(--color-accent)] min-h-[44px]"
           />
           {searchInput && (
             <button
+              type="button"
+              aria-label={isRTL ? 'مسح البحث' : 'Clear search'}
+              data-testid="transactions-search-clear-btn"
               onClick={() => {
                 committedSearchRef.current = '';
                 setSearchInput('');
                 setFilters((prev) => (prev.searchQuery ? { ...prev, searchQuery: '' } : prev));
               }}
-              className="absolute top-1/2 -translate-y-1/2 end-3 text-[var(--color-muted)] hover:text-[var(--color-ink)] p-1 min-h-[36px] min-w-[36px] flex items-center justify-center"
+              className="absolute top-1/2 -translate-y-1/2 end-1 text-[var(--color-muted)] hover:text-[var(--color-ink)] p-1 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg raseedi-press"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           )}
         </div>

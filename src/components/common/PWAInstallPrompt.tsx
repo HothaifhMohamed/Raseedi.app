@@ -321,13 +321,46 @@ export const PWAInstallPrompt: React.FC = () => {
 export const OfflineIndicator: React.FC = () => {
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [isDismissed, setIsDismissed] = useState(false);
+  const [showBackOnline, setShowBackOnline] = useState(false);
 
   useEffect(() => {
-    return subscribePlatformNetworkStatus((connected) => {
+    let prevOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+    let backOnlineTimer: number | null = null;
+
+    const unsubscribe = subscribePlatformNetworkStatus((connected) => {
+      if (!prevOnline && connected) {
+        setShowBackOnline(true);
+        if (backOnlineTimer !== null) window.clearTimeout(backOnlineTimer);
+        backOnlineTimer = window.setTimeout(() => {
+          setShowBackOnline(false);
+        }, 3500);
+      } else if (!connected) {
+        setShowBackOnline(false);
+      }
+      prevOnline = connected;
       setIsOnline(connected);
       setIsDismissed(false);
     });
+
+    return () => {
+      if (backOnlineTimer !== null) window.clearTimeout(backOnlineTimer);
+      unsubscribe();
+    };
   }, []);
+
+  if (isOnline && showBackOnline) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        data-testid="back-online-banner"
+        className="relative w-full bg-[var(--color-income)]/15 text-[var(--color-ink)] text-xs font-semibold px-3 py-2 border-b border-[var(--color-income)]/30 flex items-center justify-center gap-2 raseedi-toast-enter"
+      >
+        <span className="w-2 h-2 rounded-full bg-[var(--color-income)] shrink-0" aria-hidden="true" />
+        <span>عاد الاتصال بالإنترنت — ستُزامَن بياناتك تلقائياً</span>
+      </div>
+    );
+  }
 
   if (isOnline || isDismissed) return null;
 
@@ -343,8 +376,9 @@ export const OfflineIndicator: React.FC = () => {
   return (
     <div
       role="status"
+      aria-live="polite"
       data-testid="offline-banner"
-      className="relative w-full bg-[var(--color-warning)]/95 text-[#1C1A17] text-xs font-medium px-3 py-1.5 border-b border-black/10 flex items-center justify-between gap-2"
+      className="relative w-full bg-[var(--color-warning)]/95 text-[#1C1A17] text-xs font-medium px-3 py-1 border-b border-black/10 flex items-center justify-between gap-2"
     >
       <div className="flex items-center gap-1.5 min-w-0">
         <WifiOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -357,9 +391,9 @@ export const OfflineIndicator: React.FC = () => {
           type="button"
           onClick={handleRetry}
           data-testid="offline-banner-retry"
-          className="px-2 py-1 rounded bg-black/10 hover:bg-black/15 text-[#1C1A17] text-[11px] font-bold inline-flex items-center gap-1 min-h-[28px]"
+          className="px-2.5 py-1.5 rounded-lg bg-black/10 hover:bg-black/15 text-[#1C1A17] text-[11px] font-bold inline-flex items-center gap-1 min-h-[44px] raseedi-press"
         >
-          <RotateCw className="w-3 h-3" aria-hidden="true" />
+          <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
           <span>إعادة المحاولة</span>
         </button>
         <button
@@ -367,9 +401,9 @@ export const OfflineIndicator: React.FC = () => {
           onClick={() => setIsDismissed(true)}
           data-testid="offline-banner-dismiss"
           aria-label="إغلاق تنبيه وضع عدم الاتصال"
-          className="p-1 rounded hover:bg-black/10 text-[#1C1A17] shrink-0 flex items-center justify-center min-h-[28px] min-w-[28px]"
+          className="p-1.5 rounded-lg hover:bg-black/10 text-[#1C1A17] shrink-0 flex items-center justify-center min-h-[44px] min-w-[44px] raseedi-press"
         >
-          <X className="w-3.5 h-3.5" aria-hidden="true" />
+          <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
     </div>

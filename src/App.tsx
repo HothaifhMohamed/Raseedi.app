@@ -670,6 +670,11 @@ const MainLayout: React.FC = () => {
       className="h-dvh overflow-hidden bg-[var(--color-bg)] text-[var(--color-ink)] flex flex-col font-sans transition-colors duration-300"
       dir={isRTL ? 'rtl' : 'ltr'}
     >
+      {/* Skip-to-Content Keyboard Accessibility Link */}
+      <a href="#main-content" className="raseedi-skip-link" data-testid="skip-to-content-link">
+        {isRTL ? 'تخطي إلى المحتوى الرئيسي' : 'Skip to main content'}
+      </a>
+
       {/* Responsive container: mobile-first 375-430px, scales smoothly on tablet & desktop */}
       <div className="w-full max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto h-full min-h-0 flex flex-col bg-[var(--color-bg)] md:border-x md:border-[var(--color-line)]/70 shadow-xs relative min-w-0 overflow-hidden">
         {/* Offline indicator banner */}
@@ -688,7 +693,7 @@ const MainLayout: React.FC = () => {
         <PWAInstallPrompt />
 
         {/* Dynamic View Router */}
-        <main className="flex-1 min-h-0 flex flex-col min-w-0 overflow-hidden">
+        <main id="main-content" tabIndex={-1} className="flex-1 min-h-0 flex flex-col min-w-0 overflow-hidden outline-none">
           {/* HOME VIEW: Smart Dashboard by default, or clean sub-views without legacy tabs */}
           {activeNav === 'home' && (
             <div className="flex flex-col flex-1 min-h-0 overflow-hidden">

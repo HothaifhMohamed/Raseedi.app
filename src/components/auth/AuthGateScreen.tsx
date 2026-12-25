@@ -22,6 +22,7 @@ import {
   Lightbulb,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   Database,
   Cookie,
   FileCheck,
@@ -287,6 +288,29 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
           : 'Could not complete Google sign-in. Please try again or continue as Guest.'
         : null);
 
+  const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onScroll = () => {
+      const y = window.scrollY || 0;
+      setIsHeaderScrolled(y > 12);
+      setShowBackToTop(y > 420);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const handleBackToTop = () => {
+    if (typeof window === 'undefined') return;
+    const prefersReduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+  };
+
   const BackArrow = isRTL ? ArrowRight : ArrowLeft;
   const isStandaloneLegalOrSupportPage =
     publicSection !== 'overview' &&
@@ -300,8 +324,17 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
       data-testid="auth-gate-screen"
       data-public-section={publicSection}
     >
+      {/* Skip-to-Content Keyboard Accessibility Link */}
+      <a href="#main-content" className="raseedi-skip-link" data-testid="skip-to-content-link">
+        {isRTL ? 'تخطي إلى المحتوى الرئيسي' : 'Skip to main content'}
+      </a>
+
       {/* Top Public Navigation Header (Always Accessible Without Login) */}
-      <header className="sticky top-0 z-30 w-full border-b border-[var(--color-line)] bg-[var(--color-surface)]/95 backdrop-blur-xs shadow-[var(--shadow-rest)]">
+      <header
+        className={`sticky top-0 z-30 w-full border-b border-[var(--color-line)] bg-[var(--color-surface)]/95 backdrop-blur-xs transition-shadow duration-200 ${
+          isHeaderScrolled ? 'raseedi-header-scrolled' : 'shadow-[var(--shadow-rest)]'
+        }`}
+      >
         <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <a
             href="/"
@@ -410,7 +443,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-8">
+      <main id="main-content" tabIndex={-1} className="flex-1 w-full max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-8 outline-none">
         {isStandaloneLegalOrSupportPage ? (
           publicSection === 'privacy' || publicSection === 'terms' || publicSection === 'support' ? (
             /* Full Public URL View for /privacy, /terms, /support (No Login Required) */
@@ -1229,6 +1262,19 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
           </div>
         </footer>
       </main>
+
+      {/* Back-to-Top Floating Button (appears after scrolling long landing/downloads pages) */}
+      {showBackToTop && (
+        <button
+          type="button"
+          onClick={handleBackToTop}
+          data-testid="back-to-top-btn"
+          aria-label={isRTL ? 'العودة إلى أعلى الصفحة' : 'Back to top'}
+          className="fixed bottom-5 end-4 z-40 w-11 h-11 min-h-[44px] min-w-[44px] rounded-full bg-[var(--color-accent)] text-[var(--color-on-accent)] shadow-[var(--shadow-raised)] flex items-center justify-center raseedi-toast-enter raseedi-press focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)]"
+        >
+          <ArrowUp className="w-5 h-5" aria-hidden="true" />
+        </button>
+      )}
 
       {/* Pre-Login Privacy Policy, Terms & Support Modal */}
       <SupportAndLegalModal

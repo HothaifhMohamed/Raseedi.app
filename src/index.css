@@ -454,6 +454,101 @@ html[dir="rtl"] .raseedi-progress-fill,
   padding-block: 0.1em;
 }
 
+/* Calm Opacity-Only Skeleton Pulse (no infinite shimmer sweep) */
+@keyframes raseedi-skeleton-pulse {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.raseedi-skeleton-pulse {
+  animation: raseedi-skeleton-pulse 1600ms ease-in-out infinite;
+}
+
+/* Modal Backdrop Fade & Mobile Sheet Slide-Up (GPU transform + opacity only) */
+@keyframes raseedi-backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.raseedi-backdrop-fade {
+  animation: raseedi-backdrop-fade 180ms ease-out both;
+}
+
+@keyframes raseedi-sheet-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.raseedi-sheet-enter {
+  animation: raseedi-sheet-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.raseedi-sheet-handle {
+  width: 2.5rem;
+  height: 0.25rem;
+  border-radius: 9999px;
+  background-color: var(--color-line);
+  margin-inline: auto;
+}
+
+/* Skip-to-Content Accessibility Link (visible on keyboard focus) */
+.raseedi-skip-link {
+  position: fixed;
+  top: 0.75rem;
+  inset-inline-start: 0.75rem;
+  z-index: 100;
+  min-height: 44px;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 0.875rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-overlay);
+  transform: translateY(-200%);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.raseedi-skip-link:focus {
+  transform: translateY(0);
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+/* Anchored sections clear sticky headers cleanly */
+section[id],
+h1[id],
+h2[id],
+h3[id],
+#main-content {
+  scroll-margin-top: 5.5rem;
+}
+
+/* Elevated shadow state when sticky header is scrolled */
+.raseedi-header-scrolled {
+  box-shadow: var(--shadow-raised);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 @media (max-width: 640px) {
   input[type="text"],
   input[type="search"],
@@ -476,6 +571,7 @@ html[dir="rtl"] .raseedi-progress-fill,
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 
   .animate-shake,
@@ -489,9 +585,20 @@ html[dir="rtl"] .raseedi-progress-fill,
   .raseedi-modal-enter,
   .raseedi-toast-enter,
   .raseedi-tab-panel,
-  .raseedi-copy-pulse {
+  .raseedi-copy-pulse,
+  .raseedi-backdrop-fade,
+  .raseedi-sheet-enter {
     animation: none !important;
     transform: none !important;
+  }
+
+  .raseedi-skeleton-pulse {
+    animation: none !important;
+    opacity: 0.72 !important;
+  }
+
+  .raseedi-skip-link {
+    transition: none !important;
   }
 
   .raseedi-progress-fill {

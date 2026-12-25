@@ -1140,7 +1140,9 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
               <span
                 data-testid="import-progress-percent"
                 className={`text-xs font-bold num-tabular shrink-0 ${
-                  importProgress.active ? 'text-[var(--color-gold)]' : 'text-[var(--color-income)]'
+                  importProgress.active
+                    ? 'text-[var(--color-gold-text)] dark:text-[var(--color-gold)]'
+                    : 'text-[var(--color-income)]'
                 }`}
               >
                 {importProgress.percent}%
@@ -1616,7 +1618,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                                       </span>
                                     )}
                                     {isManualEntry && (
-                                      <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-[var(--color-gold)]/15 text-[var(--color-gold)] border border-[var(--color-gold)]/30">
+                                      <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-[var(--color-gold)]/15 text-[var(--color-gold-text)] dark:text-[var(--color-gold)] border border-[var(--color-gold)]/30">
                                         {isRTL ? 'يدوية' : 'Manual'}
                                       </span>
                                     )}

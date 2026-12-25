@@ -21,10 +21,12 @@ import {
   SlidersHorizontal,
   Bug,
   Eye,
+  EyeOff,
   ShieldBan,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
+import { TableRowsSkeleton } from '../common/SkeletonLoaders';
 import { useApp } from '../../context/AppContext';
 import { PRIMARY_SYSTEM_ADMIN_EMAIL } from '../../services/licenseCodes';
 import {
@@ -144,6 +146,7 @@ export const AdminCodePanelModal: React.FC = () => {
     text: string;
   } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showUnlockPin, setShowUnlockPin] = useState(false);
   const [userPage, setUserPage] = useState(1);
   const [userPageSize, setUserPageSize] = useState(20);
   const [userTotalPages, setUserTotalPages] = useState(1);
@@ -1272,29 +1275,48 @@ export const AdminCodePanelModal: React.FC = () => {
                     ? 'الرمز السري'
                     : 'Passcode'}
                 </label>
-                <input
-                  id="admin-passcode-field"
-                  type="password"
-                  autoFocus
-                  required
-                  minLength={4}
-                  maxLength={32}
-                  dir="ltr"
-                  value={passcodeInput}
-                  onChange={(e) => {
-                    setPasscodeInput(e.target.value);
-                    setPasscodeError(null);
-                  }}
-                  placeholder="••••••"
-                  data-testid="admin-passcode-input"
-                  className={`w-full px-3 py-2.5 bg-[var(--color-bg)] border rounded-xl text-sm font-mono text-center tracking-widest text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-gold)] min-h-[44px] transition-colors ${
-                    passcodeError
-                      ? 'border-[var(--color-expense)]'
-                      : isVerifyingPasscode
-                      ? 'border-[var(--color-gold)]'
-                      : 'border-[var(--color-line)]'
-                  }`}
-                />
+                <div className="relative">
+                  <input
+                    id="admin-passcode-field"
+                    type={showUnlockPin ? 'text' : 'password'}
+                    autoFocus
+                    required
+                    minLength={4}
+                    maxLength={32}
+                    dir="ltr"
+                    value={passcodeInput}
+                    onChange={(e) => {
+                      setPasscodeInput(e.target.value);
+                      setPasscodeError(null);
+                    }}
+                    placeholder="••••••"
+                    data-testid="admin-passcode-input"
+                    className={`w-full px-12 py-2.5 bg-[var(--color-bg)] border rounded-xl text-sm font-mono text-center tracking-widest text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-gold)] min-h-[44px] transition-colors ${
+                      passcodeError
+                        ? 'border-[var(--color-expense)]'
+                        : isVerifyingPasscode
+                        ? 'border-[var(--color-gold)]'
+                        : 'border-[var(--color-line)]'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowUnlockPin((prev) => !prev)}
+                    aria-label={
+                      showUnlockPin
+                        ? isRTL ? 'إخفاء الرمز السري' : 'Hide passcode'
+                        : isRTL ? 'إظهار الرمز السري' : 'Show passcode'
+                    }
+                    data-testid="admin-passcode-visibility-btn"
+                    className="absolute top-1/2 -translate-y-1/2 end-1 min-h-[44px] min-w-[44px] rounded-lg flex items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-ink)] raseedi-press"
+                  >
+                    {showUnlockPin ? (
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               {!pinConfigured && (
@@ -1587,20 +1609,39 @@ export const AdminCodePanelModal: React.FC = () => {
                               ? 'ابحث بالبريد الإلكتروني أو الاسم أو المعرّف...'
                               : 'Search by email, name, or UID...'
                           }
-                          className="w-full ps-8 pe-3 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-accent)] min-h-[40px]"
+                          className="w-full ps-8 pe-11 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-accent)] min-h-[44px]"
                         />
+                        {searchQuery && (
+                          <button
+                            type="button"
+                            aria-label={isRTL ? 'مسح البحث' : 'Clear search'}
+                            data-testid="admin-users-search-clear-btn"
+                            onClick={() => {
+                              setSearchQuery('');
+                              void loadAdminUsers(undefined, { page: 1, search: '' });
+                            }}
+                            className="absolute top-1/2 -translate-y-1/2 end-0.5 min-h-[44px] min-w-[44px] rounded-lg flex items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-ink)] raseedi-press"
+                          >
+                            <X className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        )}
                       </div>
                       <button
                         type="button"
                         disabled={isLoadingUsers}
                         onClick={() => void loadAdminUsers(undefined, { page: 1, search: searchQuery })}
                         data-testid="admin-refresh-users-btn"
-                        className="px-3 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-accent)] hover:border-[var(--color-accent)] flex items-center gap-1.5 min-h-[40px] shrink-0"
+                        className="px-3 py-2 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-xs font-semibold text-[var(--color-accent)] hover:border-[var(--color-accent)] flex items-center gap-1.5 min-h-[44px] shrink-0 raseedi-press"
                       >
                         <RefreshCw className={`w-3.5 h-3.5 ${isLoadingUsers ? 'animate-spin' : ''}`} />
                         <span>{isRTL ? 'بحث / تحديث' : 'Apply'}</span>
                       </button>
                     </div>
+                    {searchQuery.length >= 50 && (
+                      <div className="text-[11px] text-[var(--color-muted)] text-end num-tabular">
+                        <bdi dir="ltr">{searchQuery.length} / 80</bdi>
+                      </div>
+                    )}
                     <div className="flex flex-wrap items-center gap-2 text-[11px]">
                       <select
                         value={userStatusFilter}
@@ -1681,15 +1722,32 @@ export const AdminCodePanelModal: React.FC = () => {
                   )}
 
                   {isLoadingUsers && usersList.length === 0 ? (
-                    <div className="py-8 flex flex-col items-center justify-center gap-2 text-xs text-[var(--color-muted)]">
-                      <Loader2 className="w-5 h-5 animate-spin text-[var(--color-accent)]" />
-                      <span>{isRTL ? 'جاري تحميل قائمة الحسابات...' : 'Loading accounts...'}</span>
-                    </div>
+                    <TableRowsSkeleton
+                      rows={4}
+                      isRTL={isRTL}
+                      label={isRTL ? 'جاري تحميل قائمة الحسابات...' : 'Loading accounts...'}
+                    />
                   ) : filteredUsers.length === 0 ? (
-                    <div className="p-6 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-center text-xs text-[var(--color-muted)]">
-                      {isRTL
-                        ? 'لا توجد حسابات مطابقة للبحث حالياً.'
-                        : 'No matching accounts found.'}
+                    <div className="p-6 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] text-center text-xs text-[var(--color-muted)] space-y-3">
+                      <Users className="w-5 h-5 mx-auto opacity-60" aria-hidden="true" />
+                      <p>
+                        {isRTL
+                          ? 'لا توجد حسابات مطابقة للبحث حالياً.'
+                          : 'No matching accounts found.'}
+                      </p>
+                      {(searchQuery || userStatusFilter !== 'all') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery('');
+                            setUserStatusFilter('all');
+                            void loadAdminUsers(undefined, { page: 1, search: '', status: 'all' });
+                          }}
+                          className="inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-line)] hover:border-[var(--color-accent)] text-[var(--color-ink)] font-semibold min-h-[44px] raseedi-press"
+                        >
+                          {isRTL ? 'مسح البحث والفلاتر' : 'Clear search & filters'}
+                        </button>
+                      )}
                     </div>
                   ) : (
                     <div className="space-y-2.5 max-h-[48vh] overflow-y-auto pe-1">
