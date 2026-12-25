@@ -19,6 +19,15 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: false,
+    includePlugins: [
+      '@capacitor/app',
+      '@capacitor/browser',
+      '@capacitor/camera',
+      '@capacitor/filesystem',
+      '@capacitor/network',
+      '@capacitor/share',
+      '@capacitor/splash-screen',
+    ],
   },
   plugins: {
     SplashScreen: {

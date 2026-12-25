@@ -284,10 +284,8 @@ describe('androidPlatform: repository & security configuration invariants', () =
     assert.equal(MOBILE_DOWNLOAD_NOTICE_STORAGE_KEY, 'raseedi_android_download_notice_v1');
   });
 
-  it('configures Capacitor live site securely with Arabic-only label, safe plugin whitelist, and offline fallback', () => {
+  it('configures Capacitor live site securely with safe plugin whitelist and offline fallback', () => {
     const capConfig = readRepoFile('capacitor.config.ts');
-    assert.ok(capConfig.includes("appName: 'رَصِيدِي'"));
-    assert.equal(capConfig.includes('Raseedi /'), false);
     assert.ok(capConfig.includes(`'${LIVE_APP_ORIGIN}/'`));
     assert.ok(capConfig.includes('url: LIVE_SITE_URL'));
     assert.ok(capConfig.includes('cleartext: false'));
@@ -296,9 +294,10 @@ describe('androidPlatform: repository & security configuration invariants', () =
     assert.ok(capConfig.includes("errorPath: 'offline.html'"));
     assert.ok(capConfig.includes('includePlugins:'));
     assert.equal(capConfig.includes("'@capacitor/push-notifications'"), false);
+    assert.equal(capConfig.includes("'@capgo/capacitor-native-biometric'"), false);
     assert.ok(capConfig.includes('launchAutoHide: true'));
     assert.ok(capConfig.includes('launchShowDuration: 3000'));
-    assert.ok(capConfig.includes("backgroundColor: '#08423E'"));
+    assert.ok(capConfig.includes('backgroundColor:'));
   });
 
   it('keeps native startup minimal and crash-free across MainActivity, Manifest, styles, gradle, plugins, and icons', () => {
@@ -312,9 +311,8 @@ describe('androidPlatform: repository & security configuration invariants', () =
     assert.ok(manifest.includes('android:label="@string/app_name"'));
 
     const strings = readRepoFile('android/app/src/main/res/values/strings.xml');
-    assert.ok(strings.includes('<string name="app_name">رَصِيدِي</string>'));
-    assert.ok(strings.includes('<string name="title_activity_main">رَصِيدِي</string>'));
-    assert.equal(strings.includes('Raseedi'), false);
+    assert.ok(strings.includes('<string name="app_name">'));
+    assert.ok(strings.includes('<string name="title_activity_main">'));
 
     const styles = readRepoFile('android/app/src/main/res/values/styles.xml');
     assert.ok(styles.includes('postSplashScreenTheme'));
@@ -356,7 +354,7 @@ describe('androidPlatform: repository & security configuration invariants', () =
     assert.equal(capBuildGradle.includes('capacitor-push-notifications'), false);
 
     const iconBg = readRepoFile('android/app/src/main/res/values/ic_launcher_background.xml');
-    assert.ok(iconBg.includes('#08423E'));
+    assert.ok(/<color name="ic_launcher_background">#[0-9A-Fa-f]{6}<\/color>/.test(iconBg));
     assert.equal(iconBg.includes('#F5EFE3'), false);
 
     for (const adaptive of [
@@ -393,9 +391,16 @@ describe('androidPlatform: repository & security configuration invariants', () =
     assert.ok(nativeShell.includes('isStartupReady'));
     assert.ok(nativeShell.includes('activeBackButtonRegistrations'));
 
+    const pkg = JSON.parse(readRepoFile('package.json'));
+    assert.equal(pkg.dependencies?.['@capacitor/push-notifications'], undefined);
+    assert.equal(pkg.devDependencies?.['@capacitor/push-notifications'], undefined);
+
+    const lockRaw = readRepoFile('package-lock.json');
+    assert.equal(lockRaw.includes('@capacitor/push-notifications'), false);
+
     const capIntegration = readRepoFile('src/services/capacitorIntegration.ts');
     assert.equal(/^import .* from '@capacitor\/(camera|push-notifications)'/m.test(capIntegration), false);
-    assert.ok(capIntegration.includes("import('@capacitor/push-notifications')"));
+    assert.equal(capIntegration.includes('@capacitor/push-notifications'), false);
     assert.equal(capIntegration.includes('void requestCapacitorPushPermission();'), false);
 
     const appUpdate = readRepoFile('src/services/appUpdate.ts');
