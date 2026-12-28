@@ -37,7 +37,7 @@ test('injectPrerenderedLandingHtml replaces #root while keeping head, JSON-LD, a
   assert.ok(result.includes('name="monetag" content="28dce08c56e1ff333a8ef6b51ff91fe0"'));
   assert.equal(sourceIndex.includes('jhnwr.com'), false, 'index.html must not unconditionally embed Monetag script');
   assert.equal(result.includes('jhnwr.com'), false, 'Prerendered HTML must not unconditionally embed Monetag script');
-  assert.ok(result.includes('ca-pub-7802456607447662'));
+  assert.ok(result.includes('ca-pub-7802456807447662'));
   assert.ok(result.includes('<script type="module" src="/src/main.tsx"></script>'));
 });
 

@@ -548,10 +548,10 @@ test('shouldShowAds suppresses ads for PRO/Business/Admin/Active Org and consent
 test('Google AdSense head script, ads.txt, CSP, and AuthGate public visitor links remain intact', () => {
   const read = (rel: string) => fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
   const indexHtml = read('index.html');
-  assert.ok(indexHtml.includes('ca-pub-7802456607447662'));
+  assert.ok(indexHtml.includes('ca-pub-7802456807447662'));
 
   const adsTxt = read('public/ads.txt');
-  assert.ok(adsTxt.includes('pub-7802456607447662'));
+  assert.ok(adsTxt.includes('pub-7802456807447662'));
 
   const prodCsp = buildCspDirectives({ isProduction: true, allowPreviewFraming: false });
   assert.ok(prodCsp.scriptSrc.includes('https://pagead2.googlesyndication.com'));

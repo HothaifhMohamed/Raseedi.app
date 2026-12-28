@@ -532,7 +532,7 @@ const MainLayout: React.FC = () => {
 
   React.useEffect(() => {
     const adSenseClient =
-      import.meta.env.VITE_ADSENSE_CLIENT_ID?.trim() || 'ca-pub-7802456607447662';
+      import.meta.env.VITE_ADSENSE_CLIENT_ID?.trim() || 'ca-pub-7802456807447662';
     const scriptId = 'raseedi-adsense-script';
     const adSenseScripts = Array.from(
       document.querySelectorAll<HTMLScriptElement>(
