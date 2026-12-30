@@ -284,8 +284,11 @@ describe('androidPlatform: repository & security configuration invariants', () =
     assert.equal(MOBILE_DOWNLOAD_NOTICE_STORAGE_KEY, 'raseedi_android_download_notice_v1');
   });
 
-  it('configures Capacitor live site securely with safe plugin whitelist and offline fallback', () => {
+  it('configures Capacitor live site securely with Arabic-only label, safe plugin whitelist, and offline fallback', () => {
     const capConfig = readRepoFile('capacitor.config.ts');
+    assert.ok(capConfig.includes("appName: 'رَصِيدِي'"));
+    assert.equal(capConfig.includes("appName: 'Raseedi'"), false);
+    assert.equal(capConfig.includes('Raseedi /'), false);
     assert.ok(capConfig.includes(`'${LIVE_APP_ORIGIN}/'`));
     assert.ok(capConfig.includes('url: LIVE_SITE_URL'));
     assert.ok(capConfig.includes('cleartext: false'));
@@ -311,8 +314,9 @@ describe('androidPlatform: repository & security configuration invariants', () =
     assert.ok(manifest.includes('android:label="@string/app_name"'));
 
     const strings = readRepoFile('android/app/src/main/res/values/strings.xml');
-    assert.ok(strings.includes('<string name="app_name">'));
-    assert.ok(strings.includes('<string name="title_activity_main">'));
+    assert.ok(strings.includes('<string name="app_name">رَصِيدِي</string>'));
+    assert.ok(strings.includes('<string name="title_activity_main">رَصِيدِي</string>'));
+    assert.equal(strings.includes('Raseedi'), false);
 
     const styles = readRepoFile('android/app/src/main/res/values/styles.xml');
     assert.ok(styles.includes('postSplashScreenTheme'));
@@ -354,7 +358,7 @@ describe('androidPlatform: repository & security configuration invariants', () =
     assert.equal(capBuildGradle.includes('capacitor-push-notifications'), false);
 
     const iconBg = readRepoFile('android/app/src/main/res/values/ic_launcher_background.xml');
-    assert.ok(/<color name="ic_launcher_background">#[0-9A-Fa-f]{6}<\/color>/.test(iconBg));
+    assert.ok(iconBg.includes('<color name="ic_launcher_background">#08423E</color>'));
     assert.equal(iconBg.includes('#F5EFE3'), false);
 
     for (const adaptive of [
