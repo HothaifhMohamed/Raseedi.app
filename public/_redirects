@@ -1,3 +1,4 @@
+/api/* https://raseedi-app-steel.vercel.app/api/:splat 200
 # Cloudflare Pages routing notes for Raseedi (mirrors vercel.json exclusions).
 #
 # Cloudflare Pages does not support negative-lookahead regexes, HTTP 404 targets,
