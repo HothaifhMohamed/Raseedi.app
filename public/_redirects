@@ -1,0 +1,43 @@
+# Cloudflare Pages routing notes for Raseedi (mirrors vercel.json exclusions).
+#
+# Cloudflare Pages does not support negative-lookahead regexes, HTTP 404 targets,
+# or self-referential 200 passthroughs in _redirects. Rules like:
+#   - `/* /index.html 200`
+#   - `/about /about/index.html 200`
+#   - `/api/* /api/:splat 200`
+# trigger Cloudflare Pages "Infinite loop detected and has been ignored" checks
+# during deployment because Pages strips /index and .html automatically and
+# skips _redirects for existing static assets and Pages Functions.
+#
+# Behavior on Cloudflare Pages with this dist/ output (and NO root 404.html):
+# 1. Excluded static files & assets are served directly (NOT rewritten to /index.html):
+#    - /ads.txt
+#    - /robots.txt
+#    - /sitemap.xml
+#    - /version.json
+#    - /manifest.json
+#    - /.well-known/* (including /.well-known/assetlinks.json)
+#    - /offline.html
+#    - /assets/*
+# 2. API routes (/api/*) are handled by Pages Functions/backend proxy if deployed
+#    (static-only Pages deployments do not mount Express server.ts automatically).
+# 3. Prerendered public routes are served directly from their own dist/<route>/index.html:
+#    - /about
+#    - /expense-tracker
+#    - /expense-management
+#    - /monthly-budget
+#    - /arabic-expense-app
+#    - /arabic-expense-app/monthly-budget-guide
+#    - /arabic-expense-app/best-expense-app-egypt
+#    - /arabic-expense-app/debt-management
+#    - /arabic-expense-app/receipts-vouchers
+#    - /arabic-expense-app/money-circles-guide
+#    - /arabic-expense-app/emergency-fund-guide
+#    - /arabic-expense-app/salary-budget-guide
+#    - /privacy
+#    - /terms
+#    - /support
+#    - /guide
+#    - /downloads
+# 4. All other unmatched client-side paths automatically fall back to /index.html
+#    with HTTP 200 via Cloudflare Pages' native SPA fallback.
