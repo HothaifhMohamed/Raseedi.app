@@ -42,6 +42,7 @@ import {
   PUBLISHER_CAPABILITY_GUIDES,
   type PublicRouteSection,
 } from '../../services/publicRoutes';
+import { ROUTE_SEO_MAP } from '../../services/publicRouteSeo';
 import { getSystemPrefersDark, resolveEffectiveDarkMode } from '../../services/workspaceSync';
 import { formatFirestoreErrorForDisplay } from '../../services/safeRecovery';
 import { BrandLogo } from '../common/BrandLogo';
@@ -194,30 +195,15 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
     };
   }, []);
 
-  // Sync document.title per public route section
+  // Sync document.title and meta description per public route section
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const titles: Record<PublicRouteSection, string> = {
-      overview: 'رصيدي | تطبيق تتبع المصاريف وإدارة الميزانية الشهرية',
-      'expense-tracker': 'تطبيق تتبع المصاريف الأفضل لإدارة دخلك اليومي | رصيدي',
-      'expense-management': 'برنامج إدارة المصاريف والسيولة النقدية بدقة | رصيدي',
-      'monthly-budget': 'برنامج إدارة الميزانية الشهرية وضبط سقف الصرف | رصيدي',
-      'arabic-expense-app': 'تطبيق مصاريف عربي متكامل لإدارة الأموال والأعمال | رصيدي',
-      'monthly-budget-guide': 'كيفية تنظيم ميزانية شهرية بنجاح | رصيدي',
-      'best-expense-app-egypt': 'أفضل تطبيق للمصاريف في مصر والعالم العربي | رصيدي',
-      'debt-management': 'تطبيق إدارة الديون والالتزامات المالية | رصيدي',
-      'receipts-vouchers': 'برنامج سندات قبض وصرف وإيصالات | رصيدي',
-      'salary-budget-guide': 'ميزانية يوم الراتب: وزع دخلك في أول ساعة | رصيدي',
-      'emergency-fund-guide': 'صندوق الطوارئ: كام تحتاج وإزاي تبنيه من غير ما تحس | رصيدي',
-      'money-circles-guide': 'دليل الجمعيات المالية: إزاي تدخل جمعية من غير ما تخنق ميزانيتك | رصيدي',
-      privacy: 'سياسة الخصوصية | رصيدي',
-      terms: 'شروط الاستخدام | رصيدي',
-      about: 'عن رصيدي | رصيدي',
-      support: 'الدعم الفني | رصيدي',
-      guide: 'دليل الاستخدام | رصيدي',
-      downloads: 'تحميل تطبيق رصيدي للأندرويد | رصيدي',
-    };
-    document.title = titles[publicSection] || 'رصيدي | تطبيق تتبع المصاريف وإدارة الميزانية الشهرية';
+    const seo = ROUTE_SEO_MAP[publicSection] || ROUTE_SEO_MAP.overview;
+    document.title = seo.title;
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) {
+      descMeta.setAttribute('content', seo.description);
+    }
   }, [publicSection]);
 
   // Support automated verification jump (?autostart=1) directly into demo session
@@ -312,10 +298,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
   };
 
   const BackArrow = isRTL ? ArrowRight : ArrowLeft;
-  const isStandaloneLegalOrSupportPage =
-    publicSection !== 'overview' &&
-    publicSection !== 'about' &&
-    publicSection !== 'guide';
+  const isStandaloneLegalOrSupportPage = publicSection !== 'overview';
 
   return (
     <div
@@ -370,7 +353,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({ initialSection }
                 navigatePublicSection('about');
               }}
               className={`px-2.5 sm:px-3 py-1.5 rounded-lg border min-h-[44px] inline-flex items-center whitespace-nowrap shrink-0 raseedi-press ${
-                publicSection === 'about' || publicSection === 'overview'
+                publicSection === 'about'
                   ? 'bg-[var(--color-accent)]/12 border-[var(--color-accent)]/45 text-[var(--color-accent)]'
                   : 'bg-[var(--color-bg)] border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--color-accent)]/40'
               }`}

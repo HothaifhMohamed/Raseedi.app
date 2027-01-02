@@ -13,6 +13,7 @@ import {
   buildPublicRouteUrl,
   type PublicRouteSection,
 } from './src/services/publicRoutes.ts';
+import { applyRouteSeo } from './src/services/publicRouteSeo.ts';
 
 function conditionalAdsTxtPlugin(): Plugin {
   return {
@@ -67,77 +68,6 @@ function versionManifestPlugin(version: string, buildId: string): Plugin {
       fs.writeFileSync(path.join(distDir, 'version.json'), payload, 'utf8');
     },
   };
-}
-
-const ROUTE_SEO_MAP: Record<string, { title: string; canonical: string }> = {
-  overview: {
-    title: 'رصيدي | تطبيق تتبع المصاريف وإدارة الميزانية الشهرية',
-    canonical: 'https://raseedi-app-steel.vercel.app/',
-  },
-  about: {
-    title: 'عن رصيدي | تطبيق تتبع المصاريف وإدارة الميزانية',
-    canonical: 'https://raseedi-app-steel.vercel.app/about',
-  },
-  'expense-tracker': {
-    title: 'تطبيق تتبع المصاريف الأفضل لإدارة دخلك اليومي | رصيدي',
-    canonical: 'https://raseedi-app-steel.vercel.app/expense-tracker',
-  },
-  'expense-management': {
-    title: 'برنامج إدارة المصاريف والسيولة النقدية بدقة | رصيدي',
-    canonical: 'https://raseedi-app-steel.vercel.app/expense-management',
-  },
-  'monthly-budget': {
-    title: 'برنامج إدارة الميزانية الشهرية وضبط سقف الصرف | رصيدي',
-    canonical: 'https://raseedi-app-steel.vercel.app/monthly-budget',
-  },
-  'arabic-expense-app': {
-    title: 'تطبيق مصاريف عربي متكامل لإدارة الأموال والأعمال | رصيدي',
-    canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app',
-  },
-  'monthly-budget-guide': {
-    title: 'دليل إدارة الميزانية الشهرية خطوة بخطوة | رصيدي',
-    canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app/monthly-budget-guide',
-  },
-  'best-expense-app-egypt': {
-    title: 'أفضل تطبيق تتبع مصاريف في مصر | رصيدي',
-    canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app/best-expense-app-egypt',
-  },
-  'debt-management': {
-    title: 'إدارة الديون والأقساط والجمعيات بذكاء | رصيدي',
-    canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app/debt-management',
-  },
-  'receipts-vouchers': {
-    title: 'إدارة الإيصالات وسندات القبض والصرف | رصيدي',
-    canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app/receipts-vouchers',
-  },
-  'money-circles-guide': {
-    title: 'دليل الجمعيات المالية | رصيدي',
-    canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app/money-circles-guide',
-  },
-  'emergency-fund-guide': {
-    title: 'دليل صندوق الطوارئ | رصيدي',
-    canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app/emergency-fund-guide',
-  },
-  'salary-budget-guide': {
-    title: 'ميزانية يوم الراتب | رصيدي',
-    canonical: 'https://raseedi-app-steel.vercel.app/arabic-expense-app/salary-budget-guide',
-  },
-  downloads: {
-    title: 'تحميل تطبيق رصيدي للأندرويد | رصيدي',
-    canonical: 'https://raseedi-app-steel.vercel.app/downloads',
-  },
-};
-
-function applyRouteSeo(html: string, section: string): string {
-  const info = ROUTE_SEO_MAP[section];
-  if (!info) return html;
-  let updated = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${info.title}</title>`);
-  if (/<link\s+rel=["']canonical["'][^>]*>/i.test(updated)) {
-    updated = updated.replace(/<link\s+rel=["']canonical["'][^>]*>/i, `<link rel="canonical" href="${info.canonical}" />`);
-  } else {
-    updated = updated.replace(/<\/head>/i, `    <link rel="canonical" href="${info.canonical}" />\n  </head>`);
-  }
-  return updated;
 }
 
 function prerenderLandingPlugin(): Plugin {
@@ -292,7 +222,7 @@ export default defineConfig(() => {
             '**/assets/CreditsContextualPrompt-*.js',
           ],
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/ads\.txt$/, /^\/api\//, /^\/version\.json$/],
+          navigateFallbackDenylist: [/^\/ads\.txt$/, /^\/robots\.txt$/, /^\/sitemap\.xml$/, /^\/api\//, /^\/version\.json$/],
           runtimeCaching: [
             {
               urlPattern: /\/version\.json(\?.*)?$/i,
